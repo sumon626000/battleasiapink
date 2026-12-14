@@ -1,0 +1,1 @@
+function e(e){return e<=1?`elite`:e<=3?`diamond`:e<=10?`platinum`:e<=25?`gold`:e<=50?`silver`:`bronze`}function t(e){return e>=50?`elite`:e>=20?`diamond`:e>=8?`platinum`:e>=3?`gold`:e>=1?`silver`:`bronze`}export{t as n,e as t};

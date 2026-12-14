@@ -1,0 +1,31 @@
+/* Header placement for the display mode control. */
+#ba-display-mode{
+  position:static!important;
+  display:grid!important;
+  place-items:center;
+  flex:0 0 40px;
+  width:40px;
+  height:40px;
+  padding:0!important;
+  margin:0;
+  border:1px solid #e4d8f8!important;
+  border-radius:50%!important;
+  background:#fff!important;
+  color:#251344!important;
+  box-shadow:none;
+  cursor:pointer;
+}
+#ba-display-mode[hidden]{display:none!important}
+#ba-display-mode svg{width:20px;height:20px;display:block}
+html[data-theme=dark] #ba-display-mode{
+  background:#30253f!important;
+  color:#f4efff!important;
+  border-color:#5c4b70!important;
+}
+#ba-display-mode:focus-visible{outline:2px solid #a879ff;outline-offset:2px}
+.ba-mode-header{display:flex;justify-content:flex-end;padding:8px 16px}
+@media(max-width:600px){
+  #ba-display-mode{width:36px;height:36px;flex-basis:36px}
+  .shop-top>#ba-display-mode{margin-inline-start:auto}
+  .shop-top>#ba-display-mode+.nav-burger{margin-inline-start:0}
+}

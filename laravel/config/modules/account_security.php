@@ -1,0 +1,83 @@
+<?php
+
+// Module 16B/16C — account security, 2FA, wallet PIN, sessions, data rights. Read with Settings::get('account_security.<key>').
+return [
+    'label' => 'Account security & sessions',
+    'description' => 'Security checklist, password policy, two-factor, wallet PIN, session lifetime/limits, rate limits and data rights.',
+    'group' => 'Accounts',
+    'order' => 11,
+    'can_disable' => false,
+    'fields' => [
+        ['key' => 'checklist_items', 'type' => 'list', 'item_type' => 'string', 'label' => 'Security checklist items', 'group' => 'Checklist',
+            'help' => 'Items shown and counted in the user security score.',
+            'options' => ['strong_password' => 'Strong password', 'recovery_codes' => 'Recovery codes', 'two_factor' => 'Two-factor authentication',
+                'phone' => 'Phone verification', 'email' => 'Email verification', 'wallet_pin' => 'Wallet PIN', 'login_alerts' => 'Login alerts', 'device_review' => 'Device review'],
+            'default' => ['strong_password', 'recovery_codes', 'two_factor', 'phone', 'email', 'wallet_pin', 'login_alerts', 'device_review'], 'public' => true],
+        ['key' => 'device_review_days', 'type' => 'int', 'label' => 'Device review valid for (days)', 'group' => 'Checklist',
+            'default' => 90, 'min' => 1, 'max' => 3650],
+
+        ['key' => 'password_min_length', 'type' => 'int', 'label' => 'Minimum password length', 'group' => 'Password policy', 'default' => 10, 'min' => 8, 'max' => 64, 'public' => true],
+        ['key' => 'password_require_mixed_case', 'type' => 'bool', 'label' => 'Require upper + lower case', 'group' => 'Password policy', 'default' => true, 'public' => true],
+        ['key' => 'password_require_number', 'type' => 'bool', 'label' => 'Require a number', 'group' => 'Password policy', 'default' => true, 'public' => true],
+        ['key' => 'password_require_symbol', 'type' => 'bool', 'label' => 'Require a symbol', 'group' => 'Password policy', 'default' => false, 'public' => true],
+        ['key' => 'password_block_common', 'type' => 'bool', 'label' => 'Block common / breached passwords', 'group' => 'Password policy',
+            'help' => 'Screens against a built-in list of the most common leaked passwords (offline, no external API).', 'default' => true],
+
+        ['key' => 'two_factor_allowed', 'type' => 'bool', 'label' => 'Users may enable authenticator 2FA', 'group' => 'Two-factor',
+            'help' => 'Turning this off hides enrollment; users who already enabled 2FA keep it (cannot be bypassed).', 'default' => true, 'public' => true],
+        ['key' => 'totp_issuer', 'type' => 'string', 'label' => 'Authenticator issuer name', 'group' => 'Two-factor', 'default' => 'BattleAsia', 'max_length' => 40],
+        ['key' => 'recovery_code_count', 'type' => 'int', 'label' => 'Recovery codes per set', 'group' => 'Two-factor', 'default' => 10, 'min' => 4, 'max' => 20],
+        ['key' => 'challenge_ttl_minutes', 'type' => 'int', 'label' => 'Sign-in 2FA challenge lifetime (minutes)', 'group' => 'Two-factor', 'default' => 5, 'min' => 1, 'max' => 30],
+        ['key' => 'challenge_max_attempts', 'type' => 'int', 'label' => 'Sign-in 2FA attempts per challenge', 'group' => 'Two-factor', 'default' => 5, 'min' => 1, 'max' => 20],
+        ['key' => 'stepup_window_minutes', 'type' => 'int', 'label' => 'Re-authentication window (minutes)', 'group' => 'Two-factor',
+            'help' => 'After confirming password/2FA, further sensitive actions in this window skip the prompt. 0 = always ask. Disabling 2FA and changing the password always ask.', 'default' => 5, 'min' => 0, 'max' => 60],
+
+        ['key' => 'wallet_pin_enabled', 'type' => 'bool', 'label' => 'Wallet PIN feature', 'group' => 'Wallet PIN',
+            'help' => 'When off, users cannot set a new PIN; existing PINs are still enforced on withdraw/transfer.', 'default' => true, 'public' => true],
+        ['key' => 'wallet_pin_length', 'type' => 'int', 'label' => 'PIN length (digits)', 'group' => 'Wallet PIN', 'default' => 6, 'min' => 4, 'max' => 8, 'public' => true],
+        ['key' => 'wallet_pin_max_attempts', 'type' => 'int', 'label' => 'Wrong PIN attempts before lock', 'group' => 'Wallet PIN', 'default' => 5, 'min' => 2, 'max' => 20],
+        ['key' => 'wallet_pin_lock_minutes', 'type' => 'int', 'label' => 'PIN lock duration (minutes)', 'group' => 'Wallet PIN', 'default' => 30, 'min' => 1, 'max' => 1440],
+
+        ['key' => 'phone_otp_ttl_minutes', 'type' => 'int', 'label' => 'Phone OTP lifetime (minutes)', 'group' => 'Verification', 'default' => 10, 'min' => 1, 'max' => 60],
+        ['key' => 'phone_otp_resend_seconds', 'type' => 'int', 'label' => 'Phone OTP resend cooldown (seconds)', 'group' => 'Verification', 'default' => 60, 'min' => 10, 'max' => 3600],
+        ['key' => 'otp_max_attempts', 'type' => 'int', 'label' => 'OTP attempts per code', 'group' => 'Verification', 'default' => 5, 'min' => 1, 'max' => 20],
+        ['key' => 'email_change_ttl_minutes', 'type' => 'int', 'label' => 'Email change code lifetime (minutes)', 'group' => 'Verification', 'default' => 15, 'min' => 5, 'max' => 120],
+
+        ['key' => 'session_idle_days', 'type' => 'int', 'label' => 'Session idle expiry (days)', 'group' => 'Sessions',
+            'help' => 'A session with no refresh/activity for this long is expired.', 'default' => 14, 'min' => 1, 'max' => 365],
+        ['key' => 'session_absolute_days', 'type' => 'int', 'label' => 'Session absolute lifetime (days)', 'group' => 'Sessions', 'default' => 60, 'min' => 1, 'max' => 365],
+        ['key' => 'max_sessions', 'type' => 'int', 'label' => 'Max concurrent sessions per user', 'group' => 'Sessions',
+            'help' => '0 = unlimited. When exceeded, the oldest session is signed out.', 'default' => 0, 'min' => 0, 'max' => 100],
+        ['key' => 'trusted_device_days', 'type' => 'int', 'label' => 'Trusted device expiry (days)', 'group' => 'Sessions', 'default' => 90, 'min' => 1, 'max' => 365],
+        ['key' => 'new_device_alerts', 'type' => 'bool', 'label' => 'Send new-device sign-in alerts', 'group' => 'Sessions', 'default' => true],
+
+        ['key' => 'login_max_failures', 'type' => 'int', 'label' => 'Failed sign-ins before throttling', 'group' => 'Rate limits',
+            'help' => 'Per email + IP within the window below.', 'default' => 8, 'min' => 3, 'max' => 100],
+        ['key' => 'login_failure_window_minutes', 'type' => 'int', 'label' => 'Failed sign-in window (minutes)', 'group' => 'Rate limits', 'default' => 15, 'min' => 1, 'max' => 1440],
+        ['key' => 'sensitive_per_minute', 'type' => 'int', 'label' => 'Sensitive actions per minute (per user)', 'group' => 'Rate limits', 'default' => 20, 'min' => 1, 'max' => 120],
+        ['key' => 'otp_send_per_hour', 'type' => 'int', 'label' => 'OTP sends per hour (per user)', 'group' => 'Rate limits', 'default' => 5, 'min' => 1, 'max' => 100],
+
+        // W4 — admin / staff account security (admin.battleasia.gg sign-in). Off by default so no admin is locked out on deploy.
+        ['key' => 'admin_2fa_required', 'type' => 'bool', 'label' => 'Require 2FA for ALL admin & staff accounts', 'group' => 'Admin & staff',
+            'help' => 'When on, staff without an authenticator are sent to enrolment right after sign-in and cannot use any other admin page until they enrol. Enrol your own account first.', 'default' => false],
+        ['key' => 'admin_2fa_required_roles', 'type' => 'list', 'item_type' => 'string', 'label' => 'Require 2FA only for these roles', 'group' => 'Admin & staff',
+            'help' => 'Used when the switch above is off. Enter role types (admin = super admin, official, agent) or exact staff role names, e.g. "Support agent".', 'default' => []],
+        ['key' => 'admin_session_idle_minutes', 'type' => 'int', 'label' => 'Admin session idle timeout (minutes)', 'group' => 'Admin & staff',
+            'help' => 'An admin session with no activity for this long is signed out.', 'default' => 120, 'min' => 5, 'max' => 10080],
+        ['key' => 'admin_session_absolute_minutes', 'type' => 'int', 'label' => 'Admin session absolute lifetime (minutes)', 'group' => 'Admin & staff',
+            'help' => 'Admins must sign in again after this long, even when active. 720 = 12 hours.', 'default' => 720, 'min' => 15, 'max' => 43200],
+        ['key' => 'admin_login_max_failures', 'type' => 'int', 'label' => 'Admin failed sign-ins before throttling (per email + IP)', 'group' => 'Admin & staff',
+            'default' => 5, 'min' => 3, 'max' => 50],
+        ['key' => 'admin_login_window_minutes', 'type' => 'int', 'label' => 'Admin failed sign-in window (minutes)', 'group' => 'Admin & staff', 'default' => 15, 'min' => 1, 'max' => 1440],
+        ['key' => 'admin_lockout_failures', 'type' => 'int', 'label' => 'Admin account lockout after failures (any IP)', 'group' => 'Admin & staff',
+            'help' => 'Wrong passwords + wrong 2FA codes for one admin account within the lockout window. The account is blocked for the window, even with the right password.', 'default' => 10, 'min' => 3, 'max' => 100],
+        ['key' => 'admin_lockout_minutes', 'type' => 'int', 'label' => 'Admin lockout window (minutes)', 'group' => 'Admin & staff', 'default' => 30, 'min' => 1, 'max' => 1440],
+        ['key' => 'admin_new_device_alerts', 'type' => 'bool', 'label' => 'Alert staff on admin sign-in from a new device', 'group' => 'Admin & staff', 'default' => true],
+
+        ['key' => 'export_link_hours', 'type' => 'int', 'label' => 'Data export download valid (hours)', 'group' => 'Data rights', 'default' => 48, 'min' => 1, 'max' => 720],
+        ['key' => 'export_cooldown_hours', 'type' => 'int', 'label' => 'Hours between export requests', 'group' => 'Data rights', 'default' => 24, 'min' => 0, 'max' => 720],
+        ['key' => 'deletion_requests_enabled', 'type' => 'bool', 'label' => 'Accept account deletion requests', 'group' => 'Data rights', 'default' => true, 'public' => true],
+        ['key' => 'retention_notice', 'type' => 'text', 'label' => 'Retention notice shown to users', 'group' => 'Data rights', 'max_length' => 1000, 'public' => true,
+            'default' => 'Deleting your account removes your personal details. Wallet ledger, payment, tournament result and dispute records are kept (anonymised) as required for financial and legal compliance.'],
+    ],
+];

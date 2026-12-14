@@ -1,0 +1,1 @@
+import{t as e}from"./react-BXM82Vr3.js";var t=e();function n({on:e}){return e?(0,t.jsx)(`div`,{className:`win-burst`,"aria-hidden":!0,children:Array.from({length:16},(e,n)=>(0,t.jsx)(`i`,{style:{"--i":n}},n))}):null}export{n as WinBurst};

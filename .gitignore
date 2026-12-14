@@ -1,0 +1,14 @@
+**/.env
+**/.env.*
+!laravel/.env.example
+**/vendor/
+**/node_modules/
+**/.local-db/
+**/*.sqlite*
+**/*.log
+**/*.zip
+**/*.pem
+**/*.key
+**/auth.json
+**/.DS_Store
+**/Thumbs.db

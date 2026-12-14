@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BNakU3Ej.js";import{n as t,s as n}from"./index-CaZvMRNM.js";var r=e();function i({className:e=`cookie-pref-btn`}){let{t:i}=n();return(0,r.jsx)(`button`,{type:`button`,className:e,onClick:()=>t(),children:i(`cookies.preferences`)})}export{i as t};

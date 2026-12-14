@@ -1,0 +1,112 @@
+# BattleAsia — admin (admin.battleasia.gg → public_html/admin) docroot .htaccess (Wave 3 final: live Wave 1/2 rules + M13 delivery block + M17 SEO block)
+# Generated 2026-12-13 by the W3 integration pass from the LIVE file (snapshot: ../prod-htaccess-2026-12-13.snapshot.txt).
+# Deploy = straight copy over the live .htaccess (back up the live one first as .htaccess.pre-w3).
+# Needs in this docroot: api-entry.php (live), seo-entry.php (new, W3).
+# Rollback: mv .htaccess.pre-w3 .htaccess
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # --- M13: mark Vite content-hashed build files (/assets/<name>-<8 char hash>.<ext>) for the 1-year immutable header.
+  # No target change ("-"), no [L]: the request continues through the rules below unchanged.
+  RewriteRule ^assets/[^/]+-[A-Za-z0-9_-]{8}\.(js|mjs|css|woff2?|webp|avif|png|jpe?g|gif|svg)$ - [E=BA_HASHED:1]
+
+  # --- M17: robots.txt comes from Laravel (shop: disallow account/checkout/wallet; admin: Disallow /).
+  RewriteRule ^robots\.txt$ seo-entry.php [L,QSA]
+
+  # --- (live since Wave 1) API + uploads → Laravel (single shared app outside public_html). UNCHANGED.
+  RewriteRule ^(api|uploads)(/.*)?$ api-entry.php [L,QSA]
+
+  # --- (live since Wave 1) SPA fallback. UNCHANGED.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>
+
+# ------------------------------------------------------------------------------------------------------------------
+# Static delivery (M13): MIME types, compression, cache lifetimes. Every directive is inside <IfModule>, so a missing
+# module can never cause a 500. Laravel requests (api-entry.php / seo-entry.php) keep their own headers.
+# ------------------------------------------------------------------------------------------------------------------
+<IfModule mod_mime.c>
+  AddType image/webp .webp
+  AddType image/avif .avif
+  AddType font/woff2 .woff2
+  AddType font/woff .woff
+  AddType application/manifest+json .webmanifest
+  AddType image/svg+xml .svg
+</IfModule>
+
+# Brotli when available, gzip otherwise (the browser negotiates; never both).
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/css text/xml text/javascript application/javascript application/json application/manifest+json application/xml image/svg+xml
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml text/javascript application/javascript application/json application/manifest+json application/xml image/svg+xml
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType application/json "access plus 0 seconds"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType image/webp "access plus 7 days"
+  ExpiresByType image/avif "access plus 7 days"
+  ExpiresByType image/png "access plus 7 days"
+  ExpiresByType image/jpeg "access plus 7 days"
+  ExpiresByType image/gif "access plus 7 days"
+  ExpiresByType image/svg+xml "access plus 7 days"
+  ExpiresByType image/x-icon "access plus 7 days"
+  # Laravel sets its own Cache-Control/ETag — mod_expires must never touch it.
+  <FilesMatch "^(api-entry|seo-entry)\.php$">
+    ExpiresActive Off
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_headers.c>
+  # (live since Wave 1) UNCHANGED.
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  # M17: keep the admin console out of search results even if a link leaks.
+  Header set X-Robots-Tag "noindex, nofollow"
+
+  # M13: un-hashed public files (logo/, images/, covers/, assets/hero/…, favicons): 7 days + background refresh.
+  # (Replaces the old blanket "1 year immutable" for every image, which pinned re-uploaded logos for a year.)
+  <FilesMatch "\.(webp|avif|png|jpe?g|gif|svg|ico|woff2?)$">
+    Header set Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+  </FilesMatch>
+  <FilesMatch "\.(txt|xml|webmanifest)$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+  # SPA shell: always revalidate so a new deploy is seen at once (was: index.html no-cache).
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+  # M13: hashed build output — one year, immutable (placed after the 7-day rule so it wins for hashed images).
+  <FilesMatch "\.(js|mjs|css|woff2?|webp|avif|png|jpe?g|gif|svg)$">
+    Header set Cache-Control "public, max-age=31536000, immutable" env=BA_HASHED
+    Header set Cache-Control "public, max-age=31536000, immutable" env=REDIRECT_BA_HASHED
+  </FilesMatch>
+  <FilesMatch "\.(js|mjs|css|html|json|svg|txt|xml)$">
+    Header append Vary "Accept-Encoding"
+  </FilesMatch>
+</IfModule>
+
+# W3: the live block  <If "%{REQUEST_URI} =~ m#^/(api|uploads)/#"> Header set Cache-Control "no-store" </If>  was removed.
+# It never matched: after the api-entry.php rewrite REQUEST_URI is "/api-entry.php" (verified on Apache 2.4 with this file),
+# so the API has always sent Laravel's own Cache-Control. Laravel sets it on EVERY response: "no-cache, private" by default,
+# "private, no-cache" + ETag for signed-in reads (M13), "public, max-age=30" only for viewer-independent guest data (M13),
+# "public, max-age=2592000, immutable" for /uploads (unique file names). Nothing signed-in is ever marked public.
+# If the Hostinger CDN ever mis-caches an API response, force no-store with the ORIGINAL request line instead:
+#   <If "%{THE_REQUEST} =~ m#^[A-Z]+ /api/v[0-9]+/#">
+#     Header set Cache-Control "no-store"
+#   </If>
+
+# W3: the parent public_html/.htaccess (player) sets ErrorDocument /errors/*.html and is inherited by this subfolder
+# docroot; this build has no /errors/ folder, so fall back to the server default pages here.
+ErrorDocument 500 default
+ErrorDocument 503 default
+ErrorDocument 403 default

@@ -1,0 +1,1 @@
+import{t as e}from"./react-BXM82Vr3.js";var t=e();function n({on:e}){return e?(0,t.jsx)(`span`,{className:`verified-badge`,title:`Verified`,children:`✓`}):null}export{n as t};

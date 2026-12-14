@@ -1,0 +1,1 @@
+import{o as e,t}from"./api-D5bIE7kL.js";var n={igVictoryAutoPost:!1,igHighlights:!1,igGameFeed:!1,igMessageRequests:!1,igPinnedPosts:!1,squadChat:!1,kycBeforeWithdraw:!1,cashbackDays:!1,playerTip:!1};async function r(){try{let r=await t(`/api/v2/app-settings/p1`);return{...n,...e(r)}}catch{return n}}export{r as t};

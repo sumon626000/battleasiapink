@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BNakU3Ej.js";var t=e();function n({text:e}){let n=e.trim().split(/\s+/);if(n.length<2)return(0,t.jsx)(t.Fragment,{children:e});let r=n.pop();return(0,t.jsxs)(t.Fragment,{children:[n.join(` `),` `,(0,t.jsx)(`em`,{children:r})]})}export{n as t};

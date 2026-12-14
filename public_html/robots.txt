@@ -1,0 +1,14 @@
+# Static fallback. In production /robots.txt is rewritten to Laravel (Module 17, admin-editable).
+User-agent: *
+Allow: /
+Disallow: /user
+Disallow: /auth
+Disallow: /wallet
+Disallow: /checkout
+Disallow: /admin
+Disallow: /r/
+Disallow: /search
+Disallow: /api
+Disallow: /profile
+Disallow: /__seo
+Sitemap: https://battleasia.gg/sitemap.xml

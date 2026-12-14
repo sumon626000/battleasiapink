@@ -1,0 +1,1 @@
+import{t as e}from"./react-BXM82Vr3.js";import{n as t,u as n}from"./index-BmIxVlxY.js";var r=e();function i({className:e=`cookie-pref-btn`}){let{t:i}=n();return(0,r.jsx)(`button`,{type:`button`,className:e,onClick:()=>t(),children:i(`cookies.preferences`)})}export{i as t};

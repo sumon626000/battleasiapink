@@ -1,0 +1,18 @@
+# Paths relative to the repository's public_html and the live public_html.
+# Transfer assets first and the three HTML files last.
+assets/display-mode.css
+assets/header-display-mode.css
+assets/header-display-mode.js
+assets/index-DQ7-WppG.css
+assets/LandingArena-Czmq9Xzb.js
+assets/LandingArena-BQze8oL4.css
+assets/ThemePicker-BcZrC6Y-.js
+shop/assets/display-mode.css
+shop/assets/header-display-mode.css
+shop/assets/header-display-mode.js
+admin/assets/display-mode.css
+admin/assets/header-display-mode.css
+admin/assets/header-display-mode.js
+index.html
+shop/index.html
+admin/index.html

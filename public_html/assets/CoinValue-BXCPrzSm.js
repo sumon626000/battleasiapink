@@ -1,0 +1,1 @@
+import{t as e}from"./react-BXM82Vr3.js";import{t}from"./assets-CiB-fLMV.js";var n=e();function r({value:e,size:r=18}){let i=Number(e)||0;return(0,n.jsxs)(`span`,{className:`coin`,style:{"--coin-size":`${r}px`},children:[(0,n.jsx)(`b`,{children:i.toLocaleString()}),(0,n.jsx)(`img`,{src:t.coin,width:r,height:r,alt:``,decoding:`async`,"aria-hidden":!0})]})}export{r as t};

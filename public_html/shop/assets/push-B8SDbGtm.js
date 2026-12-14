@@ -1,0 +1,1 @@
+import{j as e}from"./index-BmIxVlxY.js";async function t(t=`web`){try{let n=sessionStorage.getItem(`ba-push-token`)||``;n||(n=`web:${crypto.randomUUID()}`,sessionStorage.setItem(`ba-push-token`,n)),await e(`/api/v2/users/me/push-token`,{method:`POST`,body:JSON.stringify({token:n,platform:t})})}catch{}}export{t};

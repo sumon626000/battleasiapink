@@ -1,0 +1,35 @@
+<?php
+
+// Module 17 — Global search (tournaments, games, players, squads, LFG, help articles, shop products, pages).
+return [
+    'label' => 'Global search',
+    'description' => 'Indexed content types, ranking weights, synonyms, autocomplete and logging for the global search.',
+    'group' => 'Content & SEO',
+    'order' => 20,
+    'can_disable' => true,
+    'enabled_default' => true,
+    'permission' => 'seo.edit',
+    'fields' => [
+        ['key' => 'indexed_types', 'type' => 'list', 'item_type' => 'string', 'public' => true, 'label' => 'Indexed content types',
+            'options' => ['tournaments' => 'Tournaments', 'games' => 'Games', 'players' => 'Players', 'squads' => 'Squads', 'lfg' => 'LFG posts', 'help' => 'Help articles', 'products' => 'Shop products', 'pages' => 'Pages'],
+            'default' => ['tournaments', 'games', 'players', 'squads', 'lfg', 'help', 'products', 'pages']],
+        ['key' => 'weights', 'type' => 'json', 'label' => 'Ranking weights per type',
+            'help' => 'Multiplier applied to the text relevance score of each type (0 = hide from "All").',
+            'default' => ['tournaments' => 1.3, 'games' => 1.5, 'players' => 1.0, 'squads' => 0.9, 'lfg' => 0.7, 'help' => 1.1, 'products' => 1.2, 'pages' => 0.8]],
+        ['key' => 'synonyms', 'type' => 'json', 'label' => 'Synonym groups',
+            'help' => 'List of groups; any word of a group also matches the others, e.g. ["ff","free fire"].',
+            'default' => [['ff', 'free fire', 'freefire'], ['pubg', 'pubg mobile', 'bgmi'], ['cod', 'call of duty', 'codm'], ['ml', 'mlbb', 'mobile legends'], ['bac', 'coin', 'coins'], ['withdraw', 'cash out', 'cashout'], ['deposit', 'top up', 'topup', 'add money']]],
+        ['key' => 'min_query_length', 'type' => 'int', 'label' => 'Minimum query length', 'default' => 2, 'min' => 1, 'max' => 5, 'public' => true],
+        ['key' => 'per_page', 'type' => 'int', 'label' => 'Results per page', 'default' => 12, 'min' => 5, 'max' => 50],
+        ['key' => 'suggest_per_type', 'type' => 'int', 'label' => 'Autocomplete results per type', 'default' => 3, 'min' => 1, 'max' => 8],
+        ['key' => 'include_completed_tournaments', 'type' => 'bool', 'label' => 'Include completed tournaments', 'default' => true],
+        ['key' => 'players_require_login', 'type' => 'bool', 'label' => 'Only signed-in users can search players', 'default' => false, 'public' => true],
+        ['key' => 'recent_limit', 'type' => 'int', 'label' => 'Recent searches kept per user', 'default' => 8, 'min' => 0, 'max' => 20, 'public' => true],
+        ['key' => 'log_queries', 'type' => 'bool', 'label' => 'Log queries for insights', 'default' => true],
+        ['key' => 'retention_days', 'type' => 'int', 'label' => 'Keep search logs (days)', 'default' => 90, 'min' => 7, 'max' => 730],
+        ['key' => 'product_url_template', 'type' => 'string', 'label' => 'Shop product link', 'default' => 'https://shop.battleasia.gg/user/store/p/{slug}',
+            'help' => '{slug} and {id} are replaced. Used for shop product results.'],
+        ['key' => 'popular_fallback', 'type' => 'list', 'item_type' => 'string', 'public' => true, 'label' => 'Suggested searches (no results / empty box)',
+            'default' => ['Free Fire', 'PUBG Mobile', 'withdraw', 'squad', 'daily missions']],
+    ],
+];
