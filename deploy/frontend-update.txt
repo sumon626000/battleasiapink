@@ -9,9 +9,15 @@ assets/LandingArena-894c4fde.js
 assets/LandingArena-BQze8oL4.css
 assets/ThemePicker-BcZrC6Y-.js
 assets/theme-royal-violet.js
+assets/player-finance-boundary.js
+assets/UserShell-bac-v1.js
+assets/Shop-player-v1.js
 shop/assets/display-mode.css
 shop/assets/header-display-mode.css
 shop/assets/header-display-mode.js
+shop/assets/bac-wallet-overview.js
+shop/assets/bac-wallet-overview.css
+shop/assets/Shop-bac-wallet-v1.js
 admin/assets/display-mode.css
 admin/assets/header-display-mode.css
 admin/assets/header-display-mode.js

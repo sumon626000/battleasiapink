@@ -12,6 +12,8 @@
 
 This UI update runs no database migrations or seeds. Do not configure Hostinger to deploy the repository root as a public web directory.
 
+The player site's Shop page links to the BAC Shop. Exact balance, recent wallet activity, withdrawals, and transfers are on `shop.battleasia.gg`. Legacy player Wallet and Transfer routes forward to the matching Shop route.
+
 To verify the FTP connection without changing the live site, run **Hostinger FTP check** from GitHub Actions. It uses the `FTP_HOST`, `FTP_USERNAME` and `FTP_PASSWORD` secrets, and accepts an optional `FTP_REMOTE_DIR` repository variable. The check requires a valid FTPS certificate and does not upload any files.
 
 ## Local development and demo data

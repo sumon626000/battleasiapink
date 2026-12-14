@@ -1,0 +1,81 @@
+.bac-shop-overview{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
+  gap:16px;
+  margin:0 0 20px;
+}
+.bac-shop-exact,.bac-shop-activity{
+  min-width:0;
+  padding:20px;
+  border:1px solid var(--aa-line);
+  border-radius:20px;
+}
+.bac-shop-exact{
+  display:grid;
+  align-content:center;
+  gap:16px;
+  color:#fff;
+  background:linear-gradient(110deg,#641bcb,#8836c5);
+}
+.bac-shop-exact h2{
+  margin:0;
+  font:800 13px/1.2 var(--aa-font-display);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.bac-shop-balance-value{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  font:800 clamp(25px,4vw,40px)/1.1 var(--aa-font-display);
+  font-variant-numeric:tabular-nums;
+}
+.bac-shop-balance-value span{overflow-wrap:anywhere}
+.bac-shop-balance-value small{font-size:.43em}
+.bac-shop-actions{display:flex;flex-wrap:wrap;gap:8px}
+.bac-shop-actions a{
+  display:inline-flex;
+  align-items:center;
+  min-height:40px;
+  padding:8px 12px;
+  border:1px solid #ffffff65;
+  border-radius:999px;
+  color:#fff;
+  font-weight:700;
+  text-decoration:none;
+}
+.bac-shop-actions a:first-child{background:#fff;color:#611ec3}
+.bac-shop-activity{background:var(--aa-card,#fff);color:var(--aa-ink)}
+.bac-shop-activity-head,.bac-shop-activity-list li{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:12px;
+}
+.bac-shop-activity-head{flex-wrap:wrap}
+.bac-shop-activity-head h2{margin:0;font-size:18px}
+.bac-shop-activity-list{list-style:none;margin:10px 0 0;padding:0}
+.bac-shop-activity-list li{padding:10px 0;border-top:1px solid var(--aa-line)}
+.bac-shop-activity-list li:first-child{border-top:0}
+.bac-shop-activity-list li>div:first-child{min-width:0;overflow-wrap:anywhere}
+.bac-shop-activity-list small{display:block;color:var(--aa-muted)}
+.bac-shop-activity-right{display:grid;justify-items:end;text-align:right}
+.bac-shop-activity-right strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.bac-shop-activity a{color:#651cce;font-size:13px;font-weight:700}
+.bac-shop-activity-right .is-credit{color:#157942}
+.bac-shop-overview a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#bac-packages{scroll-margin-top:100px}
+html[data-theme=dark] .bac-shop-activity{
+  background:#211b30;
+  border-color:#665475;
+  color:#f3efff;
+}
+html[data-theme=dark] .bac-shop-activity-list small{color:#c4b7d8}
+html[data-theme=dark] .bac-shop-activity a{color:#dec5ff}
+html[data-theme=dark] .bac-shop-activity-right .is-credit{color:#9af4cf}
+@media(min-width:900px){.sp-stats.sp-stats--shop-only{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){
+  .bac-shop-overview{grid-template-columns:minmax(0,1fr);gap:12px}
+  .bac-shop-exact,.bac-shop-activity{padding:16px}
+}
