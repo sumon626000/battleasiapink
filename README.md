@@ -8,7 +8,7 @@
 2. Download or clone this repository. For the current UI update, upload only the paths in [the FTP update list](deploy/frontend-update.txt), relative to the live `public_html` directory. Upload the assets before replacing the three `index.html` files.
 3. Use upload/replace in SFTP or FTPS. Disable “delete remote files” or mirror mode. The existing server files, uploads, database configuration, and database stay in place.
 4. Purge the hosting or CDN cache if enabled. Verify the Home, Shop and Admin pages in a private browser window.
-5. To hide the color palette picker on the live site, use BattleAsia Admin → Color Themes → Off. The sun/moon display-mode toggle is separate.
+5. The player site uses Royal Violet through the theme import-map entry in `public_html/index.html`. Removing that entry restores the Admin-managed palette. The sun/moon display-mode toggle is separate.
 
 This UI update runs no database migrations or seeds. Do not configure Hostinger to deploy the repository root as a public web directory.
 
