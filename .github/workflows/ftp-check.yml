@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       upload_frontend:
-        description: Publish the 16 frontend files after preflight
+        description: Publish the allowlisted frontend files after preflight
         type: boolean
         default: false
 

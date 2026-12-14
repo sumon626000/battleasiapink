@@ -70,16 +70,17 @@ def publish(ftp, root, files):
         if b"battleasia" not in backup.get(name, b"").lower():
             raise SystemExit(f"Refusing to replace an unrecognized live entry point: {name}")
 
+    changed = [name for name in files if backup.get(name) != payload[name]]
     suffix = uuid4().hex
-    staged = {name: f"{name}.upload-{suffix}" for name in files}
+    staged = {name: f"{name}.upload-{suffix}" for name in changed}
     temporary = []
     replaced = []
     try:
-        for name in files:
+        for name in changed:
             temporary.append(staged[name])
             stage_file(ftp, staged[name], payload[name])
 
-        for name in files:
+        for name in changed:
             ftp.rename(staged[name], name)
             replaced.append(name)
             temporary.remove(staged[name])
@@ -112,7 +113,7 @@ def publish(ftp, root, files):
                 ftp.delete(name)
             except all_errors:
                 print(f"Temporary upload may need cleanup: {name}", flush=True)
-    print(f"Published and verified {len(files)} frontend files on Hostinger.", flush=True)
+    print(f"Published {len(changed)} changed files and verified all {len(files)} frontend files on Hostinger.", flush=True)
 
 
 def main():

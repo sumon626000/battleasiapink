@@ -5,6 +5,7 @@ assets/header-display-mode.css
 assets/header-display-mode.js
 assets/index-DQ7-WppG.css
 assets/LandingArena-Czmq9Xzb.js
+assets/LandingArena-894c4fde.js
 assets/LandingArena-BQze8oL4.css
 assets/ThemePicker-BcZrC6Y-.js
 shop/assets/display-mode.css
