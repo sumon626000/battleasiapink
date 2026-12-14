@@ -12,6 +12,8 @@
 
 This UI update runs no database migrations or seeds. Do not configure Hostinger to deploy the repository root as a public web directory.
 
+To verify the FTP connection without changing the live site, run **Hostinger FTP check** from GitHub Actions. It uses the `FTP_HOST`, `FTP_USERNAME` and `FTP_PASSWORD` secrets, and accepts an optional `FTP_REMOTE_DIR` repository variable. The check requires a valid FTPS certificate and does not upload any files.
+
 ## Local development and demo data
 
 The backend needs PHP compatible with its Composer lockfile and a separate local database. Install dependencies in `laravel/`, create a local `.env` from `.env.example`, generate a local app key and configure a local database before migrating. Avoid Laravel's fresh-database setup or seed commands on an existing production database: the bootstrap seeders can update existing records.
