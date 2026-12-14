@@ -2,22 +2,32 @@ name: Hostinger FTP check
 
 on:
   workflow_dispatch:
+    inputs:
+      upload_frontend:
+        description: Publish the 16 frontend files after preflight
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: battleasia-hostinger-frontend
+  cancel-in-progress: false
+
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Verify the package and connect without uploading
+      - name: Check Hostinger and optionally publish the frontend
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_REMOTE_DIR: ${{ vars.FTP_REMOTE_DIR }}
+          UPLOAD_FRONTEND: ${{ inputs.upload_frontend }}
         run: python3 deploy/check_ftps.py

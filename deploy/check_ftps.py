@@ -1,8 +1,14 @@
 from ftplib import FTP_TLS, error_perm, all_errors
+from io import BytesIO
 from pathlib import Path, PurePosixPath
 import os
 import ssl
 from urllib.parse import urlsplit
+from uuid import uuid4
+
+
+HOSTINGER_IP = "89.117.157.100"
+HOSTINGER_TLS_IDENTITY = "hstgr.io"
 
 
 def check_manifest():
@@ -18,11 +24,12 @@ def check_manifest():
         if not (root / "public_html" / name).is_file():
             raise SystemExit(f"Missing FTP update file: {name}")
     print(f"Verified {len(files)} frontend files in the FTP update list.", flush=True)
+    return root / "public_html", files
 
 
 def find_site_root(ftp, requested):
     start = ftp.pwd()
-    candidates = [requested] if requested else ["public_html", "domains/battleasia.gg/public_html", "."]
+    candidates = [requested] if requested else ["domains/battleasia.gg/public_html", "public_html", "."]
     for candidate in candidates:
         try:
             ftp.cwd(start)
@@ -35,8 +42,81 @@ def find_site_root(ftp, requested):
     raise SystemExit("Login worked, but the BattleAsia web root could not be confirmed. Check FTP_REMOTE_DIR.")
 
 
+def read_file(ftp, name):
+    buffer = BytesIO()
+    ftp.retrbinary(f"RETR {name}", buffer.write)
+    return buffer.getvalue()
+
+
+def stage_file(ftp, name, contents):
+    ftp.storbinary(f"STOR {name}", BytesIO(contents))
+    if read_file(ftp, name) != contents:
+        raise RuntimeError("Uploaded bytes did not match the local package.")
+
+
+def publish(ftp, root, files):
+    payload = {name: (root / name).read_bytes() for name in files}
+    directories = {PurePosixPath(name).parent.as_posix() for name in files}
+    existing = {directory: {PurePosixPath(entry).name for entry in ftp.nlst(directory)}
+                for directory in directories}
+    backup = {}
+    for name in files:
+        path = PurePosixPath(name)
+        if path.name in existing[path.parent.as_posix()]:
+            backup[name] = read_file(ftp, name)
+
+    # Only the host's existing public frontend HTML can satisfy these checks.
+    for name in ("index.html", "shop/index.html", "admin/index.html"):
+        if b"battleasia" not in backup.get(name, b"").lower():
+            raise SystemExit(f"Refusing to replace an unrecognized live entry point: {name}")
+
+    suffix = uuid4().hex
+    staged = {name: f"{name}.upload-{suffix}" for name in files}
+    temporary = []
+    replaced = []
+    try:
+        for name in files:
+            temporary.append(staged[name])
+            stage_file(ftp, staged[name], payload[name])
+
+        for name in files:
+            ftp.rename(staged[name], name)
+            replaced.append(name)
+            temporary.remove(staged[name])
+
+        for name in files:
+            if read_file(ftp, name) != payload[name]:
+                raise RuntimeError(f"Deployed content differs for {name}.")
+    except (RuntimeError, *all_errors):
+        failed = []
+        for name in reversed(replaced):
+            try:
+                if name in backup:
+                    restore = f"{name}.restore-{suffix}"
+                    temporary.append(restore)
+                    stage_file(ftp, restore, backup[name])
+                    ftp.rename(restore, name)
+                    temporary.remove(restore)
+                else:
+                    ftp.delete(name)
+            except (RuntimeError, *all_errors):
+                failed.append(name)
+        if failed:
+            print("Rollback requires attention for: " + ", ".join(failed), flush=True)
+        else:
+            print("Any replaced paths were rolled back.", flush=True)
+        raise SystemExit("Frontend publish failed.") from None
+    finally:
+        for name in temporary:
+            try:
+                ftp.delete(name)
+            except all_errors:
+                print(f"Temporary upload may need cleanup: {name}", flush=True)
+    print(f"Published and verified {len(files)} frontend files on Hostinger.", flush=True)
+
+
 def main():
-    check_manifest()
+    root, files = check_manifest()
     host = os.environ.get("FTP_HOST", "").strip()
     username = os.environ.get("FTP_USERNAME", "")
     password = os.environ.get("FTP_PASSWORD", "")
@@ -51,7 +131,15 @@ def main():
     phase = "connect"
     try:
         with FTP_TLS(context=ssl.create_default_context(), timeout=20) as ftp:
-            ftp.connect(address.hostname, address.port or 21)
+            if address.hostname not in (HOSTINGER_IP, "battleasia.gg", "ftp.battleasia.gg"):
+                raise SystemExit("FTP_HOST must match the BattleAsia Hostinger endpoint shown in hPanel.")
+            if address.port not in (None, 21):
+                raise SystemExit("Use the FTP account's port 21 for this FTPS workflow.")
+            ftp.connect(HOSTINGER_IP, 21)
+            # The hPanel IP and the provider certificate use different names.
+            # Keep the TCP destination fixed and verify Hostinger's advertised
+            # certificate identity on both the control and data connections.
+            ftp.host = HOSTINGER_TLS_IDENTITY
             phase = "verify TLS"
             ftp.auth()
             phase = "log in"
@@ -60,7 +148,13 @@ def main():
             print("FTPS authentication succeeded.", flush=True)
             phase = "check the web root"
             find_site_root(ftp, os.environ.get("FTP_REMOTE_DIR", "").strip())
-            print("BattleAsia web root confirmed. No files were uploaded or deleted.")
+            if b"battleasia" not in read_file(ftp, "index.html").lower():
+                raise SystemExit("The selected server folder does not contain the BattleAsia player entry point.")
+            if os.environ.get("UPLOAD_FRONTEND") == "true":
+                phase = "publish the frontend"
+                publish(ftp, root, files)
+            else:
+                print("BattleAsia web root confirmed. No files were uploaded or deleted.")
     except ssl.SSLCertVerificationError:
         raise SystemExit("TLS certificate verification failed before login. Use a certificate-matching FTP hostname from Hostinger.") from None
     except all_errors as error:
