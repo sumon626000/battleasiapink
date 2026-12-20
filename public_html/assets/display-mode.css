@@ -1,4 +1,4 @@
-﻿.ba-display-mode{position:fixed;z-index:62;left:18px;bottom:72px;border:1px solid var(--ba-hair,#d8c9ef);border-radius:999px;padding:10px 15px;background:var(--ba-surface,#fff);color:var(--ba-text,#251344);box-shadow:0 4px 16px #170d3226;font:700 14px Inter,sans-serif;cursor:pointer}
+.ba-display-mode{position:fixed;z-index:62;left:18px;bottom:72px;border:1px solid var(--ba-hair,#d8c9ef);border-radius:999px;padding:10px 15px;background:var(--ba-surface,#fff);color:var(--ba-text,#251344);box-shadow:0 4px 16px #170d3226;font:700 14px Inter,sans-serif;cursor:pointer}
 @media(max-width:1023px){.ba-display-mode{left:12px;bottom:80px;padding:9px 12px}}
 html[data-theme=dark] .arena-page{--ar-ink:#f3efff;--ar-ink-2:#d8d1e9;--ar-muted:#b6abc9;--ar-page:#11101b;--ar-card:#211b30;--ar-line:#514263;--as-tint:#342646;--as-soft:#211b30;--as-row:#30253f;--as-line:#514263;--as-shadow:0 10px 30px -18px #000;background:var(--ar-page);color:var(--ar-ink)}
 html[data-theme=dark] .arena-page .ar-nav{background:#181423ed;border-color:#514263}
@@ -356,3 +356,307 @@ html[data-theme=dark] .play-app .ba-referral .ref-mile-reward{
 html[data-theme=dark] .play-app .ba-referral a[href="/user/account/customer-support"]{
   color:#e2caff;
 }
+
+/* Royal Violet crest, with a warmer surround on light headers. */
+html body img:is([src^="/logo/logo."],[src^="/logo/logo-sm."],[src^="/assets/logo-battleasia-128.webp"]) {
+  box-sizing:border-box;
+  aspect-ratio:1;
+  border-radius:50% !important;
+  object-fit:contain;
+}
+
+html[data-theme=light] body img:is([src^="/logo/logo."],[src^="/logo/logo-sm."],[src^="/assets/logo-battleasia-128.webp"]) {
+  background:#fff2db;
+  outline:1px solid #e4cc9a;
+  outline-offset:1px;
+  filter:contrast(.88) brightness(1.1) drop-shadow(0 2px 4px #84612633);
+}
+
+html[data-theme=dark] .crest-bar .m17-search-btn{
+  background:#30253f;
+  border-color:#5c4b70;
+  color:#f4efff;
+  box-shadow:none;
+}
+
+.crest-bar.crest-bar .ash-right > .ash-account + #ba-display-mode{
+  margin-inline-start:10px;
+}
+
+html[data-theme=dark] .play-app :is(.lb-card,.ba-referral,.sp-page){
+  --aa-tint-soft:#211b30;
+  --aa-grad-soft:linear-gradient(180deg,#282137,#211b30);
+  --aa-line-2:#665475;
+}
+
+html[data-theme=dark] .play-app :is(.lb-card,.ba-referral .ref-tile){
+  background:var(--aa-grad-soft);
+  border-color:var(--aa-line);
+}
+
+html[data-theme=dark] .play-app :is(.lb-stage-stats span,.lb-search,.lb-row.is-me,
+  .sp-page .sp-create-channel,.sp-page .sp-ticket,.sp-page .sp-log,.sp-page .aa-empty,
+  .ba-referral .ref-link-box,.ba-referral .ref-viewall,.ba-referral .ref-empty){
+  background:#30253f;
+  color:#f3efff;
+  border-color:#665475;
+}
+
+html[data-theme=dark] .play-app .sp-page .sp-create-channel:is(:hover,:focus-visible,.is-on){
+  background:#49365d;
+  color:#fff;
+  border-color:#c59aff;
+}
+
+html[data-theme=dark] .play-app :is(.lb-lead,.lb-search input::placeholder,
+  .ba-referral .ref-lead,.ba-referral .ref-row-copy small){
+  color:#cdc3de;
+}
+
+html[data-theme=dark] .play-app :is(.lb-place-tag,.lb-place--3 .lb-place-tag,.lb-stage-stats svg,
+  .lb-stand-num,.lb-empty-art,.ba-referral .ref-tile svg,.ba-referral .ref-link-copy,
+  .ba-referral .ref-how-ico,.ba-referral .ref-row-val,.ba-referral .ref-row-val.is-nil,
+  .sp-page .sp-channel-badge){
+  color:#d8baff;
+}
+
+html[data-theme=dark] .play-app .lb-place--1 .lb-stand-num{color:#fff}
+
+.mm-page{
+  --mm-won-ink:#17643e;
+  --mm-won-fill:#d9f4e5;
+  --mm-lost-ink:#a22141;
+  --mm-lost-fill:#fde2e9;
+}
+
+html[data-theme=dark] .mm-page{
+  --mm-won-ink:#9af4cf;
+  --mm-won-fill:#1a392e;
+  --mm-lost-ink:#ffadc1;
+  --mm-lost-fill:#482537;
+}
+
+.mm-page :is(.mm-won,.mm-counter--gold){--mm-result-ink:var(--mm-won-ink);--mm-result-fill:var(--mm-won-fill)}
+.mm-page .mm-lost{--mm-result-ink:var(--mm-lost-ink);--mm-result-fill:var(--mm-lost-fill)}
+
+html[data-theme] .play-app .mm-page :is(.mm-won,.mm-lost,.mm-counter--gold),
+html[data-theme] .play-app .mm-page :is(.mm-won,.mm-lost,.mm-counter--gold) :is(b,svg){
+  color:var(--mm-result-ink);
+}
+
+html[data-theme] .play-app .mm-page :is(.mm-outcome,.mm-counter--gold,.aa-pill.is-active:is(.mm-won,.mm-lost)){
+  background:var(--mm-result-fill);
+  border-color:transparent;
+}
+
+/* Cover Studio renders in a portal outside the player shell. */
+html[data-theme=dark] .cvs-overlay{
+  --aa-page:#171322;
+  --aa-ink:#f3efff;
+  --aa-ink-2:#ded5eb;
+  --aa-muted:#c4b7d8;
+  --aa-line:#58466c;
+  --aa-line-2:#665475;
+  --aa-tint:#392a4d;
+  --aa-tint-2:#30253f;
+  --aa-tint-soft:#1c1729;
+  --aa-violet:#c59aff;
+  --aa-green:#9af4cf;
+  background:#0c0916bd;
+  color:var(--aa-ink);
+  color-scheme:dark;
+}
+
+html[data-theme=dark] .cvs-overlay :is(.cvs-head,.cvs-foot,.cvs-mock,.cvs-sheet,.cvs-tile,
+  .cvs-drop,.cvs-up,.cvs-history button,.cvs-devices,.cvs-tabs,.cvs-x,.cvs-lock,.cvs-fav,
+  .cvs-search,.cvs-select,.cvs-chip,.aa-btn--outline){
+  background:#272035;
+  color:var(--aa-ink);
+  border-color:var(--aa-line);
+}
+
+html[data-theme=dark] .cvs-overlay :is(.cvs-chip.is-on,.cvs-x:hover,.cvs-fav:hover){
+  background:var(--aa-tint);
+  color:var(--aa-violet);
+}
+
+html[data-theme=dark] .cvs-overlay .cvs-fav.is-on,
+html[data-theme=dark] .cvs-overlay :is(.cvs-error,.cvs-up-reason,.cvs-status.is-rejected,.cvs-status.is-removed,.cvs-receipt dd.is-neg){
+  color:#ffadc1;
+}
+
+html[data-theme=dark] .cvs-overlay .cvs-status.is-approved{color:var(--aa-green)}
+html[data-theme=dark] .cvs-overlay :is(.cvs-countdown,.cvs-sheet-cd,.cvs-status.is-reported){color:#ffd48c}
+html[data-theme=dark] .cvs-overlay .cvs-toast{background:#392a4d;color:#fff}
+html[data-theme=dark] .cvs-overlay .cvs-search input::placeholder{color:var(--aa-muted)}
+.cvs-upload-info{margin:0;padding:0 14px 12px;color:var(--aa-muted);font-size:13px;line-height:1.5}
+.cvs-drop-btn:focus-within{outline:2px solid var(--aa-violet);outline-offset:-2px;border-radius:inherit}
+
+/* Shared surfaces used by the feed, rewards, and match pages. */
+html[data-theme=dark] .play-app{
+  --aa-tint-soft:#211b30;
+}
+
+html[data-theme=dark] .play-app :is(.aa-table-wrap,.aa-list-item,.aa-icon-btn,.aa-pills,.aa-alert,.aa-modal){
+  background-color:#211b30;
+  border-color:var(--aa-line);
+  color:var(--aa-ink);
+}
+
+html[data-theme=dark] .play-app .aa-table :is(th,tbody tr:hover td){
+  background:#30253f;
+  color:var(--aa-ink-2);
+}
+
+html[data-theme=dark] .play-app :is(.ba-postcards .feed-card.ig-post,.ba-feed .ba-story--add .ba-story-ring,
+  .ba-feed .ba-tile,.ba-feedpost .ba-back,.ba-feed .ba-composer-field .aa-input,.ba-postcards .feed-slide,
+  .ba-earn .ern-tier:not(.is-on),.ba-earn .ern-tabs,.ba-earn .ern-row,.ba-earn .ern-task.is-ready,
+  .ml-tool,.md-crumb--here,.md-chip,.md-locked-ico,.md-player--open,.md-action-card,
+  .labs-count,.labs-step-num){
+  background:#30253f;
+  border-color:#665475;
+  color:#f3efff;
+}
+
+html[data-theme=dark] .play-app :is(.ba-feed,.ba-feedpost,.ba-earn,.mr-page,.md-page) :is(.aa-btn--outline,.aa-eyebrow),
+html[data-theme=dark] .play-app :is(.ba-earn .ern-ico,.ba-earn .ern-reward,.ba-earn .ern-row .ern-reward,
+  .ba-earn .ern-task-icon,.ba-earn .ern-msn-reset,.ba-earn .ern-chip,.ba-earn .ern-code,.ba-earn .ern-spin-next .mo-countdown){
+  color:#d8baff;
+}
+
+html[data-theme=dark] .play-app .ba-earn .ern-copy small{color:#c4b7d8}
+html[data-theme=dark] .play-app .ba-earn .ern-hero{
+  background:linear-gradient(120deg,#3e1c71,#6929af 60%,#743bb6);
+}
+html[data-theme=dark] .play-app .ba-feed .ba-react{background:#49365d;color:#f3efff}
+html[data-theme=dark] .play-app .ba-xp .xp-tag{background:#503173;color:#f3efff}
+
+html[data-theme=dark] .play-app .mr-page :is(.mr-pod,.mr-chip--gold,.aa-table-wrap){
+  background:#211b30;
+  border-color:#665475;
+  color:#f3efff;
+}
+
+html[data-theme=dark] .play-app .mr-page .mr-pod.is-1{background:linear-gradient(#453521,#211b30 67%)}
+html[data-theme=dark] .play-app .mr-page .mr-pod.is-2{background:linear-gradient(#333248,#211b30 67%)}
+html[data-theme=dark] .play-app .mr-page .mr-pod.is-3{background:linear-gradient(#453029,#211b30 67%)}
+html[data-theme=dark] .play-app .mr-page .aa-table th{background:#30253f}
+html[data-theme=dark] .play-app .mr-page :is(.mr-pod-stats .coin b,.mr-col-prize .coin b,.mr-row.is-winner .mr-rank){
+  color:#ffe0a0;
+}
+html[data-theme=dark] .play-app .mr-status.is-winner{color:#9af4cf}
+html[data-theme=dark] .play-app .mr-status.is-lose{color:#ffadc1}
+
+/* The drawer and notification panel may mount outside the player shell. */
+html[data-theme=dark] :is(.ash-dw,.note-drawer){
+  --aa-page:#171322;
+  --aa-ink:#f3efff;
+  --aa-ink-2:#ded5eb;
+  --aa-muted:#c4b7d8;
+  --aa-line:#58466c;
+  --aa-line-2:#665475;
+  --aa-tint:#392a4d;
+  --aa-tint-2:#30253f;
+  --aa-tint-3:#49365d;
+  --aa-tint-soft:#30253f;
+  --aa-violet:#c59aff;
+  color-scheme:dark;
+}
+
+html[data-theme=dark] :is(.ash-dw,.note-drawer .note-drawer-panel){
+  background:linear-gradient(180deg,#181423,#292036);
+  color:var(--aa-ink);
+}
+
+html[data-theme=dark] :is(.ash-dw .ash-dw-close,.ash-dw .ash-dw-profile,.ash-dw .ash-dw-search,
+  .ash-dw .ash-dw-lang,.ash-dw .locale-btn,.ash-dw .ash-dw-signout,
+  .note-drawer .note-drawer-empty,.note-drawer .note-item){
+  background:#30253f;
+  border-color:#665475;
+  color:#f3efff;
+}
+
+html[data-theme=dark] .play-app :is(.m16-ns-ess ul,.m16-ns-cell,.m16-ns-digest,.m16-ns-save,
+  .m17-search-form,.m17-chip,.ba-labs .labs-card.is-on,.m01-rule){
+  background:#30253f;
+  color:#f3efff;
+  border-color:#665475;
+}
+
+html[data-theme=dark] .play-app .ml-tool.is-on{
+  background:var(--aa-grad);
+  color:#fff;
+}
+
+html[data-theme=dark] .play-app :is(.ml-premium,.st-page .st-room-amt.is-in){
+  color:#ffe0a0;
+}
+
+html[data-theme=dark] .play-app .st-page .st-gold :is(.st-gold-lbl,.st-gold-val,.st-gold-note){
+  color:#f3efff;
+}
+
+html[data-theme=dark] .play-app .st-page .st-gold--net.is-down{
+  background:#442332;
+  border-color:#a35467;
+}
+
+html[data-theme=dark] .play-app .st-page .aa-badge:not(.aa-badge--solid){
+  background:#392a4d;
+  color:#e2caff;
+}
+
+html[data-theme=dark] .play-app .st-page .aa-badge--green{background:#143e32;color:#9af4cf}
+html[data-theme=dark] .play-app .st-page .aa-badge--red{background:#482537;color:#ffadc1}
+html[data-theme=dark] .play-app .mr-page .rank-badge.is-platinum{background:#123e4b;color:#a8eaff;border-color:#436d7e}
+
+html[data-theme=dark] .m17-sheet-panel{
+  --aa-page:#181423;
+  --aa-ink:#f3efff;
+  --aa-ink-2:#ded5eb;
+  --aa-muted:#c4b7d8;
+  --aa-line:#58466c;
+  --aa-tint:#30253f;
+  --aa-violet:#c59aff;
+  color:var(--aa-ink);
+  color-scheme:dark;
+}
+
+html[data-theme=dark] .m17-sheet-panel :is(.m17-chip,.m17-sheet-input,.m17-suggest-row:hover){
+  background:#30253f;
+  border-color:#665475;
+  color:#f3efff;
+}
+
+html[data-theme=dark] .play-app :is(.ba-feed .aa-pill:not(.is-active),.ba-reels .btn-ghost,
+  .ba-profile .ba-pf-more-pop,.ba-profile .ba-pf-tile,.ml-copy){
+  background:#30253f;
+  border-color:#665475;
+  color:#f3efff;
+}
+
+html[data-theme=dark] .play-app .ba-postcards .ig-act.is-on:not(.ig-act-save){
+  background:#482537;
+  color:#ffadc1;
+}
+
+html[data-theme=dark] .play-app :is(.mr-page .rank-badge.is-gold,.ba-profile .ba-pf-rank.is-bronze){
+  background:#453220;
+  border-color:#88603b;
+  color:#ffe0a0;
+}
+
+html[data-theme=dark] :is(.play-app,.note-drawer) .nt-body{color:#cdc3de}
+html[data-theme=dark] :is(.play-app .nt-unread,.note-drawer .nt-unread,.nh-badge){
+  background:#482537;
+  color:#fff;
+  border-color:#a35467;
+}
+html[data-theme=dark] :is(.play-app,.note-drawer) .nt-unread :is(b,.mo-digits){color:#fff}
+html[data-theme=dark] .nh-tabs button.is-active .nh-badge{background:#392a4d;color:#f3efff}
+html[data-theme=dark] .nh-chip i{background:#b82046;color:#fff}
+
+.crest-bar.crest-bar .cb-desk.ar-avatar-btn{width:44px;height:44px;min-width:44px;padding:4px!important;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden}.crest-bar.crest-bar .cb-desk.ar-avatar-btn img{width:34px;height:34px;object-fit:cover;border-radius:50%}
+
+@media(max-width:1023px){.crest-bar.crest-bar .cb-desk.ar-avatar-btn{display:none}}
+.crest-bar.crest-bar .cb-desk.ar-avatar-btn .cb-name{display:none!important}

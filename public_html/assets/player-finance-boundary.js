@@ -9,6 +9,7 @@ const legacyWalletPaths = new Set(['/user/wallet', '/user/shop/wallet', '/user/a
 function targetPath(pathname, search, hash) {
   const path = pathname.replace(/\/+$/, '');
   const incoming = new URLSearchParams(search);
+  if (path === '/user/account/my-orders') return '/user/wallet?tab=history';
   if (path === '/user/transfer') return '/user/transfer';
   if (path === '/user/withdrawal' || (legacyWalletPaths.has(path) && incoming.get('withdraw') === '1')) {
     return '/user/wallet?withdraw=1';

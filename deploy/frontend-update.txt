@@ -1,6 +1,9 @@
 # Paths relative to the repository's public_html and the live public_html.
 # Transfer assets first and the three HTML files last.
 assets/display-mode.css
+assets/logo-battleasia-128.webp
+logo/logo.webp
+logo/logo-sm.webp
 assets/header-display-mode.css
 assets/header-display-mode.js
 assets/index-DQ7-WppG.css
@@ -10,6 +13,9 @@ assets/LandingArena-BQze8oL4.css
 assets/ThemePicker-BcZrC6Y-.js
 assets/theme-royal-violet.js
 assets/player-finance-boundary.js
+assets/MyMatches-CuxBePtP.js
+assets/Profile-Cucrt2zQ.js
+assets/profile-cover-upload.js
 assets/UserShell-bac-v1.js
 assets/Shop-player-v1.js
 shop/assets/display-mode.css
@@ -18,9 +24,19 @@ shop/assets/header-display-mode.js
 shop/assets/bac-wallet-overview.js
 shop/assets/bac-wallet-overview.css
 shop/assets/Shop-bac-wallet-v1.js
+shop/assets/index-BmIxVlxY.js
+shop/assets/logo-battleasia-128.webp
+shop/logo/logo.webp
+shop/assets/SignIn-player-account.js
 admin/assets/display-mode.css
+admin/logo/logo.webp
 admin/assets/header-display-mode.css
 admin/assets/header-display-mode.js
 index.html
 shop/index.html
 admin/index.html
+
+assets/SpinWheel-live-v1.js
+assets/UserShell-spin-v1.js
+assets/spin-live-effects.js
+assets/spin-live-v1.css

@@ -19,7 +19,7 @@ def check_manifest():
         raise SystemExit("The FTP update list is empty or contains duplicate paths.")
     for name in files:
         path = PurePosixPath(name)
-        if path.is_absolute() or ".." in path.parts or path.suffix not in (".html", ".css", ".js"):
+        if path.is_absolute() or ".." in path.parts or path.suffix not in (".html", ".css", ".js", ".webp"):
             raise SystemExit(f"Unexpected FTP update path: {name}")
         if not (root / "public_html" / name).is_file():
             raise SystemExit(f"Missing FTP update file: {name}")

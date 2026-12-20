@@ -160,3 +160,311 @@ html[data-theme=dark] :is(.sp-stats,.sp-pack,.wl-withdrawable) :is(.aa-stat-lbl,
 html[data-theme=dark] .sp-pack-art{
   background:radial-gradient(circle,#49365d,#211b30 72%);
 }
+
+/* Shared Shop tokens also reach dialogs and menus rendered outside the page shell. */
+html[data-theme=dark]{
+  color-scheme:dark;
+  --aa-page:#11101b;
+  --aa-card:#211b30;
+  --aa-ink:#f3efff;
+  --aa-ink-2:#ded5eb;
+  --aa-muted:#c4b7d8;
+  --aa-line:#58466c;
+  --aa-line-2:#665475;
+  --aa-tint:#392a4d;
+  --aa-tint-2:#30253f;
+  --aa-tint-3:#49365d;
+  --aa-tint-soft:#211b30;
+  --aa-soft:#292036;
+  --aa-grad-soft:linear-gradient(135deg,#2d223c,#211b30);
+  --aa-violet:#c59aff;
+  --aa-red:#ff9cb4;
+  --aa-green:#89ecc0;
+}
+
+html[data-theme=dark] :is(.aa-shell,.shop-public,.legal-page){
+  background-color:var(--aa-page);
+  color:var(--aa-ink);
+}
+
+html[data-theme=dark] :is(.aa-top,.aa-bnav,.ba-legal-top,.shop-public .shop-top-nav,.shop-public .shop-top-menu){
+  background:var(--aa-card);
+  border-color:var(--aa-line);
+}
+
+html[data-theme=dark] :is(.aa-tile,.aa-icon-btn,.aa-chip,.aa-burger,.aa-pills,.aa-pills--bare .aa-pill,
+  .aa-table-wrap,.aa-list-item,.aa-empty,.aa-alert,.aa-modal,.aa-top .locale-btn,.aa-top .accent-pop,
+  .wl-pop,.wl-pick-list,.wl-table tr.wl-row,.sp-ch,.sp-addr code,.shop-public .legal-body,
+  .ba-legal .locale-btn,.ba-legal .ba-legal-toc a,
+  .shop-public .signin-page--landing .step-bar,
+  .shop-public .signin-page--landing .game-id-picks button,
+  .shop-public .signin-page--landing .btn.btn-ghost,.shop-public .signin-page--landing .signin-back){
+  background:var(--aa-card);
+  border-color:var(--aa-line);
+  color:var(--aa-ink);
+}
+
+html[data-theme=dark] :is(.aa-btn--outline,.aa-btn--gold,.aa-btn:not([class*="aa-btn--"]),
+  .aa-input,.aa-select,.aa-textarea,.wl-rows .aa-select,.shop-public .shop-top .locale-btn,
+  .shop-public .shop-top-out,.shop-public .shop-top-bell,.shop-public .shop-top .balance-pill,
+  .shop-public .signin-page--landing select){
+  background:var(--aa-tint-2);
+  border-color:var(--aa-line-2);
+  color:var(--aa-ink);
+}
+
+html[data-theme=dark] :is(.aa-input,.aa-select,.aa-textarea):focus,
+html[data-theme=dark] :is(.aa-table,.wl-table) tbody tr:hover td,
+html[data-theme=dark] :is(.wl-pager,.wl-rule .aa-stat-icon,.tf-tip .aa-stat-icon,.sp-ch.is-on){
+  background:var(--aa-tint);
+}
+
+html[data-theme=dark] :is(.aa-input,.aa-textarea)::placeholder{color:var(--aa-muted)}
+html[data-theme=dark] .aa-toast{background:var(--aa-tint);color:var(--aa-ink)}
+html[data-theme=dark] .aa-badge--live{background:#a31a45;color:#fff}
+html[data-theme=dark] .m06-tl .aa-badge--green{background:#15382f;color:#89ecc0}
+html[data-theme=dark] :is(.aa-badge--red,.aa-alert--danger .aa-alert-ico){color:var(--aa-red)}
+html[data-theme=dark] .aa-top-balance small{color:#f1d6a3}
+html[data-theme=dark] .st-variant-tag{background:#674298;color:#fff}
+html[data-theme=dark] .shop-public .signin-page--landing :is(.signin-submit,.btn.btn-primary){
+  background:var(--aa-grad);
+  color:#fff;
+}
+
+html[data-theme=dark] :is(.aa-pills--bare .aa-pill:is(.is-active,.active,[aria-selected=true]),
+  .shop-public .signin-page--landing .game-id-picks button:is(.on,[aria-pressed=true]),
+  .shop-public .signin-page--landing .step-bar button.on){
+  background:var(--aa-grad);
+  color:#fff;
+}
+
+/* Match the player navigation's pills, bottom bar and mobile drawer. */
+.aa-shell .aa-top{
+  background:#fffffff5;
+  border-color:rgb(var(--aa-primary-rgb) / .16);
+}
+
+.aa-shell .aa-top-in{min-height:72px}
+
+.aa-shell .aa-top-nav,.shop-public .shop-top .shop-top-nav{
+  background:var(--aa-card);
+  border:1px solid var(--aa-line);
+  border-radius:999px;
+  box-shadow:var(--aa-shadow);
+  gap:2px;
+  padding:4px;
+}
+
+.aa-shell .aa-top-nav .aa-pill,
+.shop-public .shop-top .shop-top-nav > :is(a,button),
+.shop-public .shop-top .shop-top-more > button{
+  height:38px;
+  padding-inline:15px;
+  color:var(--aa-ink);
+  font:600 14px/1 var(--aa-font-display);
+  letter-spacing:-.01em;
+}
+
+.aa-shell .aa-top-nav .aa-pill.is-active,
+.shop-public .shop-top .shop-top-nav > a.active{
+  background:var(--aa-grad);
+  color:#fff;
+}
+
+.shop-public .shop-top .shop-top-menu{
+  min-width:224px;
+  border-radius:18px;
+  gap:4px;
+  padding:8px;
+}
+
+.shop-public .shop-top .shop-top-menu button{
+  min-height:40px;
+  border-radius:11px;
+}
+
+.aa-shell .aa-top-right :is(.aa-top-bell,.aa-top-help,.aa-burger),
+.shop-public .shop-top .nav-burger{
+  background:transparent;
+  border-color:transparent;
+  border-radius:12px;
+  box-shadow:none;
+}
+
+.aa-shell .aa-top-right :is(.aa-top-bell,.aa-top-help,.aa-burger):hover{
+  background:var(--aa-tint);
+  color:var(--aa-violet);
+}
+
+.aa-shell .aa-bnav{
+  gap:2px;
+  grid-auto-columns:minmax(0,1fr);
+  padding:4px;
+  border-radius:26px;
+}
+
+.aa-shell .aa-bnav-item{
+  min-width:0;
+  min-height:54px;
+  gap:3px;
+  padding:0 2px;
+  font-size:12px;
+  letter-spacing:-.01em;
+}
+
+.aa-shell .aa-bnav-item span{
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.aa-shell .aa-bnav-item.is-active{background:var(--aa-grad)}
+
+html[data-theme] .m-drawer.m-drawer--dash{background:#15093a80}
+
+html[data-theme] .m-drawer--dash .ld-panel{
+  width:min(420px,88%);
+  height:100%;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));
+  border-radius:22px 0 0 22px;
+  background:linear-gradient(180deg,var(--aa-page),var(--aa-tint));
+  color:var(--aa-ink);
+  box-shadow:-30px 0 60px -30px #1b0f3b80;
+  overscroll-behavior:contain;
+}
+
+.m-drawer--dash .ld-head{flex-direction:row-reverse}
+.m-drawer--dash .ld-brand{color:var(--aa-ink)}
+.m-drawer--dash .ld-brand em{color:var(--aa-violet)}
+.m-drawer--dash .ld-nav{gap:8px;margin:14px 0 12px}
+
+html[data-theme] .m-drawer--dash .ld-nav a{
+  min-height:46px;
+  gap:14px;
+  padding:0 12px 0 16px;
+  border:0;
+  border-radius:12px;
+  background:var(--aa-tint-2);
+  color:var(--aa-ink);
+  font:700 16px/1.2 var(--aa-font-body);
+  letter-spacing:normal;
+}
+
+html[data-theme] .m-drawer--dash .ld-nav a:hover{background:var(--aa-tint-3)}
+
+html[data-theme] .m-drawer--dash .ld-nav a.is-active{
+  background:var(--aa-grad);
+  color:#fff;
+  box-shadow:0 12px 24px -12px rgb(var(--aa-primary-rgb) / .85);
+}
+
+html[data-theme] .m-drawer--dash .ld-nav a .ld-nav-ico{
+  width:26px;
+  height:26px;
+  border:0;
+  background:transparent;
+  color:var(--aa-violet);
+  box-shadow:none;
+}
+
+html[data-theme] .m-drawer--dash .ld-nav a.is-active .ld-nav-ico{color:inherit}
+.m-drawer--dash .ld-nav a .ld-nav-ico svg{width:24px;height:24px}
+.m-drawer--dash .ld-nav a.is-active::after{content:none}
+
+html[data-theme] .m-drawer--dash :is(.ld-close,.ld-card,.ld-theme,.ld-tools .locale-btn,.ld-signout){
+  background:var(--aa-card);
+  border:1px solid var(--aa-line-2);
+  color:var(--aa-ink);
+}
+
+.m-drawer--dash .ld-card small{color:var(--aa-muted)}
+.m-drawer--dash .ld-signout{min-height:50px;border-radius:12px;font:700 16px/1 var(--aa-font-display)}
+
+html[data-theme=dark] .aa-shell .aa-top{background:#181423f5;border-color:var(--aa-line)}
+html[data-theme=dark] .shop-public .shop-top .nav-burger{background:transparent!important}
+html[data-theme=dark] .m-drawer.m-drawer--landing.m-drawer--dash .ld-panel{
+  background:linear-gradient(180deg,#181423,var(--aa-tint));
+}
+html[data-theme=dark] .m-drawer.m-drawer--landing.m-drawer--dash .ld-tools .locale-btn{
+  background:var(--aa-card);
+  color:var(--aa-ink);
+}
+html[data-theme=dark] .m-drawer--dash .ld-tools .locale-btn :is(.locale-code,.locale-caret){
+  color:inherit;
+}
+
+@media(max-width:600px){
+  .aa-shell .aa-top-in{min-height:60px}
+  .aa-shell .aa-bnav-item{font-size:11px}
+  .shop-public .shop-top.is-open .shop-top-nav{
+    border-radius:12px;
+    margin-inline:14px;
+  }
+}
+
+/* Use the Player header crest and wordmark treatment across Shop headers. */
+html :is(.aa-shell .aa-top-brand,.shop-public .shop-top .shop-top-brand,.m-drawer.m-drawer--dash .ld-brand){
+  gap:8px;
+  color:var(--aa-ink);
+  font:800 italic 25px/1 var(--aa-font-display);
+  letter-spacing:-.035em;
+}
+
+html :is(.aa-shell .aa-top-brand,.shop-public .shop-top .shop-top-brand,.m-drawer.m-drawer--dash .ld-brand) img{
+  width:46px;
+  height:46px;
+  flex:none;
+  object-fit:contain;
+  border-radius:0;
+  box-shadow:none;
+  filter:drop-shadow(0 4px 8px #1b0f3b47);
+}
+
+html :is(.aa-shell .aa-top-brand,.shop-public .shop-top .shop-top-brand,.m-drawer.m-drawer--dash .ld-brand) em{
+  color:var(--aa-violet);
+  background:linear-gradient(100deg,var(--aa-violet),var(--aa-violet-3));
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+
+@media(max-width:600px){
+  html :is(.aa-shell .aa-top-brand,.shop-public .shop-top .shop-top-brand){
+    gap:6px;
+    font-size:18px;
+  }
+
+  html :is(.aa-shell .aa-top-brand,.shop-public .shop-top .shop-top-brand) img{
+    width:36px;
+    height:36px;
+  }
+}
+
+/* Royal Violet crest, with a warmer surround on light headers. */
+html body img:is([src^="/logo/logo."],[src^="/logo/logo-sm."],[src^="/assets/logo-battleasia-128.webp"]) {
+  box-sizing:border-box;
+  aspect-ratio:1;
+  border-radius:50% !important;
+  object-fit:contain;
+}
+
+html[data-theme=light] body img:is([src^="/logo/logo."],[src^="/logo/logo-sm."],[src^="/assets/logo-battleasia-128.webp"]) {
+  background:#fff2db;
+  outline:1px solid #e4cc9a;
+  outline-offset:1px;
+  filter:contrast(.88) brightness(1.1) drop-shadow(0 2px 4px #84612633);
+}
+
+.aa-shell .aa-top-nav .aa-enter-arena,
+html[data-theme] .m-drawer--dash .ld-nav .aa-enter-arena,
+html[data-theme] .m-drawer--dash .ld-nav .aa-enter-arena:hover{
+  background:var(--aa-grad);
+  color:#fff;
+}
+
+.aa-shell .aa-top-nav .aa-enter-arena:hover{filter:brightness(1.12)}
+html[data-theme] .m-drawer--dash .ld-nav .aa-enter-arena .ld-nav-ico{color:inherit}
+
+@media(min-width:1024px) and (max-width:1180px){
+  .aa-shell .aa-top-nav .aa-pill{padding-inline:9px}
+}

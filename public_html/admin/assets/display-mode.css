@@ -95,3 +95,18 @@ html[data-theme=dark] .ops-card :is(em,a){
 html[data-theme=dark] #boot-shell{
   background:#11101b!important;
 }
+
+/* Royal Violet crest, with a warmer surround on light headers. */
+html body img:is([src^="/logo/logo."],[src^="/logo/logo-sm."],[src^="/assets/logo-battleasia-128.webp"]) {
+  box-sizing:border-box;
+  aspect-ratio:1;
+  border-radius:50% !important;
+  object-fit:contain;
+}
+
+html[data-theme=light] body img:is([src^="/logo/logo."],[src^="/logo/logo-sm."],[src^="/assets/logo-battleasia-128.webp"]) {
+  background:#fff2db;
+  outline:1px solid #e4cc9a;
+  outline-offset:1px;
+  filter:contrast(.88) brightness(1.1) drop-shadow(0 2px 4px #84612633);
+}

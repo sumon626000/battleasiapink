@@ -54,6 +54,10 @@
           header.insertBefore(button, anchor || null);
         }
         fallback.remove();
+      } else if (/^\/user(?:\/|$)/.test(location.pathname)) {
+        // The player shell mounts asynchronously on refresh.
+        button.remove();
+        fallback.remove();
       } else {
         if (!fallback.isConnected) document.body.prepend(fallback);
         if (button.parentElement !== fallback) fallback.append(button);
