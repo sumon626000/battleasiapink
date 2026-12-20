@@ -172,8 +172,8 @@ html[data-theme="dark"] .arena-page #pulse .as-tile {
 }
 .arena-page .premium-prize-card {
   position: absolute;
-  right: 2%;
-  bottom: 2%;
+  right: 9%;
+  bottom: 16%;
   z-index: 2;
   min-width: 188px;
   padding: 12px 18px;
@@ -208,3 +208,43 @@ html[data-theme="dark"] .arena-page #pulse .as-tile {
 html[data-theme="dark"] .arena-page .premium-match-status { background: rgba(46, 33, 68, .91); border-color: rgba(188, 148, 255, .32); color: #ece4ff; }
 html[data-theme="dark"] .arena-page .premium-match-status strong { color: #c399ff; }
 html[data-theme="dark"] .arena-page .ar-hero-art img { filter: drop-shadow(0 24px 32px rgba(141, 64, 255, .25)); }
+
+/* Keep the prize in the artwork only; the activity section shows different facts. */
+.arena-page #pulse:has(.premium-pulse-grid) .as-tiles { display: none; }
+.arena-page #pulse .premium-pulse-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.arena-page #pulse .premium-pulse-grid .premium-stat {
+  padding: 18px 21px;
+  border: 1px solid var(--premium-stroke);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .84);
+  box-shadow: 0 13px 29px -23px rgba(58, 24, 121, .45);
+}
+.arena-page #pulse .premium-pulse-grid .premium-stat strong { font-size: 24px; }
+.arena-page #pulse .premium-pulse-grid .premium-stat span { font-size: 12px; }
+.arena-page .ar-hero-art img,
+.arena-page .ar-hero-art img[style] {
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 87%, transparent 100%) !important;
+  mask-image: linear-gradient(90deg, #000 0%, #000 87%, transparent 100%) !important;
+}
+.arena-page .ar-hero-art::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 10% -2% 10% 10%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(148, 75, 255, .25), transparent 70%);
+  filter: blur(25px);
+  pointer-events: none;
+}
+html[data-theme="dark"] .arena-page #pulse .premium-pulse-grid .premium-stat { background: rgba(47, 36, 65, .9); }
+@media (max-width: 620px) {
+  .arena-page .premium-prize-card { right: 8%; bottom: 8%; }
+  .arena-page #pulse .premium-pulse-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .arena-page #pulse .premium-pulse-grid .premium-stat { padding: 14px; text-align: left; }
+  .arena-page #pulse .premium-pulse-grid .premium-stat strong { font-size: 20px; }
+  .arena-page #pulse .premium-pulse-grid .premium-stat span { font-size: 11px; }
+}
