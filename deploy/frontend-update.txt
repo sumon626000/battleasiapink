@@ -40,3 +40,5 @@ assets/SpinWheel-live-v1.js
 assets/UserShell-spin-v1.js
 assets/spin-live-effects.js
 assets/spin-live-v1.css
+assets/landing-premium.css
+assets/LandingArena-premium-v1.js
