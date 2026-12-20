@@ -248,3 +248,52 @@ html[data-theme="dark"] .arena-page #pulse .premium-pulse-grid .premium-stat { b
   .arena-page #pulse .premium-pulse-grid .premium-stat strong { font-size: 20px; }
   .arena-page #pulse .premium-pulse-grid .premium-stat span { font-size: 11px; }
 }
+
+/* Shared jewel-like stat icons. */
+.arena-page .premium-stat {
+  display: grid;
+  grid-template-columns: 36px auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: 10px;
+}
+.arena-page .premium-stat > strong { grid-column: 2; grid-row: 1; }
+.arena-page .premium-stat > span:not(.premium-stat-icon) { grid-column: 2; grid-row: 2; }
+.arena-page .premium-stat-icon {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(127, 65, 230, .22);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(160, 113, 255, .19), rgba(109, 51, 226, .07));
+  color: #7131e9;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .72), 0 7px 17px -12px rgba(99, 40, 194, .6);
+}
+.arena-page .premium-stat-icon svg { width: 20px; height: 20px; }
+.arena-page .premium-stat-icon--payouts,
+.arena-page .premium-stat-icon--tournaments { border-color: rgba(193, 135, 30, .26); background: linear-gradient(145deg, rgba(255, 221, 135, .28), rgba(212, 145, 44, .09)); color: #a16b0c; }
+.arena-page .premium-stat-icon--live { border-color: rgba(239, 63, 106, .24); background: linear-gradient(145deg, rgba(255, 136, 169, .24), rgba(239, 63, 106, .08)); color: #df3b6b; }
+.arena-page .premium-stat-icon--completed { border-color: rgba(50, 160, 124, .24); background: linear-gradient(145deg, rgba(120, 220, 178, .24), rgba(50, 160, 124, .07)); color: #248d6c; }
+.arena-page #pulse .premium-pulse-grid .premium-stat { grid-template-columns: 43px minmax(0, 1fr); column-gap: 12px; }
+.arena-page #pulse .premium-pulse-grid .premium-stat-icon { width: 43px; height: 43px; border-radius: 14px; }
+.arena-page #pulse .premium-pulse-grid .premium-stat-icon svg { width: 23px; height: 23px; }
+html[data-theme="dark"] .arena-page .premium-stat-icon { background: rgba(151, 93, 245, .2); border-color: rgba(188, 147, 255, .25); color: #c39bff; box-shadow: inset 0 1px rgba(255, 255, 255, .07); }
+html[data-theme="dark"] .arena-page .premium-stat-icon--payouts,
+html[data-theme="dark"] .arena-page .premium-stat-icon--tournaments { background: rgba(224, 160, 49, .16); color: #ffd27b; }
+html[data-theme="dark"] .arena-page .premium-stat-icon--live { background: rgba(239, 63, 106, .17); color: #ff8da9; }
+html[data-theme="dark"] .arena-page .premium-stat-icon--completed { background: rgba(42, 187, 133, .17); color: #81dcb6; }
+@media (max-width: 620px) {
+  .arena-page .premium-hero-stats { width: calc(100% - 58px); justify-content: space-between; }
+  .arena-page .premium-hero-stats .premium-stat { grid-template-columns: 1fr; justify-items: center; row-gap: 2px; }
+  .arena-page .premium-hero-stats .premium-stat-icon { grid-column: 1; grid-row: 1; width: 30px; height: 30px; border-radius: 10px; margin-bottom: 3px; }
+  .arena-page .premium-hero-stats .premium-stat-icon svg { width: 18px; height: 18px; }
+  .arena-page .premium-hero-stats .premium-stat strong { grid-column: 1; grid-row: 2; }
+  .arena-page .premium-hero-stats .premium-stat > span:not(.premium-stat-icon) { grid-column: 1; grid-row: 3; }
+  .arena-page #pulse .premium-pulse-grid .premium-stat { grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; }
+  .arena-page #pulse .premium-pulse-grid .premium-stat-icon { width: 34px; height: 34px; border-radius: 11px; }
+  .arena-page #pulse .premium-pulse-grid .premium-stat-icon svg { width: 19px; height: 19px; }
+}

@@ -46,3 +46,4 @@ assets/LandingArena-premium-v2.js
 assets/arena/hero-original-v1.webp
 assets/landing-live-v1.js
 assets/landing-live-v2.js
+assets/landing-live-v3.js
