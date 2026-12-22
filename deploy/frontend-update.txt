@@ -48,3 +48,13 @@ assets/landing-live-v1.js
 assets/landing-live-v2.js
 assets/landing-live-v3.js
 assets/landing-live-v4.js
+assets/LandingArena-premium-v14.js
+assets/landing-live-v5.js
+assets/scale-CodexAbout.js
+assets/arena/game-pubg-original.webp
+assets/arena/game-freefire-original.webp
+assets/arena/game-cod-original.webp
+assets/arena/game-mlbb-original.webp
+assets/arena/game-valorant-original.webp
+assets/arena/mlbb-match-blue.webp
+assets/arena/mlbb-match-gold.webp
