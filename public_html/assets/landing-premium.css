@@ -459,18 +459,21 @@ html[data-theme=dark] #how-to-play .as-mode-info { color: #c9a9ff; background: t
 }
 @media(max-width:620px){
   #leaderboard .as-podium { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; gap:4px; margin-top:16px; padding:0 2px; }
-  #leaderboard .as-place { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; min-width:0; text-align:center; padding:4px 2px; width:100%; }
+  #leaderboard .as-place { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; min-width:0; text-align:center; padding:4px 2px 0; width:100%; }
   #leaderboard .as-place-2 { order:1; } #leaderboard .as-place-1 { order:2; } #leaderboard .as-place-3 { order:3; }
   #leaderboard .as-place-rank { margin:0;font-size:8px;letter-spacing:.12em; }
-  #leaderboard .as-medal { width:38px;height:38px;margin:0; }
-  #leaderboard .as-medal > :last-child { width:32px!important;height:32px!important; }
+  #leaderboard .as-medal { width:44px;height:44px;margin:0 0 3px; }
+  #leaderboard .as-medal > :last-child { width:38px!important;height:38px!important; }
+  #leaderboard .as-place-1 .as-medal { width:54px;height:54px; }
+  #leaderboard .as-place-1 .as-medal > :last-child { width:48px!important;height:48px!important; }
   #leaderboard .as-crown { width:14px;height:14px;top:-7px; }
   #leaderboard .as-crown svg { width:14px;height:14px; }
-  #leaderboard .as-place-name { width:100%;font-size:9px;line-height:1.25; }
-  #leaderboard .as-place-score { justify-content:center;font-size:10px;white-space:nowrap; }
+  #leaderboard .as-place-name { width:100%;font-size:10px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+  #leaderboard .as-place-score { justify-content:center;font-size:11px;white-space:nowrap; }
   #leaderboard .as-place-score .ar-coin { width:11px;height:11px; }
   #leaderboard .as-place-score small { font-size:8px; }
-  #leaderboard .as-block { display:none; }
+  #leaderboard .as-block { display:grid; width:100%; height:21px; margin-top:4px; border-radius:8px 8px 0 0; font-size:13px; }
+  #leaderboard .as-place-1 .as-block { height:28px; font-size:16px; }
 }
 
 /* Landing mobile navigation */
