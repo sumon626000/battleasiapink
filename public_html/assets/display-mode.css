@@ -357,19 +357,19 @@ html[data-theme=dark] .play-app .ba-referral a[href="/user/account/customer-supp
   color:#e2caff;
 }
 
-/* Royal Violet crest, with a warmer surround on light headers. */
+/* Transparent crest with laurels. */
 html body img:is([src^="/logo/logo."],[src^="/logo/logo-sm."],[src^="/assets/logo-battleasia-128.webp"]) {
   box-sizing:border-box;
   aspect-ratio:1;
-  border-radius:50% !important;
+  border-radius:0 !important;
   object-fit:contain;
-}
-
-html[data-theme=light] body img:is([src^="/logo/logo."],[src^="/logo/logo-sm."],[src^="/assets/logo-battleasia-128.webp"]) {
-  background:#fff2db;
-  outline:1px solid #e4cc9a;
-  outline-offset:1px;
-  filter:contrast(.88) brightness(1.1) drop-shadow(0 2px 4px #84612633);
+  background:transparent !important;
+  outline:none !important;
+  border:0 !important;
+  padding:0;
+  box-shadow:none !important;
+  filter:none !important;
+  scale:1.16;
 }
 
 html[data-theme=dark] .crest-bar .m17-search-btn{

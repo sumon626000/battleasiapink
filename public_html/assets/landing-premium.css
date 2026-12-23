@@ -476,53 +476,6 @@ html[data-theme=dark] #how-to-play .as-mode-info { color: #c9a9ff; background: t
   #leaderboard .as-place-1 .as-block { height:28px; font-size:16px; }
 }
 
-/* Landing mobile navigation */
-.arena-page .ar-botnav {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  height: 58px;
-  border-radius: 28px;
-  padding-inline: 5px;
-  background: linear-gradient(180deg, #fff, #f8f5ff);
-  box-shadow: inset 0 1px 0 white, 0 6px 18px -7px #6227a94d;
-}
-.arena-page .ar-botnav > * {
-  height: 46px;
-  min-width: 0;
-  gap: 2px;
-  font-size: clamp(11px, 2.8vw, 12px);
-  font-weight: 700;
-}
-.arena-page .ar-botnav svg { width: 20px; height: 20px; stroke-width: 2; }
-html .arena-page .ar-botnav > .is-active,
-html[data-theme=dark] .arena-page .ar-botnav > .is-active {
-  isolation: isolate;
-  background: transparent;
-  box-shadow: none;
-  color: white;
-}
-.arena-page .ar-botnav > .is-active::after {
-  content: "";
-  position: absolute;
-  inset: 3px 5px;
-  z-index: -1;
-  pointer-events: none;
-  border-radius: 20px;
-  background: linear-gradient(145deg, #9536e8, #6427c5);
-  color: white;
-  box-shadow: inset 0 1px 1px #ffffff66, 0 3px 8px #6822be30;
-}
-.arena-page .ar-botnav > :not(:first-child, .is-active)::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  top: 26%;
-  height: 48%;
-  width: 1px;
-  background: var(--ar-line);
-  pointer-events: none;
-}
-.arena-page .ar-botnav > .is-active + *::before { content: none; }
-.arena-page .ar-botnav-dot { width: 9px; height: 9px; }
 #rank .featured-prize { display:inline-flex; align-items:center; gap:5px; }
 #rank .featured-prize img { position:static; display:block; width:18px; height:18px; }
 
@@ -548,10 +501,20 @@ html[data-theme=dark] .arena-page .ar-botnav > .is-active {
 .arena-auth.landing-fw .aauth .field-control input::placeholder {
   opacity: .72;
 }
-.arena-auth.landing-fw .aauth .field-control:focus-within {
-  outline: 2px solid #7c3aed;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(124, 58, 237, .14);
+/* Paint one rounded focus ring on the control, leaving the eye button independent. */
+.arena-auth.landing-fw .aauth .field .field-control :is(input, select):focus {
+  outline: none;
+  border-color: var(--field-focus, #6d28d9);
+  box-shadow: 0 0 0 1px var(--field-focus, #6d28d9), 0 0 0 4px rgb(124 58 237 / 13%);
+}
+html[data-theme=dark] .arena-auth.landing-fw .aauth {
+  --field-focus: #c4a1ff;
+}
+@media (forced-colors: active) {
+  .arena-auth.landing-fw .aauth .field .field-control :is(input, select):focus {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 .arena-auth.landing-fw .aauth .checkbox-row input {
   width: 20px;

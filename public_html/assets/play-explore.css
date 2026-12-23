@@ -1,0 +1,43 @@
+.pa-page .pa-head>svg{color:var(--aa-violet);width:25px;height:25px}
+.pa-page .pa-title{font-size:clamp(29px,3.5vw,39px);margin:4px 0}
+.pa-page .pa-stats{padding:18px 0;align-self:center}
+.pa-page .pa-stat-lbl{font-size:12px;text-transform:none;letter-spacing:0}
+.pa-page .pa-stat-val{font-size:clamp(18px,2.3vw,28px)}
+.pa-page .pa-section{margin-top:30px}
+.pa-page .pa-grid{margin-top:16px}
+.pa-filters{display:flex;gap:8px;overflow:auto;scrollbar-width:none}
+.pa-filters button{flex:none;background:var(--aa-card);border:1px solid var(--aa-line);border-radius:24px;color:var(--aa-ink);font:600 13px var(--aa-font-display);min-height:44px;padding:0 16px;cursor:pointer}
+.pa-filters button[aria-pressed=true]{background:var(--aa-grad);color:white;border-color:transparent}
+.pa-tile{position:relative;min-width:0}
+.pa-tile .pa-card{width:100%;aspect-ratio:10/11}
+.pa-tile .pa-card-veil{background:linear-gradient(180deg,#6d28d925,#47159124 32%,#14072cd9 72%,#110526fa)}
+.pa-tile .pa-card-body{inset:auto 0 0;padding:16px;gap:6px}
+.pa-tile .pa-card-title,.pa-tile .pa-card-sub{padding-right:32px;color:white}
+.pa-tile .pa-card-sub[data-open=true]:before{content:"";display:inline-block;width:7px;height:7px;border-radius:100%;background:#64edaa;margin-right:6px}
+.pa-tile .pa-card-go,.pa-fav{color:white;background:#ffffff24;border:1px solid #ffffff54;box-shadow:none;backdrop-filter:blur(10px);height:32px;width:32px;right:12px;bottom:42px}
+.pa-fav{position:absolute;inset:4px 4px auto auto;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;border:5px solid transparent;background:#1b093e88 padding-box;border-radius:50%}
+.pa-fav[aria-pressed=true] svg{fill:#d6baff}
+.pa-money,.pa-money span{display:flex;align-items:center;gap:4px}
+.pa-money{gap:12px;flex-wrap:wrap;color:white;font-size:13px;font-weight:600}
+.pa-money svg,.pa-money img{width:16px;height:16px;color:#ffd469}
+.pa-page :is(.pa-fav,.pa-card,.pa-filters button):focus-visible{outline:3px solid #ae81ff;outline-offset:-3px}
+@media(hover:hover){.pa-tile .pa-card:hover{transform:translateY(-4px)}.pa-tile .pa-card:hover img:not(.pa-money img){transform:scale(1.05)}}
+@media(max-width:760px){
+.pa-page{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+.pa-page .pa-stat{padding:0 2px}
+.pa-page .pa-stat-lbl{font-size:11px}
+.pa-page .pa-stats{padding:12px 0}
+.pa-page .pa-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pa-filters{gap:4px}
+.pa-filters button{padding:0 7px;font-size:11px;flex:1 0 auto}
+.pa-tile .pa-card{aspect-ratio:4/5;min-height:204px}
+.pa-tile .pa-card-body{padding:10px;gap:3px}
+.pa-tile .pa-card-title{font-size:15px;padding:0}
+.pa-tile .pa-card-sub{font-size:11px;padding:0}
+.pa-tile .pa-card-go{bottom:10px;right:8px;width:24px;height:24px}
+.pa-tile .pa-money{display:grid;gap:2px;font-size:11px}
+.pa-tile .pa-money svg,.pa-tile .pa-money img{width:13px;height:13px}
+.pa-tile .pa-card-top{top:12px;left:8px}
+.pa-tile .aa-badge{font-size:10px;padding:3px 7px}
+}
+@media(prefers-reduced-motion:reduce){.pa-tile .pa-card,.pa-tile .pa-card-art img{transition:none;transform:none!important}}

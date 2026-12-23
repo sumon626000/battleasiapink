@@ -1,0 +1,309 @@
+.play-app .ml-page {
+  --room-accent: var(--aa-violet);
+  --room-surface: var(--aa-card, #fff);
+  --room-soft: var(--aa-tint);
+  scroll-margin-top: 90px;
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+}
+.play-app:has(.ml-page) .ash-hud {
+  background: var(--aa-card, #fff);
+}
+html[data-theme="dark"] .play-app .ml-page {
+  --room-accent: #c4a1ff;
+  --room-surface: #211b30;
+  --room-soft: #30273f;
+}
+.ml-page .ml-h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: clamp(28px, 3.2vw, 40px);
+}
+.ml-h1 svg {
+  color: var(--room-accent);
+}
+.ml-page .ml-head {
+  align-items: center;
+}
+.ml-overview {
+  display: flex;
+  align-items: center;
+  padding: 14px 0;
+  border: 1px solid var(--aa-line);
+  border-radius: 18px;
+  background: var(--room-surface);
+}
+.ml-overview div {
+  padding: 0 22px;
+  text-align: center;
+  flex: 1 0 auto;
+}
+.ml-overview div + div {
+  border-inline-start: 1px solid var(--aa-line);
+}
+.ml-overview strong,
+.ml-page .ml-cell-val {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.ml-overview strong {
+  font: 700 21px var(--aa-font-display);
+}
+.ml-overview span {
+  font-size: 12px;
+  color: var(--aa-muted);
+}
+.ml-page .ml-tools {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ml-page .ml-controls {
+  align-items: start;
+}
+.ml-page
+  :is(.ml-tabs, .ml-select select, .ml-sort, .ml-search, .ml-tool, .ml-btn) {
+  height: 44px;
+}
+.ml-page .ml-tab {
+  padding-inline: 15px;
+}
+.ml-page .ml-tool {
+  width: 44px;
+}
+.ml-page .ml-tools-gap {
+  display: none;
+}
+.ml-page .ml-search {
+  order: 5;
+  flex: 1 0 100%;
+  width: 100%;
+  background: var(--room-surface);
+}
+.ml-page .ml-sort,
+.ml-page .ml-select select {
+  background-color: var(--room-soft);
+  color: var(--aa-ink);
+  border: 1px solid var(--aa-line);
+  border-radius: 24px;
+  font: 600 13px var(--aa-font-display);
+  padding-inline: 13px;
+  min-width: 0;
+}
+.ml-page .ml-select select {
+  padding-right: 32px;
+}
+.ml-page .ml-sort {
+  width: 126px;
+}
+.ml-page .ml-card {
+  border-radius: 20px;
+  box-shadow: 0 6px 22px -14px rgb(var(--aa-shadow-rgb) / 0.34);
+  background: var(--room-surface);
+  grid-template-columns: 29% minmax(0, 1fr);
+  gap: 14px;
+}
+.ml-page .ml-art:after {
+  background: linear-gradient(#6929cb20, #4813ac12 42%, #13082bd9);
+}
+.ml-page .ml-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ml-page .ml-body {
+  gap: 9px;
+}
+.ml-page .ml-time {
+  white-space: normal;
+  flex-wrap: wrap;
+  line-height: 1.4;
+  overflow: visible;
+}
+.ml-page .ml-cd {
+  color: var(--room-accent);
+  font-weight: 600;
+}
+.ml-page .ml-info {
+  background: var(--room-soft);
+  grid-template-columns: 1fr 1.4fr 1fr;
+  border-radius: 12px;
+  padding: 9px 0;
+}
+.ml-page .ml-cell {
+  padding: 0 2px;
+  gap: 4px;
+}
+.ml-page .ml-cell--prize > span {
+  display: grid;
+  gap: 4px;
+}
+.ml-page .ml-cell-val {
+  font-size: 15px;
+}
+.ml-page .ml-cell--prize .ml-cell-val {
+  color: var(--room-accent);
+  font-size: 16px;
+}
+.ml-page .ml-cell-val.is-none {
+  font-size: 13px;
+  color: var(--aa-muted);
+}
+.ml-page .ml-free {
+  color: #087849;
+}
+html[data-theme="dark"] .ml-page .ml-free {
+  color: #6ee7ae;
+}
+.ml-page .ml-left {
+  color: var(--room-accent);
+  font-weight: 600;
+}
+.ml-page .ml-btn--outline {
+  color: var(--room-accent);
+  box-shadow: inset 0 0 0 1px var(--room-accent);
+  background: transparent;
+}
+.ml-page .ml-btn--primary:not(.is-off) {
+  background: var(--aa-grad);
+  box-shadow: 0 4px 10px -6px var(--aa-violet);
+}
+.ml-page .is-joined a[href*="#match-room"] {
+  background: #087849 !important;
+  color: white;
+}
+.ml-page .ml-btn.is-off {
+  cursor: not-allowed;
+  box-shadow: none;
+  background: var(--room-soft);
+  color: var(--aa-muted);
+}
+.ml-page .ml-state.is-open {
+  --badge: #d9fbea;
+  --label: #075e3d;
+}
+.ml-page .ml-state.is-live {
+  --badge: #cf2447;
+  --label: white;
+}
+.ml-page .ml-state.is-joined {
+  --badge: #6d28d9;
+  --label: white;
+}
+.ml-page .ml-state.is-upcoming {
+  --badge: #ffefbc;
+  --label: #764403;
+}
+.ml-page .ml-state.is-results {
+  --badge: #efedf5;
+  --label: #504a60;
+}
+.ml-page .ml-state.is-full {
+  --badge: #ffdec7;
+  --label: #913600;
+}
+html body .play-app .ml-page .ml-card .ml-state {
+  color: var(--label) !important;
+  background: var(--badge) !important;
+}
+.ml-page :is(.ml-card, button, select, a, input):focus-visible {
+  outline: 2px solid var(--room-accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ml-page .ml-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px -14px rgb(var(--aa-shadow-rgb) / 0.45);
+  }
+}
+@media (max-width: 1050px) {
+  .ml-page .ml-controls {
+    grid-template-columns: 1fr;
+  }
+  .ml-page .ml-tabs {
+    width: 100%;
+  }
+  .ml-page .ml-tools :is(.ml-select, .ml-sort) {
+    flex: 1;
+    min-width: 0;
+  }
+  .ml-page .ml-select select {
+    width: 100%;
+    max-width: none;
+  }
+  .ml-page .ml-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .ml-page .ml-head {
+    display: grid;
+    gap: 12px;
+  }
+  .ml-page .ml-overview {
+    padding: 10px 0;
+  }
+  .ml-overview div {
+    padding: 0 5px;
+  }
+  .ml-overview strong {
+    font-size: 17px;
+  }
+  .ml-page .ml-tab {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .ml-page .ml-card {
+    padding: 10px;
+    gap: 10px;
+    grid-template-columns: 32% minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+  .ml-page .ml-body {
+    display: contents;
+  }
+  .ml-page .ml-art {
+    grid-row: 1/3;
+    min-height: 96px;
+    border-radius: 13px;
+  }
+  .ml-page .ml-top {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ml-page .ml-title {
+    font-size: 15px;
+  }
+  .ml-page .ml-time {
+    font-size: 12px;
+  }
+  .ml-page :is(.ml-info, .ml-fill, .ml-actions) {
+    grid-column: 1/-1;
+  }
+  .ml-page .ml-cell-lbl {
+    font-size: 11px;
+  }
+  .ml-page .ml-btn {
+    font-size: 13px;
+  }
+  .ml-page .ml-art-map {
+    font-size: 11px;
+    left: 6px;
+  }
+  .ml-page .ml-mode {
+    font-size: 11px;
+  }
+  .ml-page .ml-tools {
+    gap: 5px;
+  }
+  .ml-page .ml-sort,
+  .ml-page .ml-select select {
+    font-size: 12px;
+    padding-left: 9px;
+  }
+  .ml-page .ml-actions {
+    grid-template-columns: 1.55fr 1fr;
+  }
+}

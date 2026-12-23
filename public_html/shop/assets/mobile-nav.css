@@ -1,0 +1,65 @@
+/* Mobile navigation shared by landing, player and shop. Each shell controls its own visibility. */
+html :is(.arena-page .ar-botnav, .play-app .ash-tabbar, .aa-shell .aa-bnav) {
+  --nav-muted: #696476;
+  --nav-active: #6d28d9;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 0;
+  box-sizing: border-box;
+  max-width: 560px;
+  margin-inline: auto;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  height: 62px;
+  inset-inline: 12px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 4px 22px #26134714;
+}
+html[data-theme=dark] :is(.arena-page .ar-botnav, .play-app .ash-tabbar, .aa-shell .aa-bnav) {
+  --nav-muted: #c6bfd4;
+  --nav-active: #c4a1ff;
+  background: #211b30;
+  box-shadow: 0 4px 22px #0004;
+}
+html:root body :is(.arena-page .ar-botnav, .play-app .ash-tabbar, .aa-shell .aa-bnav) > :is(a, button) {
+  height: 52px;
+  min-height: 52px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  min-width: 0;
+  gap: 4px;
+  font-size: clamp(11px, 3.1vw, 13px);
+  font-weight: 500;
+  color: var(--nav-muted);
+}
+html :is(.arena-page .ar-botnav, .play-app .ash-tabbar, .aa-shell .aa-bnav) svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.9;
+}
+html:root body :is(.arena-page .ar-botnav, .play-app .ash-tabbar, .aa-shell .aa-bnav) > :is(.is-active, [aria-expanded="true"]),
+html[data-theme=dark] body :is(.arena-page .ar-botnav, .play-app .ash-tabbar, .aa-shell .aa-bnav) > :is(.is-active, [aria-expanded="true"]) {
+  background: transparent;
+  box-shadow: none;
+  color: var(--nav-active);
+  font-weight: 700;
+}
+:is(.arena-page .ar-botnav, .play-app .ash-tabbar, .aa-shell .aa-bnav) > :is(.is-active, [aria-expanded="true"]) svg { stroke-width: 2.3; }
+.arena-page .ar-botnav > .is-active[href="#home"] svg { fill: currentColor; }
+.arena-page .ar-botnav > .is-active[href="#home"] span::before {
+  content: "";
+  position: absolute;
+  top: 19px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 8px;
+  height: 4px;
+  border-bottom: 2px solid white;
+  border-radius: 50%;
+}
+html .arena-page .ar-botnav-dot { width: 8px; height: 8px; top: 4px; }
