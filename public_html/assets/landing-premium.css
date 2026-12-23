@@ -634,3 +634,61 @@ html[data-theme=dark] .arena-auth.landing-fw .aauth #form-signup .checkbox-row a
 #matches .as-match-countdown { display: inline-flex; margin: 8px 0 0 12px; padding: 5px 9px; border-radius: 999px; background: #fff3d8; color: #6e3c00; font-size: 12px; font-weight: 750; }
 #matches .as-match-countdown[hidden] { display: none; }
 html[data-theme=dark] #matches .as-match-countdown { background: #463314; color: #ffd784; }
+
+/* Champion spotlight */
+.arena-page .ar-hero-art {
+  --hero-glow: #a56aff59;
+  --orbit: #8a42ed40;
+}
+html[data-theme=dark] .arena-page .ar-hero-art {
+  --hero-glow: #8135f78c;
+  --orbit: #d7b7ff4d;
+}
+.arena-page .ar-hero-art::before {
+  inset: 3% 4% 1% 8%;
+  background: radial-gradient(ellipse, var(--hero-glow) 20%, transparent 70%);
+  filter: none;
+}
+.arena-page .ar-hero-art::after {
+  inset: 15% 3% 12% 6%;
+  transform: rotate(-15deg);
+  background: transparent;
+  border: 1px solid var(--orbit);
+  box-shadow: 0 0 0 12px #a674ff09, 0 0 0 13px var(--orbit);
+  filter: none;
+  mask-image: linear-gradient(120deg, transparent 2%,black 21%,transparent 47%,black 81%,transparent);
+}
+html .arena-page .ar-hero-art > img:first-child {
+  filter: saturate(1.07) contrast(1.04) drop-shadow(0 12px 18px #631bc72b);
+  mask-image: linear-gradient(90deg,black 84%,transparent),linear-gradient(0deg,transparent,black 11%) !important;
+  mask-composite: intersect;
+}
+.arena-page .ar-hero-art .premium-prize-card {
+  min-width: 0;
+  right: 8%;
+  bottom: 6%;
+  padding: 12px 21px 12px 70px;
+  background: linear-gradient(118deg,#321858f7,#170e32f7) padding-box,
+    linear-gradient(120deg,#ffe6a5,#b580f6 47%,#694394 68%,#efd6ff) border-box;
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 #ffffff20,0 10px 24px -8px #29115080;
+  text-align: left;
+}
+.arena-page .premium-prize-card strong .bac-unit-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 44px!important;
+  height: 44px!important;
+  transform: translateY(-50%);
+  margin:0;
+  filter:drop-shadow(0 0 8px #ffbd4b50);
+  mask-image:none!important;
+}
+.arena-page .ar-hero-art .premium-prize-card span {color:#f1dcff;letter-spacing:.12em}
+.arena-page .ar-hero-art .premium-prize-card strong {color:#fff;position:static}
+@media(max-width: 760px) {
+  .arena-page .ar-hero-art {margin-top:14px;margin-bottom:16px}
+  .arena-page .ar-hero-art .premium-prize-card {bottom:1%;padding:8px 13px 8px 49px;border-radius:13px}
+  .arena-page .premium-prize-card strong .bac-unit-icon {width:32px!important;height:32px!important;left:10px}
+}
