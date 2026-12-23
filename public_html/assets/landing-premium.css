@@ -280,8 +280,8 @@ html[data-theme="dark"] .arena-page #pulse .premium-pulse-grid .premium-stat { b
 .arena-page #pulse .premium-pulse-grid .premium-stat { grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; }
 html[data-theme="dark"] .arena-page .premium-stat-icon { background: linear-gradient(145deg, #38245d 0%, #291844 100%); border-color: #7650b7; color: #c4a5ff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(196, 165, 255, .08), 0 7px 16px -11px rgba(0, 0, 0, .8); }
 @media (max-width: 620px) {
-  .arena-page .premium-hero-stats { width: calc(100% - 58px); justify-content: space-between; }
-  .arena-page .premium-hero-stats .premium-stat { grid-template-columns: 1fr; justify-items: center; row-gap: 2px; }
+  .arena-page .premium-hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; margin-inline: auto; }
+  .arena-page .premium-hero-stats .premium-stat { padding-inline: 4px; text-align: center; grid-template-columns: 1fr; justify-items: center; row-gap: 2px; }
   .arena-page .premium-hero-stats .premium-stat-icon { grid-column: 1; grid-row: 1; }
   .arena-page .premium-hero-stats .premium-stat strong { grid-column: 1; grid-row: 2; }
   .arena-page .premium-hero-stats .premium-stat > span:not(.premium-stat-icon) { grid-column: 1; grid-row: 3; }
@@ -472,3 +472,199 @@ html[data-theme=dark] #how-to-play .as-mode-info { color: #c9a9ff; background: t
   #leaderboard .as-place-score small { font-size:8px; }
   #leaderboard .as-block { display:none; }
 }
+
+/* Landing mobile navigation */
+.arena-page .ar-botnav {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: 58px;
+  border-radius: 28px;
+  padding-inline: 5px;
+  background: linear-gradient(180deg, #fff, #f8f5ff);
+  box-shadow: inset 0 1px 0 white, 0 6px 18px -7px #6227a94d;
+}
+.arena-page .ar-botnav > * {
+  height: 46px;
+  min-width: 0;
+  gap: 2px;
+  font-size: clamp(11px, 2.8vw, 12px);
+  font-weight: 700;
+}
+.arena-page .ar-botnav svg { width: 20px; height: 20px; stroke-width: 2; }
+html .arena-page .ar-botnav > .is-active,
+html[data-theme=dark] .arena-page .ar-botnav > .is-active {
+  isolation: isolate;
+  background: transparent;
+  box-shadow: none;
+  color: white;
+}
+.arena-page .ar-botnav > .is-active::after {
+  content: "";
+  position: absolute;
+  inset: 3px 5px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #9536e8, #6427c5);
+  color: white;
+  box-shadow: inset 0 1px 1px #ffffff66, 0 3px 8px #6822be30;
+}
+.arena-page .ar-botnav > :not(:first-child, .is-active)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 26%;
+  height: 48%;
+  width: 1px;
+  background: var(--ar-line);
+  pointer-events: none;
+}
+.arena-page .ar-botnav > .is-active + *::before { content: none; }
+.arena-page .ar-botnav-dot { width: 9px; height: 9px; }
+#rank .featured-prize { display:inline-flex; align-items:center; gap:5px; }
+#rank .featured-prize img { position:static; display:block; width:18px; height:18px; }
+
+
+
+
+
+
+
+
+.arena-page .ar-fab { touch-action: none; cursor: grab; }
+.arena-page .ar-fab:active { cursor: grabbing; }
+
+/* Sign-in sheet: readable fields and predictable touch targets. */
+.arena-auth.landing-fw .aauth .aauth-trust {
+  background: #eee7ff;
+  color: #3d2678;
+}
+.arena-auth.landing-fw .aauth .field-control input,
+.arena-auth.landing-fw .aauth .field-control input::placeholder {
+  color: #322154;
+}
+.arena-auth.landing-fw .aauth .field-control input::placeholder {
+  opacity: .72;
+}
+.arena-auth.landing-fw .aauth .field-control:focus-within {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(124, 58, 237, .14);
+}
+.arena-auth.landing-fw .aauth .checkbox-row input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: #7c3aed;
+}
+.arena-auth.landing-fw .aauth .checkbox-row,
+.arena-auth.landing-fw .aauth .aauth-row .link-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.arena-auth.landing-fw .aauth .aauth-row {
+  gap: 8px 18px;
+}
+.arena-auth.landing-fw .aauth .aauth-row .link-btn {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.arena-auth.landing-fw .aauth .aa-cpick-btn {
+  min-width: 88px;
+}
+.arena-auth.landing-fw .aauth .aauth-sheet {
+  background: #f8f5ff;
+}
+@media (max-width: 620px) {
+  .arena-auth.landing-fw .aauth .aauth-row {
+    flex-wrap: wrap;
+  }
+  .arena-auth.landing-fw .aauth .aauth-row .link-btn {
+    margin-left: auto;
+  }
+}
+html[data-theme=dark] .arena-auth.landing-fw .aauth .aauth-trust {
+  background: #34264f;
+  color: #e6d7ff;
+}
+html[data-theme=dark] .arena-auth.landing-fw .aauth .field-control input {
+  color: #f6f0ff;
+}
+html[data-theme=dark] .arena-auth.landing-fw .aauth .field-control input::placeholder {
+  color: #d5c5ec;
+}
+html[data-theme=dark] .arena-auth.landing-fw .aauth .aauth-sheet {
+  background: #21192e;
+}
+
+/* Create account uses the same readable field treatment. */
+.arena-auth.landing-fw .aauth #form-signup .field-control input,
+.arena-auth.landing-fw .aauth #form-signup .field-control select {
+  color: #322154;
+}
+.arena-auth.landing-fw .aauth #form-signup .field-control input::placeholder {
+  color: #675a7d;
+  opacity: 1;
+}
+.arena-auth.landing-fw .aauth #form-signup .checkbox-row {
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.5;
+}
+.arena-auth.landing-fw .aauth #form-signup .checkbox-row input {
+  margin-top: 3px;
+}
+.arena-auth.landing-fw .aauth #form-signup .checkbox-row a {
+  color: #6d28d9;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.arena-auth.landing-fw .aauth #form-signup .btn,
+.arena-auth.landing-fw .aauth #form-signup .link-btn {
+  min-height: 44px;
+}
+@media (max-width: 620px) {
+  .arena-auth.landing-fw .aauth #form-signup .aauth-row {
+    align-items: stretch;
+  }
+  .arena-auth.landing-fw .aauth #form-signup .field {
+    min-width: 0;
+  }
+}
+html[data-theme=dark] .arena-auth.landing-fw .aauth #form-signup .field-control input,
+html[data-theme=dark] .arena-auth.landing-fw .aauth #form-signup .field-control select {
+  color: #f6f0ff;
+}
+html[data-theme=dark] .arena-auth.landing-fw .aauth #form-signup .field-control input::placeholder {
+  color: #d5c5ec;
+}
+html[data-theme=dark] .arena-auth.landing-fw .aauth #form-signup .checkbox-row a {
+  color: #c9a9ff;
+}
+
+/* Match the header language control in both authentication views. */
+.arena-auth.landing-fw .aauth .aauth-lang .locale-btn {
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid rgba(124, 58, 237, .2);
+  border-radius: 14px;
+}
+.arena-auth.landing-fw .aauth .aauth-lang .locale-btn::before {
+  content: "";
+  width: 19px;
+  height: 19px;
+  flex: none;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.arena-auth.landing-fw .aauth .aauth-lang .locale-btn .locale-flag {
+  display: none;
+}
+.arena-auth.landing-fw .aauth .aauth-lang .lang-pop .locale-flag {
+  display: inline-block;
+}
+#matches .as-mcard-foot .as-mcard-slots { white-space: nowrap; }
+#matches .as-match-countdown { display: inline-flex; margin: 8px 0 0 12px; padding: 5px 9px; border-radius: 999px; background: #fff3d8; color: #6e3c00; font-size: 12px; font-weight: 750; }
+#matches .as-match-countdown[hidden] { display: none; }
+html[data-theme=dark] #matches .as-match-countdown { background: #463314; color: #ffd784; }

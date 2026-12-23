@@ -58,3 +58,5 @@ assets/arena/game-mlbb-original.webp
 assets/arena/game-valorant-original.webp
 assets/arena/mlbb-match-blue.webp
 assets/arena/mlbb-match-gold.webp
+assets/chat-fab-drag.js
+assets/match-countdown.js
