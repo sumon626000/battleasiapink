@@ -67,7 +67,8 @@ def publish(ftp, root, files):
 
     # Only the host's existing public frontend HTML can satisfy these checks.
     for name in ("index.html", "shop/index.html", "admin/index.html"):
-        if b"battleasia" not in backup.get(name, b"").lower():
+        current = backup.get(name, b"") if name in files else read_file(ftp, name)
+        if b"battleasia" not in current.lower():
             raise SystemExit(f"Refusing to replace an unrecognized live entry point: {name}")
 
     changed = [name for name in files if backup.get(name) != payload[name]]
