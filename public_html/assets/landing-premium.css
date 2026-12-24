@@ -848,3 +848,70 @@ html[data-theme=dark] .champ-sky {color:#c298ff}
 @media(prefers-reduced-motion:reduce){
  .ar-hero-art .champ-sky,.ar-hero-art .champ-glint{display:none}
 }
+
+/* Hero, landing cards and sign-in */
+.arena-page .premium-match-status .premium-countdown {
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.035em;
+}
+.arena-page .premium-match-status:focus-visible,
+.arena-page :is(.as-arrow,.as-game,.as-mode,.as-faq-q,.as-tabs button):focus-visible {
+  outline:3px solid var(--ba-interactive);
+  outline-offset:-3px;
+}
+.arena-page .as-arrow {min-width:44px;min-height:44px}
+.arena-page :is(.as-faq-q,.as-tabs button) {min-height:44px}
+.arena-page #mode .as-game-foot strong {font-size:clamp(15px,1.25vw,19px);line-height:1.25;text-shadow:0 1px 5px #10042188}
+.arena-page #mode .as-game-foot small {font-size:11px;background:#170c33a6;color:white}
+.arena-page #mode .as-game-live {color:#6922be;background:#faf6ff}
+.arena-page #mode .as-game-live svg {color:inherit}
+.arena-page #mode .as-game:after {background:linear-gradient(0deg,#15082ff5,#250c5370 50%,#6d28d926)}
+.arena-page #how-to-play .as-mode-info {color:var(--ba-interactive)}
+.arena-page #how-to-play .as-mode-copy p {color:var(--ba-foreground);line-height:1.5}
+.arena-page #pulse .premium-stat strong {font-variant-numeric:tabular-nums}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .arena-page #mode .as-game img {transition:transform .4s ease}
+  .arena-page #mode .as-game:hover img {transform:scale(1.045)}
+}
+@media(max-width:620px){
+  .arena-page #how-to-play .as-mode-copy p {font-size:14px}
+  .arena-page #how-to-play .as-mode-info-label {font-size:13px;gap:5px}
+  .arena-page #mode .as-games,.arena-page #matches .as-mcards {scroll-snap-type:x proximity;overscroll-behavior-inline:contain}
+  .arena-page #mode .as-game,.arena-page #matches .as-mcard {scroll-snap-align:start}
+}
+html .arena-auth.landing-fw .aauth .aauth-form.is-bare .field:has(#signin-email,#signin-password) {
+  font:600 14px/1.4 Inter,sans-serif;color:var(--ba-foreground);
+}
+html .arena-auth.landing-fw .aauth .aauth-form.is-bare .field:has(#signin-email) .field-label {
+  position:static;clip:auto;clip-path:none;overflow:visible;display:block;
+  width:auto;height:auto;margin:0;padding:0;line-height:1.4;font-size:14px;
+}
+html .arena-auth.landing-fw .aauth .field-control {
+  background:var(--ba-surface)!important;
+  border:1px solid var(--ba-outline)!important;
+  border-radius:var(--ba-radius);box-shadow:none;
+}
+html .arena-auth.landing-fw .aauth .field-control:focus-within {
+  border-color:var(--ba-interactive)!important;
+  box-shadow:0 0 0 3px #8c55ef30!important;
+}
+html .arena-auth.landing-fw .aauth .field-control :is(input,select) {
+  background:transparent!important;font-size:16px;color:var(--ba-foreground)!important;
+}
+html .arena-auth.landing-fw .aauth .field-control:has([aria-invalid=true]) {border-color:#e33958!important}
+html .arena-auth.landing-fw .aauth :is(.eye,.aauth-close,.checkbox-row,.aauth-row .link-btn) {min-height:44px;min-width:44px}
+html .arena-auth.landing-fw .aauth .aauth-row {gap:2px 12px;flex-wrap:wrap}
+html .arena-auth.landing-fw .aauth .aauth-row .link-btn {color:var(--ba-interactive);margin-left:auto}
+html .arena-auth.landing-fw .aauth .aauth-scroll {scroll-padding-block:16px;overscroll-behavior:contain}
+@media(max-width:620px){
+  html .arena-auth.landing-fw .aauth .aauth-sheet {max-height:96dvh}
+  html .arena-auth.landing-fw .aauth .aauth-row :is(.checkbox-row,.link-btn) {font-size:13px}
+  html .arena-auth.landing-fw .aauth .aauth-form {gap:12px}
+  html .arena-auth.landing-fw .aauth .oauth-row {gap:10px}
+}
+html .arena-auth.landing-fw .aauth .aauth-row .checkbox-row {margin:0;gap:7px;font-size:13px}
+html .arena-auth.landing-fw .aauth .aauth-row .link-btn {padding-inline:0;font-size:13px}
+@media(max-width:374px){
+  html .arena-auth.landing-fw .aauth .aauth-row {gap:0;display:grid;justify-items:start}
+  html .arena-auth.landing-fw .aauth .aauth-row .link-btn {margin:-3px 0 0 0}
+}

@@ -41,3 +41,27 @@
 .pa-tile .aa-badge{font-size:10px;padding:3px 7px}
 }
 @media(prefers-reduced-motion:reduce){.pa-tile .pa-card,.pa-tile .pa-card-art img{transition:none;transform:none!important}}
+
+.pa-page .pa-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pa-page .pa-actions :is(.pa-quick,.pa-live-btn),.pa-retry button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:44px;padding:8px 14px;border:1px solid var(--ba-outline);
+  border-radius:24px;color:var(--ba-interactive);background:var(--ba-surface);
+  font:600 14px/1.3 var(--aa-font-display);text-decoration:none;cursor:pointer;
+}
+.pa-page .pa-actions .pa-quick:first-child {background:var(--aa-grad);color:white;border-color:transparent}
+.pa-page .pa-actions svg {width:17px;height:17px;flex:none}
+.pa-page .pa-actions a:focus-visible {outline:3px solid var(--ba-interactive);outline-offset:2px}
+.pa-retry {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px;gap:10px}
+.pa-page .pa-stat-val {font-variant-numeric:tabular-nums}
+.pa-page .pa-card-body {background:linear-gradient(transparent,#11082975)}
+@media(max-width:620px){
+  .pa-page .pa-actions {display:grid;grid-template-columns:1.2fr 1fr 1.05fr;gap:5px;width:100%}
+  .pa-page .pa-actions :is(.pa-quick,.pa-live-btn){font-size:clamp(11px,3vw,13px);gap:4px;padding:6px 3px;white-space:normal;min-width:0;text-align:center}
+  .pa-page .pa-actions svg {width:15px;height:15px}
+  .pa-page .pa-card-body {padding-right:9px}
+  .pa-page .pa-money {padding-right:24px}
+}
+@media(max-width:359px){
+  .pa-page .pa-actions svg{display:none}
+}

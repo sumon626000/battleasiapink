@@ -82,17 +82,22 @@
       status.setAttribute('aria-label', 'Browse matches');
     }
     const remaining = facts.nextAt ? Math.max(0, facts.nextAt - Date.now()) : 0;
-    if (remaining > 0) {
-      const hours = Math.floor(remaining / 3600000);
-      const minutes = Math.floor(remaining / 60000) % 60;
-      const seconds = Math.floor(remaining / 1000) % 60;
-      status.innerHTML = '<span class="premium-status-dot"></span><span>Next match starts in</span><strong class="premium-countdown"></strong>';
-      status.querySelector('strong').textContent = [hours, minutes, seconds].map(value => String(value).padStart(2, '0')).join(':');
-      status.setAttribute('aria-label', `Next match starts in ${hours} hours ${minutes} minutes`);
-    } else {
-      status.innerHTML = '<span class="premium-status-dot"></span><span>Ready to play</span><strong></strong>';
-      status.querySelector('strong').textContent = `${formatter.format(facts.open)} open rooms`;
-      status.setAttribute('aria-label', `${facts.open} open rooms. Browse matches`);
+    const counting = remaining > 0;
+    const key = counting ? 'timer' : 'rooms';
+    if (status.dataset.state !== key) {
+      status.dataset.state = key;
+      status.replaceChildren(text('span','premium-status-dot',''),
+        text('span','',counting ? 'Next match starts in' : facts.open ? 'Ready to play' : 'Explore games'),
+        text('strong',counting ? 'premium-countdown' : '', ''));
+    }
+    const seconds = Math.ceil(remaining / 1000);
+    const label = counting
+      ? [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(n=>String(n).padStart(2,'0')).join(':')
+      : facts.open ? formatter.format(facts.open) + (facts.open === 1 ? ' open room' : ' open rooms') : 'View arena';
+    if (status.lastChild.textContent !== label) {
+      status.children[1].textContent = counting ? 'Next match starts in' : facts.open ? 'Ready to play' : 'Explore games';
+      status.lastChild.textContent = label;
+      status.setAttribute('aria-label', status.children[1].textContent + ' ' + label + '. Browse matches');
     }
     if (oldStatus.nextElementSibling !== status) oldStatus.after(status);
 
@@ -146,7 +151,7 @@
   };
 
   const refresh = async () => {
-    if (Date.now() < nextRefresh) return;
+    if (document.hidden || !document.querySelector('.arena-page .ar-hero') || Date.now() < nextRefresh) return;
     nextRefresh = Date.now() + 30000;
     try {
       const response = await fetch('/api/v3/public/dashboard', { credentials: 'same-origin' });
@@ -154,7 +159,7 @@
       const payload = (await response.json()).data || {};
       const platform = payload.platform || {};
       const matches = [...(payload.highPrizeMatches || []), ...(payload.ongoingMatches || [])];
-      const futureMatches = matches.map(match => futureTime(match.matchSchedule)).filter(Boolean);
+      const futureMatches = [futureTime(platform.nextTournamentAt), ...matches.filter(match => match.status === 'active').map(match => futureTime(match.matchSchedule))].filter(Boolean);
       facts = {
         players: number(payload.totalPlayers),
         open: number(platform.openMatches),
@@ -166,7 +171,7 @@
         tournaments: number(platform.activeMatches) + number(platform.openMatches),
         completed: number(platform.processedMatches),
         games: new Set([...Object.keys(payload.liveCountByGame || {}), ...Object.keys(payload.upcomingCountByGame || {})]).size,
-        nextAt: futureTime(platform.nextTournamentAt) || (futureMatches.length ? Math.min(...futureMatches) : null)
+        nextAt: (futureMatches.length ? Math.min(...futureMatches) : null)
       };
       render();
     } catch { /* Keep the normal landing page when public stats are unavailable. */ }
@@ -174,9 +179,18 @@
 
   const observer = new MutationObserver(() => {
     if (!facts) return;
-    if (!document.querySelector('.arena-page .premium-hero-stats')) render();
+    if (!document.querySelector('.arena-page .premium-hero-stats') || !document.querySelector('.arena-page .premium-pulse-grid')) render();
   });
   observer.observe(document.getElementById('root') || document.body, { childList: true, subtree: true });
-  setInterval(() => { if (facts) render(); refresh(); }, 1000);
+  function tick() {
+    if (document.hidden || !document.querySelector('.arena-page .ar-hero')) return;
+    if (facts?.nextAt) {
+      render();
+      if (facts.nextAt <= Date.now()) { facts.nextAt = null; nextRefresh = 0; }
+    }
+    refresh();
+  }
+  setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', tick);
   refresh();
 })();

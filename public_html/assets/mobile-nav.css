@@ -63,3 +63,129 @@ html[data-theme=dark] body :is(.arena-page .ar-botnav, .play-app .ash-tabbar, .a
   border-radius: 50%;
 }
 html .arena-page .ar-botnav-dot { width: 8px; height: 8px; top: 4px; }
+/* Shared navigation surfaces and controls */
+:root {
+  --ba-surface:#fff;
+  --ba-foreground:#20163f;
+  --ba-interactive:#6823c9;
+  --ba-hover:#f4efff;
+  --ba-outline:#dcd0f6;
+  --ba-gold:#895000;
+  --ba-control:44px;
+  --ba-radius:14px;
+}
+html[data-theme=dark] {
+  --ba-surface:#211b30;
+  --ba-foreground:#f5f1ff;
+  --ba-interactive:#c6a6ff;
+  --ba-hover:#36294d;
+  --ba-outline:#615174;
+  --ba-gold:#ffd277;
+}
+html[data-theme] body .arena-page .as-btn.as-btn--outline {
+  transition-property:transform,box-shadow;
+  color:var(--ba-foreground)!important;
+  background:var(--ba-surface)!important;
+  box-shadow:inset 0 0 0 1.5px var(--ba-interactive);
+}
+html[data-theme] body .arena-page .as-btn.as-btn--outline:hover {background:var(--ba-hover)!important}
+html[data-theme] body .arena-page .as-btn--outline svg {color:var(--ba-interactive)}
+html[data-theme] body .m17-search-form {
+  background:var(--ba-surface)!important;
+  color:var(--ba-foreground);
+  border-color:var(--ba-outline);
+}
+html[data-theme] .m17-search-form input {color:var(--ba-foreground)}
+html[data-theme] body :is(.ash-hud .ash-dot,.aa-top .aa-top-dot,.ar-nav .cb-dot,.ar-fab-badge) {
+  background:#bb163e!important;
+  color:white!important;
+  border-color:var(--ba-surface)!important;
+}
+html[data-theme] body :is(.aa-top .aa-top-balance,.sp-page .sp-pack-amount) small {color:var(--ba-gold)!important}
+html[data-theme] body .play-app .ash-hud .locale-btn .locale-caret {color:var(--ba-interactive)}
+html[data-theme] body :is(.ar-nav,.ash-hud,.aa-top,.ar-botnav,.ash-tabbar,.aa-bnav,.as-dots) :is(a,button):focus-visible {
+  outline:2px solid var(--ba-interactive)!important;
+  outline-offset:2px;
+}
+html body .arena-page #rank .as-dots {gap:0;margin-top:2px}
+html body .arena-page #rank .as-dots button {
+  display:grid;place-items:center;width:var(--ba-control);height:var(--ba-control);
+  background:transparent;transform:none;
+}
+html body .arena-page #rank .as-dots button::before {
+  content:"";width:9px;height:9px;border-radius:10px;background:var(--ba-outline);
+}
+html body .arena-page #rank .as-dots button.is-on::before {width:20px;background:var(--ba-interactive)}
+html body .aa-shell .aa-top-brand {flex:none;gap:6px}
+html body .aa-shell .aa-top-in {gap:12px;justify-content:space-between}
+html body .aa-shell .aa-top-nav .aa-pill {padding-inline:9px;font-size:13px}
+html body .aa-shell .aa-top-right {gap:6px}
+@media(min-width:1024px) and (max-width:1180px){
+  html body .aa-shell .aa-top-brand {font-size:19px}
+  html body .aa-shell .aa-top-brand img {width:36px;height:36px}
+  html body .aa-shell .aa-top-nav .aa-pill {padding-inline:7px;font-size:12px}
+  html body .aa-shell .aa-top-nav .aa-pill svg {display:none}
+}
+@media(max-width:1023px){
+  html body :is(.aa-shell .aa-top-in,.play-app .ash-hud-in){
+    box-sizing:border-box;min-height:60px;width:100%;padding-inline:10px;gap:6px;
+  }
+  html body :is(.aa-shell .aa-top-right,.play-app .ash-right.cb-right) {margin-left:auto;gap:4px}
+  html body :is(.aa-shell .aa-top-right,.play-app .ash-right.cb-right)>* {margin-inline:0!important}
+  html body .ash-hud .cb-right .cb-sep::before {content:none}
+  html body :is(.aa-shell .aa-top-brand,.play-app .ash-hud .cb-word){font-size:18px}
+  html body :is(.aa-shell .aa-top-brand img,.play-app .ash-hud .cb-crest){width:34px;height:34px}
+  html body :is(.aa-shell .aa-top-right,.play-app .ash-right) :is(.aa-burger,.aa-top-bell,.ash-bell,.ash-burger,.ba-header-mode){
+    width:var(--ba-control)!important;height:var(--ba-control)!important;min-width:0!important;flex:none
+  }
+  html body :is(.aa-shell .aa-top-balance,.play-app .ash-bal.cb-coin) {font-size:14px;padding:0 7px;gap:4px;height:40px;max-width:110px}
+  html body :is(.aa-shell .aa-top-balance,.play-app .ash-bal.cb-coin) img {width:23px;height:23px}
+  html body :is(.aa-shell .aa-top-balance,.play-app .ash-bal.cb-coin) b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html body .aa-shell .aa-top-balance small {display:none}
+  html body :is(.ar-botnav,.ash-tabbar,.aa-bnav){border:1px solid var(--ba-outline);border-radius:var(--ba-radius)}
+}
+@media(max-width:520px){
+  html body .play-app .ash-right .ash-lang {display:none!important}
+  html body .play-app .ash-hud .cb-word {margin-left:5px}
+  html body .aa-shell .aa-top-brand {gap:4px}
+  html body :is(.aa-shell .aa-top-brand,.play-app .ash-hud .cb-word){font-size:clamp(15px,4.4vw,18px)}
+  html body :is(.aa-shell .aa-top-balance,.play-app .ash-bal.cb-coin){max-width:clamp(65px,calc(100vw - 283px),102px)}
+  html body .aa-shell .wallet-row small {white-space:normal;line-height:1.4;margin-top:2px}
+}
+@media(max-width:359px){
+  html body .play-app .ash-hud .cb-word,html body .aa-shell .aa-top-brand span{display:none}
+  html body :is(.aa-shell .aa-top-balance,.play-app .ash-bal.cb-coin){max-width:96px}
+}
+@media(max-width:620px){
+  /* Reserve the chat button's space only until the user drags it. */
+  html body .arena-page:has(.ar-fab:not([style*="left:"])) .ar-botnav {left:6px;right:58px;inset-inline:6px 58px;padding-inline:0}
+  html body .arena-page .ar-fab:not([style*="left:"]) {
+    width:46px;height:46px;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:6px;
+  }
+  html body .arena-page .ar-botnav>a span,html body .arena-page .ar-botnav>button span {font-size:clamp(9px,2.7vw,11px)}
+}
+@media(max-width:1023px){
+  html:has(.ar-botnav,.ash-tabbar,.aa-bnav){scroll-padding-block:76px calc(88px + env(safe-area-inset-bottom,0px))}
+  html body :is(.arena-page,.play-app,.aa-shell) :is(.ash-tabbar,.ar-botnav,.aa-bnav) :is(a,button) {touch-action:manipulation}
+}
+@media(max-width:620px){
+  html body .arena-page .ar-hero-copy .premium-hero-stats {margin-top:12px;padding-block:8px}
+  html body .arena-page .ar-hero-copy .ar-cta-row {margin-top:14px;gap:10px}
+  html body .arena-page .ar-hero-copy .ar-cta-row > :is(a,button){min-height:48px;height:50px}
+  html body .arena-page .ar-hero-copy .ar-eyebrows {margin-bottom:10px;gap:4px}
+  html body .arena-page .ar-hero-copy .ar-lead {margin-block:6px 0}
+  html body .arena-page .ar-hero-art {margin-block:6px 8px}
+  html body .arena-page .ar-hero {padding-top:6px}
+}
+@media(max-width:620px) and (max-height:900px){
+  html body .arena-page .ar-eyebrows:has(.premium-match-status) .ar-eyebrow:first-child {display:none}
+}
+@media(max-width:620px) and (max-height:805px){
+  html body .arena-page .ar-hero-copy .premium-hero-stats .premium-stat-icon {display:none!important}
+  html body .arena-page .ar-hero-art {max-height:26svh}
+}
+
+.as-podium button.as-place-name{background:none;border:none;padding:0;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+html body .as-podium button.as-place-name[aria-expanded=true],
+html body .lb-podium .lb-place .lb-place-name{white-space:normal!important;overflow-wrap:anywhere;overflow:visible!important;max-height:none!important;flex-wrap:wrap;max-width:100%}
+.as-podium button.as-place-name:focus-visible{outline:2px solid currentColor;outline-offset:2px}

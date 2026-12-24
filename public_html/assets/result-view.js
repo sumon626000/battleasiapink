@@ -944,7 +944,7 @@ function R() {
           ready: () => n(e(`result.finished`)),
           leave: () => n(e(`result.finished`)),
           matchDetails: () => {
-            window.location.assign(`/user/play/${t}/detail`);
+            window.location.assign(`/user/play/${t}/detail` + location.search);
           },
           openChat: () => n(e(`result.chatClosed`)),
           share: async () => {
@@ -973,7 +973,7 @@ function R() {
           (0, O.jsx)(`h2`, { className: `aa-empty-title`, children: w }),
           (0, O.jsx)(i, {
             className: `aa-btn aa-btn--primary aa-btn--pill`,
-            to: `/user/play/${t}/detail`,
+            to: `/user/play/${t}/detail` + location.search,
             children: e(`match.lobby`),
           }),
         ],
@@ -1079,7 +1079,7 @@ function R() {
     children: [
       (0, O.jsxs)(i, {
         className: `aa-btn aa-btn--ghost aa-btn--pill aa-btn--sm mr-back`,
-        to: `/user/play/${t}/detail`,
+        to: `/user/play/${t}/detail` + location.search,
         children: [
           (0, O.jsx)(`svg`, {
             viewBox: `0 0 24 24`,
@@ -1123,7 +1123,7 @@ function R() {
                 children: [
                   (0, O.jsx)(`b`, { className: `aa-num`, children: W.length }),
                   ` `,
-                  e(`result.player`),
+                  W.length !== 1 && e("result.player") === "Player" ? "Players" : e("result.player"),
                 ],
               }),
               Q > 0

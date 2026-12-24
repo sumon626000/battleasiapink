@@ -360,7 +360,10 @@ function A() {
     [he, M] = (0, T.useState)(``),
     [ge, _e] = (0, T.useState)(``),
     [N, P] = (0, T.useState)(``),
-    [F, I] = (0, T.useState)(`all`),
+    [F, I] = T.useState(() => {
+      const tab = new URLSearchParams(location.search).get("rooms");
+      return fe.includes(tab) ? tab : "all";
+    }),
     [L, ve] = (0, T.useState)(``),
     [R, ye] = (0, T.useState)(!1),
     [be, z] = (0, T.useState)(``),

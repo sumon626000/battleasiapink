@@ -1,16 +1,17 @@
-# Player and shop release. Load shared modules before consumers and HTML last.
 assets/drawer-ui.css
-assets/drawer-ui.js
-assets/result-view.css
+assets/landing-live-v5.js
+assets/landing-premium.css
+assets/mobile-nav.css
+assets/play-explore.css
+assets/play-explore.js
+assets/match-rooms.js
+assets/MatchDetail-DM672wVg.js
 assets/result-view.js
-shop/assets/drawer-ui.css
-shop/assets/drawer-ui.js
-shop/assets/shop-overview.js
+assets/Feed-DJAG73Eq.js
 assets/LandingArena-premium-v14.js
 assets/UserShell-spin-v1.js
-assets/landing-premium.css
+shop/assets/drawer-ui.css
 shop/assets/index-BmIxVlxY.js
-shop/assets/shop-hub.css
-shop/assets/shop-hub.js
+shop/assets/mobile-nav.css
 index.html
 shop/index.html
