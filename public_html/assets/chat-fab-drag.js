@@ -12,7 +12,9 @@
     const width = element.offsetWidth || 56;
     const height = element.offsetHeight || 56;
     element.style.left = clamp(x, 8, innerWidth - width - 8) + 'px';
-    element.style.top = clamp(y, 8, innerHeight - height - 8) + 'px';
+    const nav = document.querySelector('.arena-page .ar-botnav')?.getBoundingClientRect();
+    const limit = nav?.height ? nav.top - 12 : innerHeight - 8;
+    element.style.top = clamp(y, 8, Math.max(8, limit - height)) + 'px';
     element.style.right = 'auto';
     element.style.bottom = 'auto';
   }

@@ -157,11 +157,8 @@ html body .aa-shell .aa-top-right {gap:6px}
   html body :is(.aa-shell .aa-top-balance,.play-app .ash-bal.cb-coin){max-width:96px}
 }
 @media(max-width:620px){
-  /* Reserve the chat button's space only until the user drags it. */
-  html body .arena-page:has(.ar-fab:not([style*="left:"])) .ar-botnav {left:6px;right:58px;inset-inline:6px 58px;padding-inline:0}
-  html body .arena-page .ar-fab:not([style*="left:"]) {
-    width:46px;height:46px;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:6px;
-  }
+  html body .arena-page .ar-botnav{inset-inline:12px;margin-inline:auto}
+  html body .arena-page .ar-fab{width:46px;height:46px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   html body .arena-page .ar-botnav>a span,html body .arena-page .ar-botnav>button span {font-size:clamp(9px,2.7vw,11px)}
 }
 @media(max-width:1023px){

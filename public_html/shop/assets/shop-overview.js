@@ -102,8 +102,9 @@ export function BacWalletOverview({ balance, hidden, toggleBalance, bn }) {
                   "small",
                   null,
                   formatTime(row.createdAt, state.data.timezone),
-                  " · ",
-                  row.status && label("m06.status." + row.status, row.status),
+                ),
+                row.status && el("span", {className:"bac-activity-status"},
+                  label("m06.status." + row.status, row.status),
                 ),
               ),
               el(

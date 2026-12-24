@@ -602,3 +602,13 @@ html[data-theme="dark"] .sp-page {
     font-size: 20px;
   }
 }
+
+.sp-page .wallet-row summary small,.wallet-row .bac-activity-status{
+  white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.4
+}
+.wallet-row .bac-activity-status{display:block;font-size:13px;font-weight:600;margin-top:3px;color:#56308e}
+html[data-theme=dark] .wallet-row .bac-activity-status{color:#d8baff}
+html body .sp-page .sp-pack-amount small{color:#814800!important}
+html[data-theme=dark] body .sp-page .sp-pack-amount small{color:#ffda85!important}
+html[data-theme=light] body .wl-wd-val small{color:#814800!important}
+html body .wl-balance .wl-balance-val small{color:#ffebae!important}
