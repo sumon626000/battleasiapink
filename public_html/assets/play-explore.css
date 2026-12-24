@@ -65,3 +65,25 @@
 @media(max-width:359px){
   .pa-page .pa-actions svg{display:none}
 }
+
+/* Compact mobile arena chooser */
+@media(max-width:767px){
+  .pa-page .pa-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px 8px}
+  .pa-page .pa-head>svg{width:20px;height:20px}
+  .pa-page .pa-title{font-size:clamp(21px,6vw,26px);line-height:1.2;margin:0}
+  .pa-page .pa-lead,.pa-page .pa-h2{display:none}
+  .pa-page .pa-actions{grid-column:1/-1;margin:0}
+  .pa-page .pa-stats{margin:10px 0 0;padding:10px 0;border-radius:15px}
+  .pa-page .pa-stat{display:flex;flex-flow:row wrap;justify-content:center;align-items:center;gap:3px 5px;padding:0 2px}
+  .pa-page .pa-stat-icon{background:none;width:16px;height:16px;padding:0;margin:0;box-shadow:none}
+  .pa-page .pa-stat-icon :is(svg,img){width:16px;height:16px}
+  .pa-page .pa-stat-val{font-size:15px;line-height:18px;margin:0}
+  .pa-page .pa-stat-lbl{flex:0 0 100%;font-size:11px;line-height:14px;text-align:center;margin:0}
+  .pa-page .pa-section{margin-top:12px}
+  .pa-page .pa-filters{margin:0;gap:5px}
+  .pa-page .pa-filters button{min-height:44px;flex:1 0 auto;padding-inline:7px;font-size:12px}
+  .pa-page .pa-grid{margin-top:10px}
+}
+@media(max-width:359px){
+  .pa-page .pa-filters button{font-size:11px;padding-inline:4px}
+}

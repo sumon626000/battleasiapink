@@ -915,3 +915,6 @@ html .arena-auth.landing-fw .aauth .aauth-row .link-btn {padding-inline:0;font-s
   html .arena-auth.landing-fw .aauth .aauth-row {gap:0;display:grid;justify-items:start}
   html .arena-auth.landing-fw .aauth .aauth-row .link-btn {margin:-3px 0 0 0}
 }
+
+.arena-page .as-mcard-stats strong{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.arena-page .as-mcard-stats strong img{display:block;flex:none;width:18px;height:18px;object-fit:contain}
