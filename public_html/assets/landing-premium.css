@@ -918,3 +918,14 @@ html .arena-auth.landing-fw .aauth .aauth-row .link-btn {padding-inline:0;font-s
 
 .arena-page .as-mcard-stats strong{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .arena-page .as-mcard-stats strong img{display:block;flex:none;width:18px;height:18px;object-fit:contain}
+
+@media(max-width:620px){
+  html body .arena-page .ar-hero-art{margin-inline:auto;width:100%;max-width:500px}
+  html body .arena-page .ar-hero-art>img:first-child{
+    object-position:center top;
+    mask-image:linear-gradient(90deg,transparent,#000 7% 93%,transparent),linear-gradient(0deg,transparent,#000 11%)!important;
+  }
+  html body .arena-page .ar-hero-art .premium-prize-card{
+    inset-inline:0;margin-inline:auto;width:max-content;max-width:100%;transform:none
+  }
+}

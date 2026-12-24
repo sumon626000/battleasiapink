@@ -1,10 +1,2 @@
-assets/arena/hero-squad-v2.webp
-assets/arena/hero-squad-sm-v2.webp
-assets/SpinWheel-live-v1.js
-assets/spin-live-v1.css
-assets/LandingArena-premium-v14.js
-shop/assets/shop-overview.js
-shop/assets/shop-hub.css
-shop/assets/index-BmIxVlxY.js
+assets/landing-premium.css
 index.html
-shop/index.html
