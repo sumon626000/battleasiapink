@@ -1,6 +1,10 @@
-assets/crest-bar-CnuJqVeo.js
-assets/Legal-DUQSVXXz.js
+assets/arena/hero-squad-v2.webp
+assets/arena/hero-squad-sm-v2.webp
+assets/SpinWheel-live-v1.js
+assets/spin-live-v1.css
 assets/LandingArena-premium-v14.js
-assets/landing-premium.css
-assets/play-explore.css
+shop/assets/shop-overview.js
+shop/assets/shop-hub.css
+shop/assets/index-BmIxVlxY.js
 index.html
+shop/index.html

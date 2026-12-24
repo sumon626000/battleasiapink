@@ -612,3 +612,6 @@ html body .sp-page .sp-pack-amount small{color:#814800!important}
 html[data-theme=dark] body .sp-page .sp-pack-amount small{color:#ffda85!important}
 html[data-theme=light] body .wl-wd-val small{color:#814800!important}
 html body .wl-balance .wl-balance-val small{color:#ffebae!important}
+.sp-page .bac-shop-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.sp-page .bac-shop-actions a{justify-content:center;padding-inline:2px;min-width:0}
+@media(max-width:420px){.sp-page .bac-shop-actions a{font-size:11px}}

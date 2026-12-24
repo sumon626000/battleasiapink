@@ -1,6 +1,6 @@
 import { i as react, t as jsxRuntime } from "./react-BXM82Vr3.js";
 import { n as Link } from "./router-Dk8Vd9mm.js";
-import { j as request, u as useI18n } from "./index-BmIxVlxY.js";
+import { _ as arenaUrl, j as request, u as useI18n } from "./index-BmIxVlxY.js";
 
 const { useEffect, useState } = react();
 const { jsx, jsxs } = jsxRuntime();
@@ -213,6 +213,7 @@ export function BacWalletOverview({ balance, hidden, toggleBalance, bn }) {
                   bn ? label("m06.glance.transfer", "Send BAC") : "Transfer",
                 ],
               }),
+              jsxs("a",{href:arenaUrl("/user/earn?tab=spin"),children:[shopIcon("spin"),bn?"স্পিন":"Spin"]}),
             ],
           }),
         ],
@@ -243,6 +244,7 @@ const el = react().createElement;
 const paths = {
   deposit: "M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4",
   withdraw: "M12 16V3m-5 5 5-5 5 5M4 17v4h16v-4",
+  spin: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v20M2 12h20M5 5l14 14M5 19 19 5",
   transfer: "M3 7h17l-4-4m5 14H4l4 4",
   eye: "M2 12Q12 -4 22 12Q12 28 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
   hidden: "M3 3l18 18M9 5Q16 3 22 12l-3 4M5 7l-3 5q6 9 14 6",
