@@ -178,7 +178,7 @@
   };
 
   const observer = new MutationObserver(() => {
-    if (!facts) return;
+    if (!facts) { refresh(); return; }
     if (!document.querySelector('.arena-page .premium-hero-stats') || !document.querySelector('.arena-page .premium-pulse-grid')) render();
   });
   observer.observe(document.getElementById('root') || document.body, { childList: true, subtree: true });

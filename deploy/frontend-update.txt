@@ -1,2 +1,7 @@
-assets/landing-premium.css
+assets/landing-fast-1.js
+assets/player-fast-1.js
+assets/landing-live-v5.js
+assets/ui-fast-1.css
+shop/assets/ui-fast-1.css
 index.html
+shop/index.html
