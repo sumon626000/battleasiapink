@@ -1,12 +1,9 @@
 assets/images/currency.webp
 assets/images/currency.png
-assets/images/currency.jpg
 shop/assets/images/currency.webp
 shop/assets/images/currency.png
-shop/assets/images/currency.jpg
 admin/assets/images/currency.webp
 admin/assets/images/currency.png
-admin/assets/images/currency.jpg
 assets/landing-fast-1.js
 assets/LandingArena-premium-v14.js
 assets/assets-CiB-fLMV.js
