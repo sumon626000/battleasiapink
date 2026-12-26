@@ -174,7 +174,7 @@ export function BacWalletOverview({ balance, hidden, toggleBalance, bn }) {
             className: "bac-shop-balance-value",
             children: [
               jsx("img", {
-                src: "/assets/bac-coin.webp",
+                src: "/assets/bac-coin.webp?v=13",
                 width: 34,
                 height: 34,
                 alt: "",
