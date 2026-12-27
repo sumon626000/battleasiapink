@@ -1,0 +1,70 @@
+:is(.legal-page,.cookie-consent){
+ --lg-bg:#f9f8ff;--lg-card:#fff;--lg-ink:#1c133d;--lg-copy:#4c4665;--lg-edge:#e4dcfa;--lg-accent:#6631ce;--lg-soft:#f1ebff;
+}
+html[data-theme=dark] :is(.legal-page,.cookie-consent){
+ --lg-bg:#110e1d;--lg-card:#221d31;--lg-ink:#f6f2ff;--lg-copy:#d2cbe4;--lg-edge:#463a60;--lg-accent:#c5a7ff;--lg-soft:#352951;
+}
+html body .legal-page{background:var(--lg-bg)!important;color:var(--lg-ink)}
+.legal-page:before{opacity:.5;height:530px}
+html .legal-page .lg-nav{background:var(--lg-card)!important;border-bottom:1px solid var(--lg-edge);box-shadow:none}
+.legal-page .lg-nav-in{gap:8px}
+.legal-page .lg-brand{gap:6px;font-style:italic;letter-spacing:-.035em}
+.legal-page .lg-brand em,.legal-page .lg-h1 em{color:var(--lg-accent)!important}
+.legal-page .lg-nav-right :is(.ba-header-mode,.lg-back,.lg-lang){
+ background:var(--lg-soft)!important;color:var(--lg-accent)!important;border:1px solid var(--lg-edge)!important;min-height:44px;min-width:44px;justify-content:center;box-shadow:none!important
+}
+.legal-page .lg-lang select{background:var(--lg-card);color:var(--lg-ink)}
+.legal-page .lg-nav-right .lg-lang img{display:none}
+.legal-page .lg-lang:before{content:"";width:17px;height:17px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cellipse cx='12' cy='12' rx='4' ry='10'/%3E%3Cpath d='M2 12h20'/%3E%3C/svg%3E") center/contain no-repeat}
+.legal-page .lg-main{padding-block:36px 80px}
+.legal-page .lg-head{max-width:800px;margin-bottom:26px}
+.legal-page .lg-h1{font-size:clamp(30px,4vw,52px);line-height:1.14;margin:12px 0;overflow-wrap:anywhere}
+.legal-page .lg-main :is(.lg-intro,.lg-lead,.lg-section-body p){color:var(--lg-copy)!important;line-height:1.7;overflow-wrap:anywhere}
+.legal-page .lg-main .lg-lead{font-size:17px;font-weight:500}
+.legal-page .lg-main :is(.lg-section,.lg-toc-card){background:var(--lg-card)!important;border:1px solid var(--lg-edge)!important;box-shadow:0 6px 22px #35147707!important;border-radius:20px;transform:none!important}
+.legal-page .lg-main .lg-section:target{border-color:var(--lg-accent)!important}
+.legal-page .lg-main .lg-num{display:grid;place-items:center;border-radius:12px;width:40px;height:40px;padding:0;background:var(--lg-soft)!important;color:var(--lg-accent)!important;font:800 15px var(--aa-font-display)}
+.legal-page .lg-h2{line-height:1.3}
+.legal-page .lg-toc-list{gap:4px}
+.legal-page .lg-toc-card :is(.lg-toc-list a,.lg-toc-link){background:transparent!important;color:var(--lg-ink)!important;min-height:42px;font-size:14px;line-height:1.35;border:none!important}
+.legal-page .lg-toc-card a:is(:hover,:focus-visible){background:var(--lg-soft)!important;color:var(--lg-accent)!important}
+.legal-page .lg-toc-list a b{color:var(--lg-accent)!important;font-size:13px}
+.legal-page .lg-lang:focus-within,.legal-page a:focus-visible,.cookie-consent :focus-visible{outline:2px solid var(--lg-accent);outline-offset:2px}
+html body .cookie-consent .cookie-consent-inner{
+ box-sizing:border-box;background:var(--lg-card)!important;color:var(--lg-ink);border:1px solid var(--lg-edge)!important;box-shadow:0 8px 36px #140a3526!important;border-radius:20px;display:flex;align-items:center;gap:20px;padding:20px;max-width:820px;margin:auto
+}
+html .cookie-consent .cookie-consent-copy{font-size:15px;line-height:1.6;color:var(--lg-copy)!important;margin:0}
+html .cookie-consent .cookie-consent-copy a{color:var(--lg-accent)!important;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+.cookie-consent .cookie-consent-actions{display:flex;gap:10px;flex:none}
+html body .cookie-consent-actions button.btn{min-height:46px;padding:10px 16px;border-radius:14px;box-shadow:none!important;font-weight:700;font-size:14px;white-space:normal}
+html body .cookie-consent-actions button.btn-primary{background:#6635cb!important;color:white!important;border:1px solid #6635cb!important}
+html body .cookie-consent-actions button.btn-ghost{background:var(--lg-soft)!important;color:var(--lg-accent)!important;border:1px solid var(--lg-edge)!important}
+.cookie-consent-actions button:hover{filter:brightness(.94)}
+@media(max-width:800px){
+ html body .cookie-consent .cookie-consent-inner{display:grid;gap:14px;padding:16px}
+ .cookie-consent .cookie-consent-actions{display:grid;grid-template-columns:1fr 1fr}
+ html body .cookie-consent-actions button.btn{padding:9px 6px}
+}
+@media(max-width:600px){
+ .legal-page .lg-wrap{width:calc(100% - 28px)}
+ .legal-page .lg-nav-in{height:66px}
+ .legal-page .lg-nav-right{gap:5px}
+ .legal-page .lg-nav-in .lg-brand{font-size:clamp(15px,4.8vw,20px)!important;gap:3px}
+ .legal-page .lg-nav-in .lg-brand-icon{width:34px!important;height:37px!important;object-fit:contain}
+ .legal-page .lg-nav-right .lg-lang{padding:0 7px;gap:4px}
+ .legal-page .lg-nav-right .lg-back{font-size:0!important;padding:0!important;gap:0;width:44px}
+ .legal-page .lg-back svg{width:19px;height:19px}
+ .legal-page .lg-main{padding-top:22px}
+ .legal-page .lg-main .lg-lead{font-size:16px}
+ .legal-page .lg-main .lg-toc-card{padding:14px}
+ .legal-page .lg-toc-card .lg-toc-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .legal-page .lg-toc-card .lg-toc-list a{height:100%;min-height:44px;font-size:13px;gap:5px;padding:7px;background:var(--lg-soft)!important;border-radius:10px}
+ .legal-page .lg-section{position:relative;padding:17px;display:block}
+ .legal-page .lg-main .lg-num{position:absolute;inset-inline-start:16px;top:16px;width:32px;min-width:32px;height:32px;font-size:13px}
+ .legal-page .lg-section .lg-h2{display:flex;align-items:center;min-height:32px;padding-inline-start:42px;font-size:18px;margin-bottom:12px}
+}
+@media(max-width:355px){.legal-page .lg-lang:before{display:none}.legal-page .lg-toc-card .lg-toc-list{grid-template-columns:1fr}}
+html body .legal-page .lg-head .aa-eyebrow{background:var(--lg-soft)!important;color:var(--lg-accent)!important;border:none!important}
+html body:has(.cookie-consent) .legal-page .lg-main{padding-bottom:calc(240px + env(safe-area-inset-bottom))}
+.legal-page .lg-toc-card .lg-toc-list a span{overflow-wrap:anywhere}
+.legal-page .lg-toc-card .lg-toc-list li{min-width:0}

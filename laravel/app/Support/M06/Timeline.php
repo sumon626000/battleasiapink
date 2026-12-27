@@ -35,6 +35,10 @@ class Timeline
         $take = min(5000, $page * $per);
         $kind = (string) ($f['kind'] ?? '');
         $kinds = $kind && in_array($kind, self::KINDS, true) ? [$kind] : self::KINDS;
+        // Gaming shop purchases use balance receipts, separate from BAC pack orders.
+        if ($kind === 'order') {
+            $kinds[] = 'market';
+        }
         $q = trim((string) ($f['q'] ?? ''));
         $refKind = null;
         $refId = null;
@@ -46,7 +50,7 @@ class Timeline
         $rows = [];
         $total = 0;
         foreach ($kinds as $k) {
-            if ($refKind && ! ($refKind === $k || ($refKind === 'balance' && in_array($k, ['game', 'reward'], true)))) {
+            if ($refKind && ! ($refKind === $k || ($refKind === 'balance' && in_array($k, ['game', 'reward', 'market'], true)))) {
                 continue;
             }
             $b = self::source($k, $f, $q, $refId);
@@ -55,7 +59,7 @@ class Timeline
             }
             $total += (clone $b)->count();
             foreach ($b->orderByDesc('created_at')->orderByDesc('id')->limit($take)->get() as $r) {
-                $rows[] = self::row($k, $r, $f['userId'] ?? null);
+                $rows[] = self::row($k === 'market' ? 'reward' : $k, $r, $f['userId'] ?? null);
             }
         }
         usort($rows, fn ($a, $b) => strcmp((string) $b['createdAt'], (string) $a['createdAt']) ?: strcmp($b['key'], $a['key']));
@@ -184,6 +188,13 @@ class Timeline
         }
         if ($refId) {
             $b->whereKey($refId);
+        }
+        $shopReasons = ['market_purchase', 'market_refund'];
+        if ($k === 'market') {
+            return self::dates($b->whereIn('detail->reason', $shopReasons), $f);
+        }
+        if ($k === 'reward' && ($f['kind'] ?? '') === 'reward') {
+            $b->where(fn ($query) => $query->whereNull('detail->reason')->orWhereNotIn('detail->reason', $shopReasons));
         }
         $game = fn ($x) => $x->where('type', 'like', 'match%')->orWhere('type', 'like', 'duel%')->orWhere('detail->reason', 'like', 'match%');
         $k === 'game' ? $b->where($game) : $b->whereNot($game);

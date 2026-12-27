@@ -826,6 +826,32 @@ function de() {
               children: txt("Choose your pack", "প্যাক বাছুন"),
             }),
           }),
+      y
+        ? element(
+            "section",
+            { id:"payment-status", className: G.length ? "accepted-pay" : "accepted-pay pay-paused", role: "status" },
+            element("strong", null, txt("Payment methods", "পেমেন্ট মাধ্যম")),
+            G.length
+              ? G.map((channel) =>
+                  element(
+                    "span",
+                    { key: channel.id },
+                    b(channel.channel_name)
+                      ? element(oe, { kind: b(channel.channel_name) })
+                      : null,
+                    channel.channel_name,
+                  ),
+                )
+              : element(
+                  "span",
+                  null,
+                  txt(
+                    "No payment method is active for your account. You can compare packs and check prices.",
+                    "এখন কোনো ডিপোজিট মাধ্যম চালু নেই।",
+                  ),
+                ),
+          )
+        : null,
           (0, v.jsxs)(`div`, {
             className: `aa-card aa-card--tight sp-toolbar`,
             "aria-label": e(`shop.filterPayment`),
@@ -1048,7 +1074,8 @@ function de() {
                         `button`,
                         {
                           type: `button`,
-                          disabled: r,
+                          disabled: r || !G.length,
+                          "aria-describedby": y && !G.length ? "payment-status" : undefined,
                           className: `sp-pack aa-card aa-card--hover${j && T?.pkg?.id === t.id ? ` is-selected` : ``}`,
                           style: { animationDelay: `${Math.min(n, 7) * 50}ms` },
                           onClick: () => Ye({ pkg: t, bac: t.amount }),
@@ -1153,7 +1180,7 @@ function de() {
                               className: `aa-btn aa-btn--primary aa-btn--block sp-pack-cta`,
                               children: [
                                 (0, v.jsx)(f, { name: `cart` }),
-                                e(`shop.select`),
+                                !y ? "…" : !G.length ? txt("Deposits paused","ডিপোজিট বন্ধ") : e(`shop.select`),
                               ],
                             }),
                           ],
@@ -1169,40 +1196,14 @@ function de() {
             "details",
             {
               className: "shop-calculator",
-              open: !window.matchMedia("(max-width:700px)").matches,
+              open: true,
             },
             element("summary", null, e("m06.calc.title"), shopIcon("chevron")),
             element(se, {
               currencies: K,
               defaultCode: k,
-              onBuy: et ? (e) => Ye({ pkg: null, bac: e }) : undefined,
+              onBuy: et && G.length ? (e) => Ye({ pkg: null, bac: e }) : undefined,
             }),
-          )
-        : null,
-      y
-        ? element(
-            "section",
-            { className: "accepted-pay" },
-            element("strong", null, txt("Payment methods", "পেমেন্ট মাধ্যম")),
-            G.length
-              ? G.map((channel) =>
-                  element(
-                    "span",
-                    { key: channel.id },
-                    b(channel.channel_name)
-                      ? element(oe, { kind: b(channel.channel_name) })
-                      : null,
-                    channel.channel_name,
-                  ),
-                )
-              : element(
-                  "span",
-                  null,
-                  txt(
-                    "No deposit methods are available right now.",
-                    "এখন কোনো ডিপোজিট মাধ্যম চালু নেই।",
-                  ),
-                ),
           )
         : null,
       j && T

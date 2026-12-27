@@ -496,7 +496,7 @@ html body :is(.as-btn.as-btn--primary,.aa-btn.aa-btn--primary,.ml-btn.ml-btn--pr
   background:var(--ba-action)!important;color:white!important;box-shadow:0 2px 6px #40118b20!important;
 }
 @media(hover:hover) {
-  html body :is(.as-btn.as-btn--primary,.aa-btn.aa-btn--primary,.ml-btn.ml-btn--primary,.signin-submit,.aauth .btn.btn-primary):hover:not(:disabled) {
+  html body :is(.as-btn.as-btn--primary,.aa-btn.aa-btn--primary,.ml-btn.ml-btn--primary,.signin-submit,.aauth .btn.btn-primary):hover:is(:enabled,a[href]):not([aria-disabled=true]) {
     background:var(--ba-action-hover)!important;filter:none;
   }
 }
@@ -558,6 +558,29 @@ html[data-theme=light] body :is(.aa-input,.aa-textarea)::placeholder {color:#655
 }
 @media(prefers-reduced-motion:reduce){
   html body :is(.aa-rise,.aa-rise-2,.aa-rise-3,.ig-post,.pa-card,.ml-card,.aa-btn,.spp-btn,.mjd-btn,.m20-sec,.ern-act){animation:none!important;transition:none!important;opacity:1}
+}
+
+/* Keep labels paired with their surface on hover, press and keyboard focus. */
+html body :is(.aa-btn,.ml-btn,.as-btn,.mjd-btn,.nh-btn,.spp-btn,.signin-submit,.btn-primary,.shop-cta-btn):is(:hover,:active,:focus-visible) {
+  -webkit-text-fill-color:currentColor;
+}
+html body :is(.aa-btn.aa-btn--primary,.ml-btn.ml-btn--primary,.as-btn.as-btn--primary,.mjd-btn.mjd-btn--primary,.nh-btn.nh-btn--primary,.spp-btn.spp-btn--primary,.signin-submit,.btn.btn-primary,.shop-cta-btn,.ar-hero-join):is(:enabled,a[href]):is(:hover,:active,:focus-visible):not([aria-disabled=true]) {
+  background:var(--ba-action-hover,#6029c3)!important;color:white!important;filter:none;
+}
+html body :is(.aa-btn.aa-btn--outline,.ml-btn.ml-btn--outline,.as-btn.as-btn--outline,.aa-btn.aa-btn--ghost,.aa-pill:not(.is-active,.active,[aria-selected=true]),.shop-toggle,.pack-tabs button:not([aria-pressed=true])):is(:enabled,a[href]):is(:hover,:active,:focus-visible):not([aria-disabled=true]) {
+  color:#512099!important;background:#efe7ff!important;border-color:#aa8adb!important;
+}
+html[data-theme=dark] body :is(.aa-btn.aa-btn--outline,.ml-btn.ml-btn--outline,.as-btn.as-btn--outline,.aa-btn.aa-btn--ghost,.aa-pill:not(.is-active,.active,[aria-selected=true]),.shop-toggle,.pack-tabs button:not([aria-pressed=true])):is(:enabled,a[href]):is(:hover,:active,:focus-visible):not([aria-disabled=true]) {
+  color:#f6f0ff!important;background:#453261!important;border-color:#9877cc!important;
+}
+html body :is(.aa-btn,.as-btn,.ml-btn,.spp-btn,.btn-primary,.signin-submit):is(:disabled,[aria-disabled=true]),
+html body :is(button:disabled,[aria-disabled=true]) .aa-btn {
+  color:#514663!important;background:#ede8f7!important;box-shadow:none!important;filter:none!important;
+  -webkit-text-fill-color:currentColor;opacity:1!important;transform:none!important;cursor:not-allowed;
+}
+html[data-theme=dark] body :is(.aa-btn,.as-btn,.ml-btn,.spp-btn,.btn-primary,.signin-submit):is(:disabled,[aria-disabled=true]),
+html[data-theme=dark] body :is(button:disabled,[aria-disabled=true]) .aa-btn {
+  color:#e3daef!important;background:#3b324f!important;
 }
 
 /* Header placement for the display mode control. */
@@ -1475,6 +1498,76 @@ html body .wl-balance .wl-balance-val small{color:#ffebae!important}
 .sp-page .bac-shop-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .sp-page .bac-shop-actions a{justify-content:center;padding-inline:2px;min-width:0}
 @media(max-width:420px){.sp-page .bac-shop-actions a{font-size:11px}}
+
+/* BAC shop overview and pack catalogue */
+html .sp-page .bac-shop-exact {
+  background:linear-gradient(118deg,#40198c,#6732bd 72%,#7239bb)!important;
+  border:1px solid #9566db;box-shadow:0 6px 20px -14px #5019a0;
+  gap:16px;position:relative;isolation:isolate;overflow:hidden;
+}
+.sp-page .bac-shop-exact::before {opacity:.14;width:160px;height:160px;right:-20px;top:-24px;pointer-events:none}
+.sp-page .balance-title {color:#f1eaff;letter-spacing:.06em}
+.sp-page .bac-shop-balance-value small {color:#ffe298}
+html body .sp-page .bac-shop-actions {gap:7px}
+html body .sp-page .bac-shop-actions a {
+  color:white!important;border:1px solid #ffffff52;background:#31126959;
+  font-weight:650;border-radius:13px;min-height:46px;gap:6px;line-height:1.25;
+}
+html body .sp-page .bac-shop-actions a:first-child {color:#5222ad!important;background:#fff}
+.sp-page .bac-shop-actions svg {width:18px;height:18px;flex:none}
+.sp-page .bac-shop-actions a:hover {border-color:#ffdd8c}
+.sp-page .wallet-row summary {padding-block:9px;gap:10px}
+.sp-page .wallet-row summary small {font-size:12px}
+.sp-page .wallet-row summary b {font-variant-numeric:tabular-nums}
+.sp-page .bac-shop-activity-head a {text-decoration:none;font-weight:650}
+.sp-page .shop-summary {padding:10px 16px}
+.sp-page .shop-totals {display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+.sp-page .shop-totals>div {flex:0 1 auto}
+.sp-page .shop-totals .shop-toggle {margin-left:auto;width:auto;padding-inline:14px;min-height:44px}
+.sp-page #bac-packages {scroll-margin-top:94px}
+.sp-page .accepted-pay {margin:0 0 12px;padding:12px 16px;gap:8px 16px;flex-wrap:wrap}
+.sp-page .accepted-pay.pay-paused {color:#643b10;background:#fff7e6;border:1px solid #e9d0a2}
+html[data-theme=dark] .sp-page .accepted-pay.pay-paused {color:#ffe4a5;background:#35291e;border-color:#755632}
+.sp-page .accepted-pay.pay-paused span {padding:0;color:inherit;background:none}
+.sp-page .sp-grid {align-items:stretch}
+html .sp-page .sp-pack {border-radius:19px;gap:7px;padding:14px 12px;min-width:0;box-shadow:none!important}
+html .sp-page .sp-pack:disabled {opacity:1;cursor:default;transform:none}
+.sp-page .sp-pack:disabled .sp-pack-cta {background:#ede8f7!important;color:#56496e!important;box-shadow:none!important}
+html[data-theme=dark] .sp-page .sp-pack:disabled .sp-pack-cta {background:#3b324f!important;color:#ded3f2!important}
+.sp-page .sp-pack .sp-pack-cta {margin-top:auto;min-height:44px;justify-content:center}
+.sp-page .sp-pack .sp-pack-art {height:110px;margin-top:16px;display:grid;place-items:center;background:radial-gradient(ellipse closest-side,#9560ec29,transparent)}
+.sp-page .coin-set {transform:scale(.9);transform-origin:center}
+.sp-page .sp-pack .sp-pack-off,.sp-page .sp-pack .pack-saving:not(:empty) {
+  color:#076440;background:#def8ec;border-radius:12px;padding:4px 8px;font-size:11px;font-weight:700;
+}
+html[data-theme=dark] .sp-page .sp-pack :is(.sp-pack-off,.pack-saving:not(:empty)) {color:#87f2c4;background:#133c32}
+.sp-page .sp-pack:has(.best-pack) {border:1px solid #ac76ef;background:linear-gradient(145deg,#f2e9ff,#fffcf4)}
+html[data-theme=dark] .sp-page .sp-pack:has(.best-pack) {background:linear-gradient(145deg,#382555,#231c35)}
+.sp-page .sp-pack-price {font-variant-numeric:tabular-nums;flex-wrap:wrap;justify-content:center}
+.sp-page .shop-calculator .m06-calc {padding:0;margin-top:14px}
+.sp-page .shop-calculator .m06-calc-out {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sp-page .shop-calculator .aa-tile {padding:14px;min-width:0;border-radius:14px}
+.sp-page .shop-calculator .aa-tile-val {font-size:clamp(17px,2vw,23px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sp-page .shop-calculator .aa-tile--violet {background:#6132ba;color:#fff}
+.sp-page .shop-calculator .aa-tile--violet :is(.aa-tile-lbl,.aa-tile-val) {color:white}
+@media(max-width:740px){
+ .sp-page .shop-totals {gap:10px}
+ .sp-page .shop-totals .shop-toggle {font-size:12px;padding-inline:10px}
+ .sp-page .bac-shop-actions a {flex-direction:column;font-size:12px;padding:10px 1px}
+ .sp-page .sp-grid .sp-pack {padding:12px 8px}
+ .sp-page .sp-grid .sp-pack .sp-pack-art {height:94px}
+ .sp-page .coin-set {transform:scale(.8)}
+ .sp-page .sp-grid .sp-pack:last-child:nth-child(odd) {grid-column:1/-1;display:grid;grid-template-columns:42% minmax(0,1fr);justify-items:center;padding:36px 12px 12px;gap:6px}
+ .sp-page .sp-grid .sp-pack:last-child:nth-child(odd) .sp-pack-art {grid-row:1/5;align-self:center;margin:0}
+ .sp-page .sp-grid .sp-pack:last-child:nth-child(odd) .sp-pack-cta {grid-column:2;width:100%}
+ .sp-page .sp-pack .sp-pack-cta {font-size:13px;padding:6px}
+ .sp-page .shop-calculator .aa-tile {padding:10px}
+ .sp-page .shop-calculator .aa-tile-val {font-size:16px}
+}
+@media(max-width:380px){
+ html body .sp-page .bac-shop-actions {gap:4px}
+ html body .sp-page .bac-shop-actions a {font-size:11px}
+}
 
 /* Shared mobile drawer */
 html[data-theme] body :is(.ar-drawer-panel,.ash-dw,.m-drawer.m-drawer--dash .ld-panel) {

@@ -237,6 +237,8 @@ class DashboardController extends Controller
             'id' => (string) $m->id,
             'gameId' => (string) $m->game_id,
             'matchName' => $m->match_name,
+            'teamType' => $m->team_type,
+            'gameMode' => $m->game_mode,
             'matchSchedule' => $m->match_schedule?->toIso8601String(),
             'status' => $m->status,
             'entryFee' => (float) $m->entry_fee,

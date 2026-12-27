@@ -1,6 +1,7 @@
 from ftplib import FTP_TLS, error_perm, all_errors
 from io import BytesIO
 from pathlib import Path, PurePosixPath
+import hashlib
 import os
 import ssl
 from urllib.parse import urlsplit
@@ -54,6 +55,31 @@ def stage_file(ftp, name, contents):
         raise RuntimeError("Uploaded bytes did not match the local package.")
 
 
+# Optional, version-guarded API update outside public_html.
+API_BASE = {
+    "laravel/app/Http/Controllers/Api/Admin/DashboardController.php": "9cc6f205ff15dd1fdecb08f8b4662e89c4d17c49b838fb2bd1bedd2531832cf3",
+    "laravel/app/Http/Controllers/Api/GamesController.php": "98a7e21298812a5405e3656299e1858280f5356ecb43217105d440218bae02cd",
+    "laravel/app/Support/M06/Timeline.php": "dbacf67e9c0540cd5a88c9ebe6fc2ce44ee3a092415de564daac4c0e03db137b",
+}
+
+
+def publish_api(ftp, root):
+    origin = ftp.pwd()
+    try:
+        ftp.cwd("..")
+        payload = {name: (root.parent / name).read_bytes() for name in API_BASE}
+        backup = {name: read_file(ftp, name) for name in API_BASE}
+        for name, contents in backup.items():
+            normalize = lambda data: data.replace(b"\r\n", b"\n").rstrip()
+            if normalize(contents) == normalize(payload[name]):
+                payload[name] = contents
+            elif hashlib.sha256(normalize(contents)).hexdigest() != API_BASE[name]:
+                raise SystemExit(f"Unexpected server version; API not changed: {name}")
+        replace_verified(ftp, list(payload), payload, backup, "API")
+    finally:
+        ftp.cwd(origin)
+
+
 def publish(ftp, root, files):
     payload = {name: (root / name).read_bytes() for name in files}
     directories = {PurePosixPath(name).parent.as_posix() for name in files}
@@ -71,6 +97,10 @@ def publish(ftp, root, files):
         if b"battleasia" not in current.lower():
             raise SystemExit(f"Refusing to replace an unrecognized live entry point: {name}")
 
+    replace_verified(ftp, files, payload, backup, "frontend")
+
+
+def replace_verified(ftp, files, payload, backup, label):
     changed = [name for name in files if backup.get(name) != payload[name]]
     suffix = uuid4().hex
     staged = {name: f"{name}.upload-{suffix}" for name in changed}
@@ -107,14 +137,14 @@ def publish(ftp, root, files):
             print("Rollback requires attention for: " + ", ".join(failed), flush=True)
         else:
             print("Any replaced paths were rolled back.", flush=True)
-        raise SystemExit("Frontend publish failed.") from None
+        raise SystemExit("File publish failed.") from None
     finally:
         for name in temporary:
             try:
                 ftp.delete(name)
             except all_errors:
                 print(f"Temporary upload may need cleanup: {name}", flush=True)
-    print(f"Published {len(changed)} changed files and verified all {len(files)} frontend files on Hostinger.", flush=True)
+    print(f"Published {len(changed)} changed files and verified all {len(files)} {label} files on Hostinger.", flush=True)
 
 
 def main():
@@ -155,6 +185,9 @@ def main():
             if os.environ.get("UPLOAD_FRONTEND") == "true":
                 phase = "publish the frontend"
                 publish(ftp, root, files)
+                if os.environ.get("UPLOAD_API") == "true":
+                    phase = "verify and publish API files"
+                    publish_api(ftp, root)
             else:
                 print("BattleAsia web root confirmed. No files were uploaded or deleted.")
     except ssl.SSLCertVerificationError:

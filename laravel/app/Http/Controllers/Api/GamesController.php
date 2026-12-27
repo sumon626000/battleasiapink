@@ -29,9 +29,48 @@ class GamesController extends Controller
         ]);
     }
 
+    private function recentWinners(): JsonResponse
+    {
+        // Include published results before settlement and legacy completed matches.
+        $matches = GameMatch::query()
+            ->select(['id','game_id','match_name','status','results','results_published_at','ended_at','match_schedule'])
+            ->whereNotNull('results')
+            ->whereIn('status', ['active','start','complete'])
+            ->where(fn ($q) => $q->whereNotNull('results_published_at')->orWhere('status', 'complete'))
+            ->orderByRaw('COALESCE(results_published_at, ended_at, match_schedule) DESC')
+            ->orderByDesc('id')->lazy(20);
+
+        $rows = [];
+        foreach ($matches as $match) {
+            $winner = collect($match->results)->first(fn ($p) =>
+                ($p['status'] ?? '') === 'winner' && (int) ($p['placement'] ?? 0) === 1 && ! empty($p['playerName'])
+            );
+            if (! $winner) {
+                continue;
+            }
+            $rows[] = [
+                'id' => (string) $match->id, 'gameId' => (string) $match->game_id,
+                'matchName' => $match->match_name, 'status' => $match->status,
+                'resultsPublishedAt' => $match->results_published_at?->toIso8601String(),
+                'endedAt' => $match->ended_at?->toIso8601String(),
+                'matchSchedule' => $match->match_schedule?->toIso8601String(),
+                'results' => [array_intersect_key($winner, array_flip([
+                    'userId','playerName','avatar','status','placement','winPrize','bonus','placePoint','refund',
+                ]))],
+            ];
+            if (count($rows) === 8) {
+                break;
+            }
+        }
+        return response()->json(['status' => true, 'data' => $rows])->header('Cache-Control', 'no-store');
+    }
+
     // ---- GET /v2/games/matches?gameId=&status= ----
     public function matches(Request $request): JsonResponse
     {
+        if ($request->boolean('recentWinners')) {
+            return $this->recentWinners();
+        }
         $q = GameMatch::query();
 
         // Node: status in active|start|complete unless a specific status is requested.

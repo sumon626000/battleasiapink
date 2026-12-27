@@ -340,7 +340,7 @@ export function ShopStats({ packs, channels, orders, bn }) {
     el(
       "div",
       { className: "shop-totals" },
-      stats.map(([icon, count, title]) =>
+      stats.filter(([icon,count]) => icon === "order" || (icon !== "card" && count > 0)).map(([icon, count, title]) =>
         el(
           "div",
           { key: icon },

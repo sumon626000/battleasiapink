@@ -6,7 +6,8 @@
         element.hidden = true;
         return;
       }
-      const seconds = Math.floor((start - Date.now()) / 1000);
+      element.hidden = false;
+      const seconds = Math.ceil((start - Date.now()) / 1000);
       const hours = String(Math.floor(seconds / 3600)).padStart(2, '0');
       const minutes = String(Math.floor(seconds % 3600 / 60)).padStart(2, '0');
       const remainder = String(seconds % 60).padStart(2, '0');

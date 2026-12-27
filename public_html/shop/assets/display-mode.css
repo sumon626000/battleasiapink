@@ -495,7 +495,7 @@ html body :is(.as-btn.as-btn--primary,.aa-btn.aa-btn--primary,.ml-btn.ml-btn--pr
   background:var(--ba-action)!important;color:white!important;box-shadow:0 2px 6px #40118b20!important;
 }
 @media(hover:hover) {
-  html body :is(.as-btn.as-btn--primary,.aa-btn.aa-btn--primary,.ml-btn.ml-btn--primary,.signin-submit,.aauth .btn.btn-primary):hover:not(:disabled) {
+  html body :is(.as-btn.as-btn--primary,.aa-btn.aa-btn--primary,.ml-btn.ml-btn--primary,.signin-submit,.aauth .btn.btn-primary):hover:is(:enabled,a[href]):not([aria-disabled=true]) {
     background:var(--ba-action-hover)!important;filter:none;
   }
 }
@@ -557,4 +557,27 @@ html[data-theme=light] body :is(.aa-input,.aa-textarea)::placeholder {color:#655
 }
 @media(prefers-reduced-motion:reduce){
   html body :is(.aa-rise,.aa-rise-2,.aa-rise-3,.ig-post,.pa-card,.ml-card,.aa-btn,.spp-btn,.mjd-btn,.m20-sec,.ern-act){animation:none!important;transition:none!important;opacity:1}
+}
+
+/* Keep labels paired with their surface on hover, press and keyboard focus. */
+html body :is(.aa-btn,.ml-btn,.as-btn,.mjd-btn,.nh-btn,.spp-btn,.signin-submit,.btn-primary,.shop-cta-btn):is(:hover,:active,:focus-visible) {
+  -webkit-text-fill-color:currentColor;
+}
+html body :is(.aa-btn.aa-btn--primary,.ml-btn.ml-btn--primary,.as-btn.as-btn--primary,.mjd-btn.mjd-btn--primary,.nh-btn.nh-btn--primary,.spp-btn.spp-btn--primary,.signin-submit,.btn.btn-primary,.shop-cta-btn,.ar-hero-join):is(:enabled,a[href]):is(:hover,:active,:focus-visible):not([aria-disabled=true]) {
+  background:var(--ba-action-hover,#6029c3)!important;color:white!important;filter:none;
+}
+html body :is(.aa-btn.aa-btn--outline,.ml-btn.ml-btn--outline,.as-btn.as-btn--outline,.aa-btn.aa-btn--ghost,.aa-pill:not(.is-active,.active,[aria-selected=true]),.shop-toggle,.pack-tabs button:not([aria-pressed=true])):is(:enabled,a[href]):is(:hover,:active,:focus-visible):not([aria-disabled=true]) {
+  color:#512099!important;background:#efe7ff!important;border-color:#aa8adb!important;
+}
+html[data-theme=dark] body :is(.aa-btn.aa-btn--outline,.ml-btn.ml-btn--outline,.as-btn.as-btn--outline,.aa-btn.aa-btn--ghost,.aa-pill:not(.is-active,.active,[aria-selected=true]),.shop-toggle,.pack-tabs button:not([aria-pressed=true])):is(:enabled,a[href]):is(:hover,:active,:focus-visible):not([aria-disabled=true]) {
+  color:#f6f0ff!important;background:#453261!important;border-color:#9877cc!important;
+}
+html body :is(.aa-btn,.as-btn,.ml-btn,.spp-btn,.btn-primary,.signin-submit):is(:disabled,[aria-disabled=true]),
+html body :is(button:disabled,[aria-disabled=true]) .aa-btn {
+  color:#514663!important;background:#ede8f7!important;box-shadow:none!important;filter:none!important;
+  -webkit-text-fill-color:currentColor;opacity:1!important;transform:none!important;cursor:not-allowed;
+}
+html[data-theme=dark] body :is(.aa-btn,.as-btn,.ml-btn,.spp-btn,.btn-primary,.signin-submit):is(:disabled,[aria-disabled=true]),
+html[data-theme=dark] body :is(button:disabled,[aria-disabled=true]) .aa-btn {
+  color:#e3daef!important;background:#3b324f!important;
 }
