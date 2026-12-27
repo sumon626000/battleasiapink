@@ -295,13 +295,7 @@ function se({ currencies: e, defaultCode: t, onBuy: n }) {
                 children: r(`m06.calc.enter`),
               }),
       }),
-      (0, v.jsx)(`p`, {
-        className: `aa-help`,
-        children: (0, v.jsx)(i, {
-          to: `/user/wallet#history`,
-          children: r(`m06.calc.history`),
-        }),
-      }),
+
     ],
   });
 }

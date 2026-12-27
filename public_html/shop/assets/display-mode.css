@@ -1,4 +1,4 @@
-﻿.ba-display-mode{position:fixed;z-index:62;left:18px;bottom:72px;border:1px solid var(--ba-hair,#d8c9ef);border-radius:999px;padding:10px 15px;background:var(--ba-surface,#fff);color:var(--ba-text,#251344);box-shadow:0 4px 16px #170d3226;font:700 14px Inter,sans-serif;cursor:pointer}
+.ba-display-mode{position:fixed;z-index:62;left:18px;bottom:72px;border:1px solid var(--ba-hair,#d8c9ef);border-radius:999px;padding:10px 15px;background:var(--ba-surface,#fff);color:var(--ba-text,#251344);box-shadow:0 4px 16px #170d3226;font:700 14px Inter,sans-serif;cursor:pointer}
 @media(max-width:1023px){.ba-display-mode{left:12px;bottom:80px;padding:9px 12px}}
 html[data-theme=dark] .arena-page{--ar-ink:#f3efff;--ar-ink-2:#d8d1e9;--ar-muted:#b6abc9;--ar-page:#11101b;--ar-card:#211b30;--ar-line:#514263;--as-tint:#342646;--as-soft:#211b30;--as-row:#30253f;--as-line:#514263;--as-shadow:0 10px 30px -18px #000;background:var(--ar-page);color:var(--ar-ink)}
 html[data-theme=dark] .arena-page .ar-nav{background:#181423ed;border-color:#514263}
@@ -467,4 +467,94 @@ html[data-theme] .m-drawer--dash .ld-nav .aa-enter-arena .ld-nav-ico{color:inher
 
 @media(min-width:1024px) and (max-width:1180px){
   .aa-shell .aa-top-nav .aa-pill{padding-inline:9px}
+}
+
+/* Primary account actions */
+html :is(.arena-auth.landing-fw .aauth, .shop-public .signin-page--landing, .signin-panel) :is(.btn.btn-primary, .signin-submit) {
+  background: #7236dc !important;
+  color: white !important;
+  box-shadow: 0 2px 5px rgb(63 25 130 / 12%) !important;
+  filter: none !important;
+}
+@media (hover: hover) {
+  html :is(.arena-auth.landing-fw .aauth, .shop-public .signin-page--landing, .signin-panel) :is(.btn.btn-primary, .signin-submit):enabled:hover {
+    background: #632bc8 !important;
+  }
+}
+html :is(.arena-auth.landing-fw .aauth, .shop-public .signin-page--landing, .signin-panel) :is(.btn.btn-primary, .signin-submit):enabled:active {
+  background: #5622b3 !important;
+}
+
+/* Shared action and surface styles */
+:root {--ba-action:#7035d6;--ba-action-hover:#6029c3;--ba-panel-shadow:0 3px 12px #3313650b;--ba-link:#6526c9}
+html[data-theme=dark] {--ba-action:#7640d4;--ba-action-hover:#6932c8;--ba-panel-shadow:0 3px 12px #0002;--ba-link:#cfb6ff}
+html body :is(.as-btn,.aa-btn,.ml-btn,.signin-submit,.aauth .btn) {
+  min-height:44px;box-sizing:border-box;border-radius:14px;line-height:1.3;
+}
+html body :is(.as-btn.as-btn--primary,.aa-btn.aa-btn--primary,.ml-btn.ml-btn--primary,.signin-submit,.aauth .btn.btn-primary) {
+  background:var(--ba-action)!important;color:white!important;box-shadow:0 2px 6px #40118b20!important;
+}
+@media(hover:hover) {
+  html body :is(.as-btn.as-btn--primary,.aa-btn.aa-btn--primary,.ml-btn.ml-btn--primary,.signin-submit,.aauth .btn.btn-primary):hover:not(:disabled) {
+    background:var(--ba-action-hover)!important;filter:none;
+  }
+}
+html body :is(.as-btn,.aa-btn,.ml-btn,.signin-submit,.aauth .btn):focus-visible {outline:3px solid var(--ba-link);outline-offset:3px}
+html body :is(.as-board,.as-chase,.as-proof,.as-mode,.as-game,.aa-card,.ml-card,.sp-pack,.bac-shop-recent,.shop-calculator) {box-shadow:var(--ba-panel-shadow)!important}
+html body :is(.as-proof,.as-head) .as-sq {background:var(--ba-action);color:white;box-shadow:none}
+html body :is(.as-mcard,.as-beat-copy,.as-banner-copy,.as-help,.as-cta-in,.as-btn-row,.as-head) .as-btn {min-height:44px!important;border-radius:14px}
+html .arena-page .as-banner-copy .as-btn {padding-block:7px}
+html .arena-page .champ-sky i:nth-of-type(n+5),html .arena-page .champ-glint {display:none}
+html .arena-page .ar-hero-art img {animation:none}
+html .arena-page .ar-hero-art:not([data-lights-on]) .champ-sky svg ellipse {animation-play-state:paused}
+html body .bac-shop-overview a,html body .shop-calculator button {min-height:44px;display:inline-flex;align-items:center}
+html body .bac-shop-overview a {color:var(--ba-link)}
+@media(max-width:640px) {
+  html .arena-page #rank .as-banner {min-height:218px}
+  html .arena-page .as-mcard-foot {gap:8px}
+  html .arena-page #matches .as-mcard-foot .as-btn {padding-inline:12px}
+  html .arena-page .as-btn-row {gap:10px;flex-wrap:wrap}
+  html .arena-page .as-head {row-gap:12px}
+  html .arena-page .champ-sky i {display:none}
+  html .arena-page .champ-sky svg ellipse {animation:none}
+}
+@media(prefers-reduced-motion:reduce){
+  html body :is(.aa-btn,.ml-btn,.as-btn,.aa-card,.as-game,.as-mcard,.ar-hero-art,.as-mode,.sp-pack) {transition:none!important;animation:none!important}
+}
+
+
+@media(max-width:700px){
+ html .shop-totals>div>div,html .shop-totals span {min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+}
+/* Account, match, commerce and staff controls */
+html body :is(.aa-btn,.ml-btn,.mjd-btn,.nh-btn,.spp-btn,.shop-cta-btn,.pa-quick,.ern-act,.hist-pill-claim) {
+  box-sizing:border-box;min-height:44px;border-radius:14px;
+  transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+html body :is(.aa-btn.aa-btn--primary,.ml-btn.ml-btn--primary,.nh-btn.nh-btn--primary,.spp-btn.spp-btn--primary,.mjd-btn.mjd-btn--primary,.shop-cta-btn) {
+  background:var(--ba-action)!important;color:#fff!important;box-shadow:0 2px 6px #40118b20!important;
+}
+html body :is(.aa-btn,.mjd-btn,.nh-btn,.spp-btn,.ern-act,.aa-pill,.aa-input,.aa-select,.ig-act,.pa-quick):focus-visible {
+  outline:2px solid var(--ba-link);outline-offset:3px;
+}
+html body :is(.aa-card,.aa-modal,.m20-sec,.ig-post,.ml-card,.m06-qj-item,.m16-asc,.ern-card,.wl-recent,.sp-pack,.admin-top) {box-shadow:var(--ba-panel-shadow)!important}
+html body :is(.aa-pills,.aa-tabs) .aa-pill.is-active {background:var(--ba-action)!important;color:white!important;box-shadow:none!important}
+html[data-theme=dark] body :is(.aa-input,.aa-select,.aa-textarea):not(:disabled) {color:#f4f0ff;background-color:#2e263f;border-color:#635576}
+html[data-theme=dark] body :is(.aa-input,.aa-textarea)::placeholder {color:#c2b7d7;opacity:1}
+html[data-theme=dark] body .aa-card:not(.aa-card--violet,.aa-card--gold,.wl-balance) {background-color:#221d30;border-color:#493d60}
+html[data-theme=dark] body :is(.aa-help,.aa-muted,.m06-tl-receipt) {color:#c9bfde}
+html[data-theme=light] body :is(.aa-input,.aa-textarea)::placeholder {color:#655d79;opacity:1}
+@media(max-width:700px){
+  html body :is(.ml-crumb,.md-crumb,.aa-pill,.pa-live-btn,.m06-tl-receipt,.ern-hero-more,.ig-act,.shop-toggle,.aa-top-balance) {min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  html body :is(.aa-head,.aa-modal-head,.aa-btn-row) {flex-wrap:wrap;gap:10px}
+  html body :is(.aa-head,.aa-modal-head,.aa-card,.aa-page,.aa-field,.wl-split,.m06-tl-row2,.m06-tl-filters,.shop-totals)>* {min-width:0}
+  html body .aa-modal-head :is(h2,h3) {overflow-wrap:anywhere;flex:1 1 60%}
+  html body .m06-tl-row2 .aa-field {flex:1 1 155px;min-width:0;max-width:100%}
+  html body .m06-tl-row2 :is(.aa-input,.aa-select,.aa-label) {min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+  html body .shop-totals {grid-template-columns:repeat(2,minmax(0,1fr))}
+  html body .shop-totals .shop-toggle {flex-wrap:wrap;max-width:100%}
+  html body .shop-toggle button {min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  html body :is(.aa-rise,.aa-rise-2,.aa-rise-3,.ig-post,.pa-card,.ml-card,.aa-btn,.spp-btn,.mjd-btn,.m20-sec,.ern-act){animation:none!important;transition:none!important;opacity:1}
 }

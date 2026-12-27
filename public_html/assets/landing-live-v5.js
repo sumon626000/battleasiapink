@@ -93,7 +93,7 @@
     const seconds = Math.ceil(remaining / 1000);
     const label = counting
       ? [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(n=>String(n).padStart(2,'0')).join(':')
-      : facts.open ? formatter.format(facts.open) + (facts.open === 1 ? ' open room' : ' open rooms') : 'View arena';
+      : facts.open ? 'Browse rooms' : 'View arena';
     if (status.lastChild.textContent !== label) {
       status.children[1].textContent = counting ? 'Next match starts in' : facts.open ? 'Ready to play' : 'Explore games';
       status.lastChild.textContent = label;
@@ -138,13 +138,31 @@
       }
       const pulseSignature = `${facts.live}|${facts.tournaments}|${facts.completed}|${facts.games}`;
       if (grid.dataset.signature !== pulseSignature) {
-        grid.replaceChildren(
+        const previous=grid.dataset.signature?.split("|").map(Number);grid.replaceChildren(
           fact(formatter.format(facts.live), 'Live matches', 'live'),
           fact(formatter.format(facts.tournaments), 'Tournament rooms', 'tournaments'),
           fact(formatter.format(facts.completed), 'Completed matches', 'completed'),
           fact(formatter.format(facts.games), 'Game arenas', 'games')
         );
+
         grid.dataset.signature = pulseSignature;
+        const values=pulseSignature.split('|').map(Number);
+        grid.querySelectorAll('strong').forEach((el,i)=>{
+          const delta=values[i]-(previous?.[i]??values[i]);
+          if(delta){
+            const badge=text('small','pulse-change',(delta>0?'+':'')+delta);
+            badge.title='Change since last update';
+            el.append(badge);
+          }
+          if(previous || !values[i] || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+          const started=performance.now();
+          function frame(now){
+            const t=Math.min(1,Math.max(0,(now-started)/450));
+            el.textContent=formatter.format(Math.round(values[i]*(1-(1-t)**3)));
+            if(t<1 && el.isConnected)requestAnimationFrame(frame);
+          }
+          requestAnimationFrame(frame);
+        });
       }
       if (oldTiles.nextElementSibling !== grid) oldTiles.after(grid);
     }
@@ -154,7 +172,7 @@
     if (document.hidden || !document.querySelector('.arena-page .ar-hero') || Date.now() < nextRefresh) return;
     nextRefresh = Date.now() + 30000;
     try {
-      const response = await fetch('/api/v3/public/dashboard', { credentials: 'same-origin' });
+      const response = await window.baPublicRead('/api/v3/public/dashboard','include');
       if (!response.ok) return;
       const payload = (await response.json()).data || {};
       const platform = payload.platform || {};

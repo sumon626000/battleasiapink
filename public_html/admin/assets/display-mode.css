@@ -110,3 +110,61 @@ html body img:is([src^="/logo/logo."],[src^="/logo/logo-sm."],[src^="/assets/log
   filter:none !important;
   scale:1.16;
 }
+
+:root {--ba-action:#7035d6;--ba-link:#6526c9;--ba-panel-shadow:0 3px 12px #3313650b}
+html[data-theme=dark]{--ba-action:#7640d4;--ba-link:#cfb6ff;--ba-panel-shadow:0 3px 12px #0002}
+@media(max-width:640px){
+  html .admin-top .admin-search{min-width:0;flex:0 1 44px;padding:0;justify-content:center}
+  html .admin-search kbd{display:none} html .admin-search span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  html .admin-top .admin-tools{gap:4px}
+  html .admin-top{padding:7px;gap:5px}
+  html .admin-top .admin-burger{min-height:44px}
+}
+
+/* Account, match, commerce and staff controls */
+html body :is(.aa-btn,.ml-btn,.mjd-btn,.nh-btn,.spp-btn,.shop-cta-btn,.pa-quick,.ern-act,.hist-pill-claim) {
+  box-sizing:border-box;min-height:44px;border-radius:14px;
+  transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+html body :is(.aa-btn.aa-btn--primary,.ml-btn.ml-btn--primary,.nh-btn.nh-btn--primary,.spp-btn.spp-btn--primary,.mjd-btn.mjd-btn--primary,.shop-cta-btn) {
+  background:var(--ba-action)!important;color:#fff!important;box-shadow:0 2px 6px #40118b20!important;
+}
+html body :is(.aa-btn,.mjd-btn,.nh-btn,.spp-btn,.ern-act,.aa-pill,.aa-input,.aa-select,.ig-act,.pa-quick):focus-visible {
+  outline:2px solid var(--ba-link);outline-offset:3px;
+}
+html body :is(.aa-card,.aa-modal,.m20-sec,.ig-post,.ml-card,.m06-qj-item,.m16-asc,.ern-card,.wl-recent,.sp-pack,.admin-top) {box-shadow:var(--ba-panel-shadow)!important}
+html body :is(.aa-pills,.aa-tabs) .aa-pill.is-active {background:var(--ba-action)!important;color:white!important;box-shadow:none!important}
+html[data-theme=dark] body :is(.aa-input,.aa-select,.aa-textarea):not(:disabled) {color:#f4f0ff;background-color:#2e263f;border-color:#635576}
+html[data-theme=dark] body :is(.aa-input,.aa-textarea)::placeholder {color:#c2b7d7;opacity:1}
+html[data-theme=dark] body .aa-card:not(.aa-card--violet,.aa-card--gold,.wl-balance) {background-color:#221d30;border-color:#493d60}
+html[data-theme=dark] body :is(.aa-help,.aa-muted,.m06-tl-receipt) {color:#c9bfde}
+html[data-theme=light] body :is(.aa-input,.aa-textarea)::placeholder {color:#655d79;opacity:1}
+@media(max-width:700px){
+  html body :is(.ml-crumb,.md-crumb,.aa-pill,.pa-live-btn,.m06-tl-receipt,.ern-hero-more,.ig-act,.shop-toggle,.aa-top-balance) {min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  html body :is(.aa-head,.aa-modal-head,.aa-btn-row) {flex-wrap:wrap;gap:10px}
+  html body :is(.aa-head,.aa-modal-head,.aa-card,.aa-page,.aa-field,.wl-split,.m06-tl-row2,.m06-tl-filters,.shop-totals)>* {min-width:0}
+  html body .aa-modal-head :is(h2,h3) {overflow-wrap:anywhere;flex:1 1 60%}
+  html body .m06-tl-row2 .aa-field {flex:1 1 155px;min-width:0;max-width:100%}
+  html body .m06-tl-row2 :is(.aa-input,.aa-select,.aa-label) {min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+  html body .shop-totals {grid-template-columns:repeat(2,minmax(0,1fr))}
+  html body .shop-totals .shop-toggle {flex-wrap:wrap;max-width:100%}
+  html body .shop-toggle button {min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  html body :is(.aa-rise,.aa-rise-2,.aa-rise-3,.ig-post,.pa-card,.ml-card,.aa-btn,.spp-btn,.mjd-btn,.m20-sec,.ern-act){animation:none!important;transition:none!important;opacity:1}
+}
+
+html[data-theme=dark] :is(body,.admin-app,.admin-main,.admin-side) {
+  --aa-page:#11101b;--aa-card:#221d30;--aa-ink:#f3efff;--aa-ink-2:#e1d9f2;
+  --aa-muted:#c6bdda;--aa-line:#504461;--aa-tint:#332943;
+  background-color:var(--aa-page);color:var(--aa-ink);
+}
+html[data-theme=dark] .admin-app :is(.admin-top,.admin-side,.admin-mode,.admin-avatar,.admin-burger,.admin-search,.admin-search kbd,.aa-eyebrow,.aa-btn--outline,.m20-tile,.aa-table-wrap,.admin-table-wrap,.aa-modal,.aa-pills,.aa-stats) {
+  background:#241f33;color:#f3efff;border-color:#524763;
+}
+html[data-theme=dark] .admin-app :is(.m20-tile:hover,.admin-burger:hover,.admin-side a:hover,.aa-btn--outline:hover) {background:#3c3054}
+html[data-theme=dark] .admin-side a:not(.active){color:#e0d7ef}
+html[data-theme=dark] .admin-side a.active{background:#7035d6;color:white}
+html[data-theme=dark] .admin-app :is(.aa-h1,.aa-h2,.m20-tile b,.m20-tile strong) {color:#f3efff}
+html[data-theme=dark] .admin-app :is(.aa-lead,.m20-tile small) {color:#cabedf}
+html .admin-app .admin-tools .lang {min-height:44px}
