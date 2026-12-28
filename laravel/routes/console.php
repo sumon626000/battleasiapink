@@ -61,3 +61,8 @@ $baTask('ba:cms-tick')->everyMinute()->withoutOverlapping(5);
 // ---- Module 19: health snapshot + alerts (5 min), scheduled/queued backups (checked every minute; runs only when a slot is due or an admin queued one). Kept LAST so a long backup never delays other tasks in the same minute. ----
 $baTask('ba:health-check')->everyFiveMinutes()->withoutOverlapping(10);
 $baTask('ba:backup --scheduled')->everyMinute()->withoutOverlapping(180);
+
+if (app()->environment('local')) {
+    \Illuminate\Support\Facades\Schedule::call(fn()=>\App\Http\Controllers\Api\M06\AgentDesk::expireTrials())
+        ->name('agent-trial-expiry')->everyMinute()->withoutOverlapping(5);
+}

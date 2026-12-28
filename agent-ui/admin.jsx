@@ -1,0 +1,127 @@
+import {i as react} from "./react-BXM82Vr3.js"
+import {X as request,S as permission,$ as key} from "./index-CxPszaRQ.js"
+const R=react()
+const states={sandbox:['suspended'],pending:["review","rejected"],review:["contacted","rejected"],contacted:["verification","rejected"],verification:["approved","rejected"],approved:["suspended","frozen"],suspended:["approved","frozen"],frozen:["suspended"],rejected:[]}
+export function AgentReview(){
+ const [queue,changeQueue]=R.useState("")
+ const [list,set]=R.useState(null),[busy,lock]=R.useState(false),[error,fail]=R.useState(""),[id,choose]=R.useState(0)
+ const filter=R.useRef()
+ async function decide(record,status){
+  if(!confirm("Mark date-of-birth review "+status+" for player #"+record.user_id+"?"))return
+  lock(true);fail("")
+  try{
+   await request("/api/v3/integrity/kyc/"+record.id,{method:"PATCH",body:JSON.stringify({status,expected_dob:record.date_of_birth}),idempotencyKey:key()})
+   await run(list.current_page)
+  }catch(e){fail(e.message||"Review failed")}finally{lock(false)}
+ }
+ if(!permission("wallet.config"))return null
+ async function run(page=1,path,body){
+  lock(true);fail("")
+  try{
+   if(body)await api(true,path,body)
+   const args=fields(filter.current)
+   set(await api(true,"?page="+page+"&"+new URLSearchParams(args)))
+   changeQueue(args.queue)
+  }catch(e){fail(e.message||"Refresh and retry")}finally{lock(false)}
+ }
+ return <details className="agent-box" onToggle={e=>{if(e.currentTarget.open)run();else choose(0)}}>
+ <summary>BAC agents <span>Applications & controls</span></summary>
+ <div className="agent-content">
+ <Btn disabled={busy} onClick={()=>{if(confirm("Pause all agent markets? Existing orders remain available for resolution."))run(1,"/desk",{action:"pause_all"})}}>Pause all agent markets</Btn>
+ {list?.summary&&<AgentMonitor summary={list.summary}/>}
+ {list?.trialEnabled&&<GatewayTrials/>}
+ <strong>Manual deposits · Admin review</strong>
+ <div className="ad-actions">{[["/wallet/channels","Payment methods"],["/wallet/currencies","Rates"],["/payments/wallet","Receiving wallets"],["/payments/deposit","Review deposits"]].map(([path,label])=><a className="aa-btn aa-btn--outline" href={path} key={path}>{label}</a>)}</div>
+ <small>A rate and receiving wallet are required. Confirm the transaction in your merchant account before approval. Market switches below control agents only.</small>
+ <strong>Agent markets · applications & new orders</strong>
+ <div className="ad-info">{list?.markets.map(m=><div className="ad-stack" key={m.country}><b>{m.name} · {m.currency}</b><small>{m.languages}</small><small>{Number(m.rate)>0?"1 "+m.currency+" = "+Number(m.rate)+" BAC":"No rate"}</small><small>{m.manual?.join(", ")||"No receiving method"}</small><Btn disabled={busy} onClick={()=>{if(confirm("Change access for "+m.name+"? Existing order support remains available."))run(list.current_page,"/desk",{action:"market",country:m.country,enabled:!Number(m.enabled)})}}>{+m.enabled?"Disable":"Enable"} · {m.country}</Btn></div>)}</div>
+ <form ref={filter} onSubmit={e=>{e.preventDefault();choose(0);run()}}>
+ <label>Queue<select name="queue" className="aa-input"><option value="">All queues</option><option value="review">Needs review</option><option value="holds">On hold</option>{list?.trialEnabled&&<><option value="disputed">Disputes</option><option value="settlement">Settlement requests</option></>}</select></label>
+ <label>Agent ID<input className="aa-input" name="agent" type="number" min="1"/></label>
+ <label>Status<select name="status" className="aa-input"><option value="">All statuses</option>{Object.keys(states).map(s=><option key={s}>{s}</option>)}</select></label>
+ <label>Country<input className="aa-input" name="country" maxLength="2" placeholder="BD"/></label>
+ <Btn type="submit" disabled={busy}>Refresh</Btn></form>
+ <form onSubmit={e=>{e.preventDefault();run(1,"",fields(e.currentTarget))}}>
+ <label>Player ID<input className="aa-input" name="user_id" type="number" min="1" required/></label>
+ <label>Business name<input className="aa-input" name="business" minLength="3" maxLength="100" required/></label>
+ <Btn type="submit" disabled={busy}>Nominate</Btn></form>
+ {error&&<p role="alert">{error}</p>}
+ <strong>{list?.total??"…"} records</strong>
+ {list?.data.map(a=><section className="ad-stack" key={a.id+"-"+a.version}>
+ <Btn onClick={()=>choose(id===a.id?0:a.id)}>#{a.id} · {a.business} · {a.country} · User #{a.user_id} · {a.status}{Number(a.holds)>0?" · On hold":""}{Number(a.failed_logins)>=5?" · Login alert":""}{Number(a.unread)>0?" · "+a.unread+" unread":""}{Number(a.disputes)>0?" · "+a.disputes+" disputes":""}</Btn>
+ {id===a.id&&<>
+ {a.application&&<div className="ad-info">{Object.entries(a.application).map(([k,v])=><div key={k}><small>{k}</small><br/>{v||"—"}</div>)}</div>}
+ <p>Last decision · {a.reason||"—"} · {a.verification_ref||"No verification reference"}</p>
+ <div className="agent-checks"><span>KYC · {a.kyc_status||"none"}</span><span>{a.holds} open holds</span><span>{a.failed_logins} failed sign-ins · 15 min</span></div>
+ {a.kyc?.status==="pending"&&<div className="ad-actions"><strong>Date-of-birth review · {a.kyc.date_of_birth}</strong><small>Confirm the record with the applicant. This does not verify an identity document.</small>{["approved","rejected"].map(s=><Btn key={s} disabled={busy} onClick={()=>decide(a.kyc,s)}>{s==="approved"?"Approve age record":"Reject"}</Btn>)}</div>}
+ {Number(a.failed_logins)>=5&&<strong role="alert">Review recent sign-in attempts before approving.</strong>}
+ <p>{+a.ready?"Account checks passed":"Check account status, email, phone, country, KYC, holds, PIN and 2FA"} · Contact via messages before marking contacted.</p>
+ {states[a.status]?.length>0&&<form onSubmit={e=>{e.preventDefault();const status=e.nativeEvent.submitter.value;if(confirm(status+" · "+a.business+"?"))run(list.current_page,"/"+a.id,{...fields(e.currentTarget),status,version:a.version})}}>
+ <label>Review reason<input name="reason" className="aa-input" required minLength="4" maxLength="250"/></label>
+ {states[a.status].includes("approved")&&<label>KYC reference only<input name="verification_ref" className="aa-input" maxLength="80"/></label>}
+ {states[a.status].map(s=><Btn type="submit" key={s} value={s} disabled={busy||(s==="approved"&&!Number(a.ready))}>{s}</Btn>)}</form>}
+ <strong>Trial controls · 100 basis points = 1%</strong>
+ <form onSubmit={e=>{e.preventDefault();if(confirm("Save trial rules?"))run(list.current_page,"/desk",{...fields(e.currentTarget),action:"settings",agent_id:a.id,version:a.version})}}>
+ <label>Language<input name="language" className="aa-input" required defaultValue={a.language||""}/></label>
+ <label>Public payment methods<input className="aa-input" name="methods" maxLength="120" defaultValue={a.methods||""}/></label>
+ <small>Commission = fixed BAC + percentage. Tier rate replaces base at threshold. Capped at order amount.</small>
+ {[["fixed_bac","Fixed BAC",1000],["tier_min","Tier threshold · 0 off",400000],["tier_bps","Tier rate (bps)",10000],["commission_bps","Commission (bps)",10000],["daily_limit","Daily BAC · 0 disables",1000000],["add_stock","Add trial stock",1000000]].map(([k,l,m])=><label key={k}>{l}<input className="aa-input" required name={k} type="number" min="0" max={m} defaultValue={a[k]||0}/></label>)}
+ <label>Reason<input name="reason" className="aa-input" required minLength="4"/></label>
+ <Btn type="submit" disabled={busy}>Save rules</Btn></form>
+ <Desk admin id={id} queue={queue} key={queue}/></>}
+ </section>)}
+ <Pager list={list} change={p=>{choose(0);run(p)}}/>
+ </div></details>
+}
+
+function GatewayTrials(){
+ const [data,set]=R.useState(null),[busy,lock]=R.useState(false),[error,fail]=R.useState("")
+ const next=R.useRef(null)
+ async function run(body){
+  if(busy)return
+  lock(true);fail("")
+  const url="/api/v3/wallet/gateway-trials"
+  try{
+   if(body){
+    await request(url,{method:"POST",body:JSON.stringify(body),idempotencyKey:key()})
+    if(body.action==="create")next.current=null
+   }
+   const result=await request(url)
+   set(result.data??result)
+  }catch(e){fail(e.message||"Unable to load trial")}finally{lock(false)}
+ }
+ return <details onToggle={e=>{e.stopPropagation();if(e.currentTarget.open)run()}}>
+ <summary>Payment gateway · Sandbox</summary>
+ <div className="ad-stack">
+ <p className="ad-notice">Local simulation only. Uses the base exchange rate without channel fees. No funds move.</p>
+ {error&&<p role="alert">{error}</p>}
+ <div className="ad-info">{data?.markets.map(m=><div key={m.country}><strong>{m.name} · {m.currency}</strong><p>{Number(m.rate)>0?"1 "+m.currency+" = "+Number(m.rate)+" BAC":"Rate unavailable"}</p><small>{m.methods.join(", ")||"No deposit channel"}{!Number(m.enabled)?" · Paused":""}</small></div>)}</div>
+ <form onChange={()=>{next.current=null}} onSubmit={e=>{e.preventDefault();next.current??=crypto.randomUUID();run({...fields(e.currentTarget),id:next.current,action:"create"})}}>
+ <label>Market<select required name="country" className="aa-input">{data?.markets.map(m=><option key={m.country} disabled={!Number(m.enabled)||!(Number(m.rate)>0)} value={m.country}>{m.country} · {m.currency}</option>)}</select></label>
+ <label>Test BAC<input name="bac" className="aa-input" type="number" required min="1" max="1000000" defaultValue="100"/></label>
+ <Btn type="submit" disabled={busy||!data}>Create trial</Btn><Btn disabled={busy} onClick={()=>run()}>Refresh</Btn></form>
+ {data?.orders.map(o=><div className="agent-line" key={o.id}>
+ <span>{o.id.slice(0,8)} · {o.bac} BAC · {(o.amount_minor/10**o.decimals).toFixed(o.decimals)} {o.currency}</span>
+ <b>{o.status}</b>
+ {o.status==="pending"&&<div className="ad-actions">{["paid","failed"].map(action=><Btn key={action} disabled={busy} onClick={()=>run({action,id:o.id})}>Simulate {action}</Btn>)}</div>}
+ </div>)}
+ </div></details>
+}
+
+function AgentMonitor({summary:s}){
+ const o=s.orders
+ const rows=[["Needs review",s.applications],["Approved",s.approved],["On hold",s.holds]]
+ if(o)rows.push(["Trial disputes",o.disputes],["Trial volume",o.volume],["Requested BAC",o.requested/10000],["Settled BAC",o.paid/10000])
+ function download(){
+  const text=["Metric,Value",...rows.map(r=>r.join(","))].join("\n")
+  const link=document.createElement("a")
+  link.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}))
+  link.download="agent-summary.csv"
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1500)
+ }
+ return <div className="ad-stack"><div className="agent-line"><strong>All markets</strong><Btn onClick={download}>Export CSV</Btn></div>
+ <div className="agent-metrics">{rows.map(([label,n])=><div key={label}>{label}<strong>{Number(n).toLocaleString("en",{maximumFractionDigits:4})}</strong></div>)}</div>
+ <details><summary>Recent admin and order activity</summary>{s.audit.map(e=><p key={e.id}>{e.created_at} · {e.action} · {e.entity_type} #{e.entity_id} · Actor {e.actor_id??"System"}</p>)}</details>
+ </div>
+}

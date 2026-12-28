@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "ws": "8.23.4"
+  },
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "relay": "node relay.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,3 +1,4 @@
+import {AgentPanel,AgentPortal} from "./agents.js?v=9";
 import {
   BacWalletOverview,
   ShopStats,
@@ -321,6 +322,7 @@ function ue(e, t) {
     : ``;
 }
 function de() {
+  const [agentCode,setAgentCode]=_.useState('');
   let { t: e } = ee(),
     shell = useShell(),
     bn = /[\u0980-\u09ff]/.test(e("shop.title")),
@@ -507,6 +509,7 @@ function de() {
         (await ie(
           {
             ...(T.pkg ? { shop_item_id: T.pkg.id } : {}),
+            ...(T.pkg && agentCode.trim() ? {agent_code:agentCode.trim().toUpperCase()} : {}),
             coin_amount: U.grossBac,
             payment_amount: U.payTotal ?? 0,
             payment_channel: J.id,
@@ -553,6 +556,7 @@ function de() {
     }
   }
   function Ye(e) {
+    setAgentCode("");
     (be(e),
       N(!1),
       w(``),
@@ -697,6 +701,7 @@ function de() {
         toggleBalance: shell?.toggleBalance,
         bn,
       }),
+      element(AgentPanel,{bn}),
       element(ShopStats, {
         orders: history,
         packs: x,
@@ -1520,7 +1525,8 @@ function de() {
                                     }),
                                   ],
                                 }),
-                                (0, v.jsxs)(`div`, {
+                                T.pkg && element("label",{className:"aa-field"},txt("Agent code (optional)","এজেন্ট কোড (ঐচ্ছিক)"),element("input",{className:"aa-input",value:agentCode,maxLength:12,autoComplete:"off",onChange:ev=>setAgentCode(ev.target.value)})),
+(0, v.jsxs)(`div`, {
                                   className: `aa-card aa-card--tight`,
                                   children: [
                                     (0, v.jsx)(`p`, {
@@ -1992,4 +1998,8 @@ function de() {
     ],
   });
 }
-export { de as ShopPage };
+function AgentShopRoute(){
+  const {t}=ee()
+  return new URLSearchParams(location.search).has("agent") ? element(AgentPortal,{bn:/[\u0980-\u09ff]/.test(t("shop.title"))}) : element(de)
+}
+export { AgentShopRoute as ShopPage };

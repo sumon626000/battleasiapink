@@ -1,0 +1,370 @@
+import { i as react } from "./react-BXM82Vr3.js";
+import { X as request, S as permission, $ as key } from "./index-CxPszaRQ.js";
+const R = react();
+const states = { sandbox: ["suspended"], pending: ["review", "rejected"], review: ["contacted", "rejected"], contacted: ["verification", "rejected"], verification: ["approved", "rejected"], approved: ["suspended", "frozen"], suspended: ["approved", "frozen"], frozen: ["suspended"], rejected: [] };
+function AgentReview() {
+  const [queue, changeQueue] = R.useState("");
+  const [list, set] = R.useState(null), [busy, lock] = R.useState(false), [error, fail] = R.useState(""), [id, choose] = R.useState(0);
+  const filter = R.useRef();
+  async function decide(record, status) {
+    if (!confirm("Mark date-of-birth review " + status + " for player #" + record.user_id + "?")) return;
+    lock(true);
+    fail("");
+    try {
+      await request("/api/v3/integrity/kyc/" + record.id, { method: "PATCH", body: JSON.stringify({ status, expected_dob: record.date_of_birth }), idempotencyKey: key() });
+      await run(list.current_page);
+    } catch (e) {
+      fail(e.message || "Review failed");
+    } finally {
+      lock(false);
+    }
+  }
+  if (!permission("wallet.config")) return null;
+  async function run(page = 1, path, body) {
+    lock(true);
+    fail("");
+    try {
+      if (body) await api(true, path, body);
+      const args = fields(filter.current);
+      set(await api(true, "?page=" + page + "&" + new URLSearchParams(args)));
+      changeQueue(args.queue);
+    } catch (e) {
+      fail(e.message || "Refresh and retry");
+    } finally {
+      lock(false);
+    }
+  }
+  return /* @__PURE__ */ R.createElement("details", { className: "agent-box", onToggle: (e) => {
+    if (e.currentTarget.open) run();
+    else choose(0);
+  } }, /* @__PURE__ */ R.createElement("summary", null, "BAC agents ", /* @__PURE__ */ R.createElement("span", null, "Applications & controls")), /* @__PURE__ */ R.createElement("div", { className: "agent-content" }, /* @__PURE__ */ R.createElement(Btn, { disabled: busy, onClick: () => {
+    if (confirm("Pause all agent markets? Existing orders remain available for resolution.")) run(1, "/desk", { action: "pause_all" });
+  } }, "Pause all agent markets"), list?.summary && /* @__PURE__ */ R.createElement(AgentMonitor, { summary: list.summary }), list?.trialEnabled && /* @__PURE__ */ R.createElement(GatewayTrials, null), /* @__PURE__ */ R.createElement("strong", null, "Manual deposits \xB7 Admin review"), /* @__PURE__ */ R.createElement("div", { className: "ad-actions" }, [["/wallet/channels", "Payment methods"], ["/wallet/currencies", "Rates"], ["/payments/wallet", "Receiving wallets"], ["/payments/deposit", "Review deposits"]].map(([path, label]) => /* @__PURE__ */ R.createElement("a", { className: "aa-btn aa-btn--outline", href: path, key: path }, label))), /* @__PURE__ */ R.createElement("small", null, "A rate and receiving wallet are required. Confirm the transaction in your merchant account before approval. Market switches below control agents only."), /* @__PURE__ */ R.createElement("strong", null, "Agent markets \xB7 applications & new orders"), /* @__PURE__ */ R.createElement("div", { className: "ad-info" }, list?.markets.map((m) => /* @__PURE__ */ R.createElement("div", { className: "ad-stack", key: m.country }, /* @__PURE__ */ R.createElement("b", null, m.name, " \xB7 ", m.currency), /* @__PURE__ */ R.createElement("small", null, m.languages), /* @__PURE__ */ R.createElement("small", null, Number(m.rate) > 0 ? "1 " + m.currency + " = " + Number(m.rate) + " BAC" : "No rate"), /* @__PURE__ */ R.createElement("small", null, m.manual?.join(", ") || "No receiving method"), /* @__PURE__ */ R.createElement(Btn, { disabled: busy, onClick: () => {
+    if (confirm("Change access for " + m.name + "? Existing order support remains available.")) run(list.current_page, "/desk", { action: "market", country: m.country, enabled: !Number(m.enabled) });
+  } }, +m.enabled ? "Disable" : "Enable", " \xB7 ", m.country)))), /* @__PURE__ */ R.createElement("form", { ref: filter, onSubmit: (e) => {
+    e.preventDefault();
+    choose(0);
+    run();
+  } }, /* @__PURE__ */ R.createElement("label", null, "Queue", /* @__PURE__ */ R.createElement("select", { name: "queue", className: "aa-input" }, /* @__PURE__ */ R.createElement("option", { value: "" }, "All queues"), /* @__PURE__ */ R.createElement("option", { value: "review" }, "Needs review"), /* @__PURE__ */ R.createElement("option", { value: "holds" }, "On hold"), list?.trialEnabled && /* @__PURE__ */ R.createElement(R.Fragment, null, /* @__PURE__ */ R.createElement("option", { value: "disputed" }, "Disputes"), /* @__PURE__ */ R.createElement("option", { value: "settlement" }, "Settlement requests")))), /* @__PURE__ */ R.createElement("label", null, "Agent ID", /* @__PURE__ */ R.createElement("input", { className: "aa-input", name: "agent", type: "number", min: "1" })), /* @__PURE__ */ R.createElement("label", null, "Status", /* @__PURE__ */ R.createElement("select", { name: "status", className: "aa-input" }, /* @__PURE__ */ R.createElement("option", { value: "" }, "All statuses"), Object.keys(states).map((s) => /* @__PURE__ */ R.createElement("option", { key: s }, s)))), /* @__PURE__ */ R.createElement("label", null, "Country", /* @__PURE__ */ R.createElement("input", { className: "aa-input", name: "country", maxLength: "2", placeholder: "BD" })), /* @__PURE__ */ R.createElement(Btn, { type: "submit", disabled: busy }, "Refresh")), /* @__PURE__ */ R.createElement("form", { onSubmit: (e) => {
+    e.preventDefault();
+    run(1, "", fields(e.currentTarget));
+  } }, /* @__PURE__ */ R.createElement("label", null, "Player ID", /* @__PURE__ */ R.createElement("input", { className: "aa-input", name: "user_id", type: "number", min: "1", required: true })), /* @__PURE__ */ R.createElement("label", null, "Business name", /* @__PURE__ */ R.createElement("input", { className: "aa-input", name: "business", minLength: "3", maxLength: "100", required: true })), /* @__PURE__ */ R.createElement(Btn, { type: "submit", disabled: busy }, "Nominate")), error && /* @__PURE__ */ R.createElement("p", { role: "alert" }, error), /* @__PURE__ */ R.createElement("strong", null, list?.total ?? "\u2026", " records"), list?.data.map((a) => /* @__PURE__ */ R.createElement("section", { className: "ad-stack", key: a.id + "-" + a.version }, /* @__PURE__ */ R.createElement(Btn, { onClick: () => choose(id === a.id ? 0 : a.id) }, "#", a.id, " \xB7 ", a.business, " \xB7 ", a.country, " \xB7 User #", a.user_id, " \xB7 ", a.status, Number(a.holds) > 0 ? " \xB7 On hold" : "", Number(a.failed_logins) >= 5 ? " \xB7 Login alert" : "", Number(a.unread) > 0 ? " \xB7 " + a.unread + " unread" : "", Number(a.disputes) > 0 ? " \xB7 " + a.disputes + " disputes" : ""), id === a.id && /* @__PURE__ */ R.createElement(R.Fragment, null, a.application && /* @__PURE__ */ R.createElement("div", { className: "ad-info" }, Object.entries(a.application).map(([k, v]) => /* @__PURE__ */ R.createElement("div", { key: k }, /* @__PURE__ */ R.createElement("small", null, k), /* @__PURE__ */ R.createElement("br", null), v || "\u2014"))), /* @__PURE__ */ R.createElement("p", null, "Last decision \xB7 ", a.reason || "\u2014", " \xB7 ", a.verification_ref || "No verification reference"), /* @__PURE__ */ R.createElement("div", { className: "agent-checks" }, /* @__PURE__ */ R.createElement("span", null, "KYC \xB7 ", a.kyc_status || "none"), /* @__PURE__ */ R.createElement("span", null, a.holds, " open holds"), /* @__PURE__ */ R.createElement("span", null, a.failed_logins, " failed sign-ins \xB7 15 min")), a.kyc?.status === "pending" && /* @__PURE__ */ R.createElement("div", { className: "ad-actions" }, /* @__PURE__ */ R.createElement("strong", null, "Date-of-birth review \xB7 ", a.kyc.date_of_birth), /* @__PURE__ */ R.createElement("small", null, "Confirm the record with the applicant. This does not verify an identity document."), ["approved", "rejected"].map((s) => /* @__PURE__ */ R.createElement(Btn, { key: s, disabled: busy, onClick: () => decide(a.kyc, s) }, s === "approved" ? "Approve age record" : "Reject"))), Number(a.failed_logins) >= 5 && /* @__PURE__ */ R.createElement("strong", { role: "alert" }, "Review recent sign-in attempts before approving."), /* @__PURE__ */ R.createElement("p", null, +a.ready ? "Account checks passed" : "Check account status, email, phone, country, KYC, holds, PIN and 2FA", " \xB7 Contact via messages before marking contacted."), states[a.status]?.length > 0 && /* @__PURE__ */ R.createElement("form", { onSubmit: (e) => {
+    e.preventDefault();
+    const status = e.nativeEvent.submitter.value;
+    if (confirm(status + " \xB7 " + a.business + "?")) run(list.current_page, "/" + a.id, { ...fields(e.currentTarget), status, version: a.version });
+  } }, /* @__PURE__ */ R.createElement("label", null, "Review reason", /* @__PURE__ */ R.createElement("input", { name: "reason", className: "aa-input", required: true, minLength: "4", maxLength: "250" })), states[a.status].includes("approved") && /* @__PURE__ */ R.createElement("label", null, "KYC reference only", /* @__PURE__ */ R.createElement("input", { name: "verification_ref", className: "aa-input", maxLength: "80" })), states[a.status].map((s) => /* @__PURE__ */ R.createElement(Btn, { type: "submit", key: s, value: s, disabled: busy || s === "approved" && !Number(a.ready) }, s))), /* @__PURE__ */ R.createElement("strong", null, "Trial controls \xB7 100 basis points = 1%"), /* @__PURE__ */ R.createElement("form", { onSubmit: (e) => {
+    e.preventDefault();
+    if (confirm("Save trial rules?")) run(list.current_page, "/desk", { ...fields(e.currentTarget), action: "settings", agent_id: a.id, version: a.version });
+  } }, /* @__PURE__ */ R.createElement("label", null, "Language", /* @__PURE__ */ R.createElement("input", { name: "language", className: "aa-input", required: true, defaultValue: a.language || "" })), /* @__PURE__ */ R.createElement("label", null, "Public payment methods", /* @__PURE__ */ R.createElement("input", { className: "aa-input", name: "methods", maxLength: "120", defaultValue: a.methods || "" })), /* @__PURE__ */ R.createElement("small", null, "Commission = fixed BAC + percentage. Tier rate replaces base at threshold. Capped at order amount."), [["fixed_bac", "Fixed BAC", 1e3], ["tier_min", "Tier threshold \xB7 0 off", 4e5], ["tier_bps", "Tier rate (bps)", 1e4], ["commission_bps", "Commission (bps)", 1e4], ["daily_limit", "Daily BAC \xB7 0 disables", 1e6], ["add_stock", "Add trial stock", 1e6]].map(([k, l, m]) => /* @__PURE__ */ R.createElement("label", { key: k }, l, /* @__PURE__ */ R.createElement("input", { className: "aa-input", required: true, name: k, type: "number", min: "0", max: m, defaultValue: a[k] || 0 }))), /* @__PURE__ */ R.createElement("label", null, "Reason", /* @__PURE__ */ R.createElement("input", { name: "reason", className: "aa-input", required: true, minLength: "4" })), /* @__PURE__ */ R.createElement(Btn, { type: "submit", disabled: busy }, "Save rules")), /* @__PURE__ */ R.createElement(Desk, { admin: true, id, queue, key: queue })))), /* @__PURE__ */ R.createElement(Pager, { list, change: (p) => {
+    choose(0);
+    run(p);
+  } })));
+}
+function GatewayTrials() {
+  const [data, set] = R.useState(null), [busy, lock] = R.useState(false), [error, fail] = R.useState("");
+  const next = R.useRef(null);
+  async function run(body) {
+    if (busy) return;
+    lock(true);
+    fail("");
+    const url = "/api/v3/wallet/gateway-trials";
+    try {
+      if (body) {
+        await request(url, { method: "POST", body: JSON.stringify(body), idempotencyKey: key() });
+        if (body.action === "create") next.current = null;
+      }
+      const result = await request(url);
+      set(result.data ?? result);
+    } catch (e) {
+      fail(e.message || "Unable to load trial");
+    } finally {
+      lock(false);
+    }
+  }
+  return /* @__PURE__ */ R.createElement("details", { onToggle: (e) => {
+    e.stopPropagation();
+    if (e.currentTarget.open) run();
+  } }, /* @__PURE__ */ R.createElement("summary", null, "Payment gateway \xB7 Sandbox"), /* @__PURE__ */ R.createElement("div", { className: "ad-stack" }, /* @__PURE__ */ R.createElement("p", { className: "ad-notice" }, "Local simulation only. Uses the base exchange rate without channel fees. No funds move."), error && /* @__PURE__ */ R.createElement("p", { role: "alert" }, error), /* @__PURE__ */ R.createElement("div", { className: "ad-info" }, data?.markets.map((m) => /* @__PURE__ */ R.createElement("div", { key: m.country }, /* @__PURE__ */ R.createElement("strong", null, m.name, " \xB7 ", m.currency), /* @__PURE__ */ R.createElement("p", null, Number(m.rate) > 0 ? "1 " + m.currency + " = " + Number(m.rate) + " BAC" : "Rate unavailable"), /* @__PURE__ */ R.createElement("small", null, m.methods.join(", ") || "No deposit channel", !Number(m.enabled) ? " \xB7 Paused" : "")))), /* @__PURE__ */ R.createElement("form", { onChange: () => {
+    next.current = null;
+  }, onSubmit: (e) => {
+    e.preventDefault();
+    next.current ??= crypto.randomUUID();
+    run({ ...fields(e.currentTarget), id: next.current, action: "create" });
+  } }, /* @__PURE__ */ R.createElement("label", null, "Market", /* @__PURE__ */ R.createElement("select", { required: true, name: "country", className: "aa-input" }, data?.markets.map((m) => /* @__PURE__ */ R.createElement("option", { key: m.country, disabled: !Number(m.enabled) || !(Number(m.rate) > 0), value: m.country }, m.country, " \xB7 ", m.currency)))), /* @__PURE__ */ R.createElement("label", null, "Test BAC", /* @__PURE__ */ R.createElement("input", { name: "bac", className: "aa-input", type: "number", required: true, min: "1", max: "1000000", defaultValue: "100" })), /* @__PURE__ */ R.createElement(Btn, { type: "submit", disabled: busy || !data }, "Create trial"), /* @__PURE__ */ R.createElement(Btn, { disabled: busy, onClick: () => run() }, "Refresh")), data?.orders.map((o) => /* @__PURE__ */ R.createElement("div", { className: "agent-line", key: o.id }, /* @__PURE__ */ R.createElement("span", null, o.id.slice(0, 8), " \xB7 ", o.bac, " BAC \xB7 ", (o.amount_minor / 10 ** o.decimals).toFixed(o.decimals), " ", o.currency), /* @__PURE__ */ R.createElement("b", null, o.status), o.status === "pending" && /* @__PURE__ */ R.createElement("div", { className: "ad-actions" }, ["paid", "failed"].map((action) => /* @__PURE__ */ R.createElement(Btn, { key: action, disabled: busy, onClick: () => run({ action, id: o.id }) }, "Simulate ", action)))))));
+}
+function AgentMonitor({ summary: s }) {
+  const o = s.orders;
+  const rows = [["Needs review", s.applications], ["Approved", s.approved], ["On hold", s.holds]];
+  if (o) rows.push(["Trial disputes", o.disputes], ["Trial volume", o.volume], ["Requested BAC", o.requested / 1e4], ["Settled BAC", o.paid / 1e4]);
+  function download() {
+    const text = ["Metric,Value", ...rows.map((r) => r.join(","))].join("\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+    link.download = "agent-summary.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+  }
+  return /* @__PURE__ */ R.createElement("div", { className: "ad-stack" }, /* @__PURE__ */ R.createElement("div", { className: "agent-line" }, /* @__PURE__ */ R.createElement("strong", null, "All markets"), /* @__PURE__ */ R.createElement(Btn, { onClick: download }, "Export CSV")), /* @__PURE__ */ R.createElement("div", { className: "agent-metrics" }, rows.map(([label, n]) => /* @__PURE__ */ R.createElement("div", { key: label }, label, /* @__PURE__ */ R.createElement("strong", null, Number(n).toLocaleString("en", { maximumFractionDigits: 4 }))))), /* @__PURE__ */ R.createElement("details", null, /* @__PURE__ */ R.createElement("summary", null, "Recent admin and order activity"), s.audit.map((e) => /* @__PURE__ */ R.createElement("p", { key: e.id }, e.created_at, " \xB7 ", e.action, " \xB7 ", e.entity_type, " #", e.entity_id, " \xB7 Actor ", e.actor_id ?? "System"))));
+}
+const api = async (admin, path, body) => {
+  const options = body ? { method: "POST", body: JSON.stringify(body) } : {};
+  if (admin && body) options.idempotencyKey = key();
+  const res = await request((admin ? "/api/v3/wallet/agents" : "/api/v2/wallet/agent") + path, options);
+  return res.data ?? res;
+};
+const fields = (form) => Object.fromEntries(new FormData(form));
+const Btn = ({ children, ...props }) => /* @__PURE__ */ R.createElement("button", { type: "button", className: "aa-btn aa-btn--outline", ...props }, children);
+function Pager({ list, change }) {
+  return list?.last_page > 1 ? /* @__PURE__ */ R.createElement("div", { className: "agent-line" }, /* @__PURE__ */ R.createElement(Btn, { disabled: !list.prev_page_url, onClick: () => change(list.current_page - 1) }, "\u2190"), list.current_page, " / ", list.last_page, /* @__PURE__ */ R.createElement(Btn, { disabled: !list.next_page_url, onClick: () => change(list.current_page + 1) }, "\u2192")) : null;
+}
+function Desk({ admin = false, customer = false, id, bn = false, refresh, tab = "", queue = "" }) {
+  const [data, set] = R.useState(null), [error, fail] = R.useState(""), [busy, lock] = R.useState(false), [page, go] = R.useState(1), [oid, select] = R.useState(0);
+  const tr = (en, bd) => bn ? bd : en;
+  const dashboard = !!tab && tab !== "account";
+  const showOrders = tab !== "account" && tab !== "home";
+  const typed = R.useRef(0), seq = R.useRef(0), pin = R.useRef();
+  async function load() {
+    const n = ++seq.current;
+    try {
+      const d = await api(admin, "/desk?queue=" + encodeURIComponent(queue) + "&tab=" + encodeURIComponent(tab) + "&viewing=" + Number((!!oid || !dashboard) && !document.hidden && document.hasFocus()) + "&agent_id=" + id + "&page=" + page + (oid ? "&order_id=" + oid : ""));
+      if (n === seq.current) {
+        set(d);
+        fail((previous) => previous.startsWith("Refresh failed") ? "" : previous);
+      }
+    } catch (e) {
+      if (n === seq.current) {
+        set(null);
+        fail("Refresh failed \xB7 " + e.message);
+      }
+    }
+  }
+  R.useEffect(() => {
+    load();
+    const timer = setInterval(() => {
+      if (!document.hidden) load();
+    }, oid ? 6e3 : 12e3);
+    return () => {
+      seq.current++;
+      clearInterval(timer);
+    };
+  }, [id, page, oid]);
+  async function submitAge(e) {
+    e.preventDefault();
+    const body = fields(e.currentTarget);
+    lock(true);
+    fail("");
+    try {
+      await request("/api/v2/users/me/kyc", { method: "POST", body: JSON.stringify(body) });
+      await load();
+    } catch (err) {
+      fail(err.message || "Submission failed");
+    } finally {
+      lock(false);
+    }
+  }
+  async function send(action2, extra = {}, form) {
+    if (busy) return;
+    lock(true);
+    fail("");
+    try {
+      if (data?.pinRequired && ["create", "release", "requestSettlement"].includes(action2)) {
+        extra.walletPin = pin.current?.value || "";
+        if (pin.current) pin.current.value = "";
+      }
+      const res = await api(admin, "/desk", { ...extra, agent_id: id, order_id: oid || null, action: action2 });
+      form?.reset();
+      if (res.id) {
+        set(null);
+        go(1);
+        select(res.id);
+      } else await load();
+      if (customer && refresh) refresh();
+    } catch (e) {
+      fail(e.message || "Please retry");
+    } finally {
+      lock(false);
+    }
+  }
+  const live = useAgentRelay(data?.channel, load);
+  async function postMessage(e) {
+    e.preventDefault();
+    const form = e.currentTarget, body = fields(form), file = body.file;
+    delete body.file;
+    if (file?.size) {
+      if (file.size > 1048576) return fail("Maximum image size is 1 MB.");
+      try {
+        const reader = new FileReader();
+        body.image = await new Promise((resolve, reject) => {
+          reader.onload = () => resolve(reader.result.split(",")[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      } catch {
+        return fail("Image cannot be read.");
+      }
+    }
+    send("message", body, form);
+  }
+  const orders = tab === "account" ? null : data?.orders, o = data?.selected?.id === oid ? data.selected : null, inc = data?.income;
+  const payer = o && customer === (o.side === "buy");
+  const action = (k, label, reason = false) => /* @__PURE__ */ R.createElement(Btn, { disabled: busy, onClick: () => {
+    const note = reason ? prompt("Reason visible to both parties") : null;
+    if (reason && !note) return;
+    if (confirm(label + " \xB7 #" + oid + "?")) send(k, reason ? { reason: note } : {});
+  } }, label);
+  function download() {
+    const csv = ["ID,Side,Test BAC,Status,Commission BAC,Settled", ...orders.data.map((x) => [x.id, x.side, x.amount, x.status, x.status === "completed" ? x.commission_units / 1e4 : 0, !!x.settled_at].join(","))].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "trial-orders-" + page + ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
+  }
+  return /* @__PURE__ */ R.createElement("div", { className: "ad-stack" }, error && /* @__PURE__ */ R.createElement("p", { role: "alert" }, error), !dashboard && data?.security && /* @__PURE__ */ R.createElement("section", { className: "ad-stack" }, /* @__PURE__ */ R.createElement("strong", null, tr("Account security", "\u0985\u09CD\u09AF\u09BE\u0995\u09BE\u0989\u09A8\u09CD\u099F \u09B8\u09C1\u09B0\u0995\u09CD\u09B7\u09BE")), /* @__PURE__ */ R.createElement("div", { className: "agent-checks" }, [["email", tr("Email", "\u0987\u09AE\u09C7\u0987\u09B2")], ["phone", tr("Phone", "\u09AB\u09CB\u09A8")], ["twoFactor", "2FA"], ["walletPin", "Wallet PIN"], ["country", tr("Country", "\u09A6\u09C7\u09B6")]].map(([k, label]) => /* @__PURE__ */ R.createElement("span", { key: k }, data.security[k] ? "\u2713" : "\u25CB", " ", label)), /* @__PURE__ */ R.createElement("span", null, "KYC \xB7 ", data.security.kyc)), !data.accessReady && /* @__PURE__ */ R.createElement("small", null, tr("Access requires verified account details, an active PIN, 2FA and admin approval.", "\u09AA\u09CD\u09B0\u09AC\u09C7\u09B6\u09C7\u09B0 \u099C\u09A8\u09CD\u09AF \u0985\u09CD\u09AF\u09BE\u0995\u09BE\u0989\u09A8\u09CD\u099F \u09AF\u09BE\u099A\u09BE\u0987, \u09B8\u0995\u09CD\u09B0\u09BF\u09DF PIN, 2FA \u0993 \u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u0985\u09A8\u09C1\u09AE\u09CB\u09A6\u09A8 \u09A6\u09B0\u0995\u09BE\u09B0\u0964")), ["none", "rejected"].includes(data.security.kyc) && /* @__PURE__ */ R.createElement("form", { onSubmit: submitAge }, /* @__PURE__ */ R.createElement("label", null, tr("Date of birth \xB7 18+", "\u099C\u09A8\u09CD\u09AE\u09A4\u09BE\u09B0\u09BF\u0996 \xB7 \u09E7\u09EE+"), /* @__PURE__ */ R.createElement("input", { name: "dateOfBirth", className: "aa-input", required: true, type: "date" })), /* @__PURE__ */ R.createElement(Btn, { type: "submit", disabled: busy }, tr("Submit for age review", "\u09AC\u09DF\u09B8 \u09AF\u09BE\u099A\u09BE\u0987\u09DF\u09C7\u09B0 \u099C\u09A8\u09CD\u09AF \u09AA\u09BE\u09A0\u09BE\u09A8"))), /* @__PURE__ */ R.createElement("details", null, /* @__PURE__ */ R.createElement("summary", null, tr("Recent sign-ins", "\u09B8\u09BE\u09AE\u09CD\u09AA\u09CD\u09B0\u09A4\u09BF\u0995 \u09B2\u0997\u0987\u09A8")), data.logins.length === 0 && /* @__PURE__ */ R.createElement("small", null, tr("No sign-in history", "\u09B2\u0997\u0987\u09A8 \u0987\u09A4\u09BF\u09B9\u09BE\u09B8 \u09A8\u09C7\u0987")), data.logins.map((l, i) => /* @__PURE__ */ R.createElement("p", { key: i }, l.created_at, " \xB7 ", [l.browser, l.os, l.country].filter(Boolean).join(" \xB7 "), " \xB7 ", Number(l.success) ? tr("Successful", "\u09B8\u09AB\u09B2") : tr("Incomplete", "\u0985\u09B8\u09AE\u09CD\u09AA\u09C2\u09B0\u09CD\u09A3"))))), dashboard && !data && !error && /* @__PURE__ */ R.createElement("p", { role: "status" }, "Loading\u2026"), dashboard && data && !orders && /* @__PURE__ */ R.createElement("strong", null, "Access restricted. Check account security in Shop."), orders && /* @__PURE__ */ R.createElement(R.Fragment, null, !dashboard && /* @__PURE__ */ R.createElement("strong", { className: "ad-notice" }, tr("Sandbox only \xB7 No real BAC or money. Never send funds.", "\u09B6\u09C1\u09A7\u09C1 \u09AA\u09B0\u09C0\u0995\u09CD\u09B7\u09BE \xB7 \u0986\u09B8\u09B2 BAC \u09A8\u09DF\u0964 \u099F\u09BE\u0995\u09BE \u09AA\u09BE\u09A0\u09BE\u09AC\u09C7\u09A8 \u09A8\u09BE\u0964")), dashboard && inc && ["home", "income"].includes(tab) && /* @__PURE__ */ R.createElement(Portfolio, { data, tab, bn }), !dashboard && inc && /* @__PURE__ */ R.createElement("div", { className: "agent-metrics" }, [["Available", data.stock], ["Reserved", data.reserved], ["Disputed", data.disputes], ["Volume", inc.volume || 0], ["Commission", inc.units / 1e4], ["Unsettled", inc.unpaid / 1e4]].map(([k, v]) => /* @__PURE__ */ R.createElement("div", { key: k }, k, /* @__PURE__ */ R.createElement("strong", null, v)))), inc && data.periods && (!dashboard || ["income", "home"].includes(tab)) && /* @__PURE__ */ R.createElement(Revenue, { data }), showOrders && /* @__PURE__ */ R.createElement(R.Fragment, null, data.pinRequired && (customer && !oid || o?.status === "paid" && !payer || !customer && o?.status === "completed" && !o.requested_at && !o.settled_at) && /* @__PURE__ */ R.createElement("label", null, "Wallet PIN", /* @__PURE__ */ R.createElement("input", { ref: pin, type: "password", autoComplete: "off", inputMode: "numeric", className: "aa-input" })), customer && !oid && /* @__PURE__ */ R.createElement("form", { onSubmit: (e) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    send("create", { ...fields(f), request_id: crypto.randomUUID() }, f);
+  } }, /* @__PURE__ */ R.createElement("label", null, "Test order", /* @__PURE__ */ R.createElement("select", { name: "side", className: "aa-input" }, /* @__PURE__ */ R.createElement("option", { value: "buy" }, "Buy BAC"), /* @__PURE__ */ R.createElement("option", { value: "sell" }, "Sell BAC"))), /* @__PURE__ */ R.createElement("label", null, "Test BAC", /* @__PURE__ */ R.createElement("input", { className: "aa-input", type: "number", required: true, name: "amount", min: "1", max: "400000" })), /* @__PURE__ */ R.createElement(Btn, { type: "submit", disabled: busy }, "Reserve")), /* @__PURE__ */ R.createElement("div", { className: "agent-line" }, /* @__PURE__ */ R.createElement("strong", null, tab === "chat" ? "Order chats" : "Orders", " \xB7 ", orders.total), /* @__PURE__ */ R.createElement("small", null, live ? "\u25CF Connected" : "Auto refresh"), !customer && orders.total > 0 && /* @__PURE__ */ R.createElement(Btn, { onClick: download }, "CSV \xB7 ", page)), !orders.total && /* @__PURE__ */ R.createElement("div", { className: "ad-notice" }, tr("No orders yet. New orders will appear here.", "\u09A8\u09A4\u09C1\u09A8 \u0985\u09B0\u09CD\u09A1\u09BE\u09B0 \u098F\u0996\u09BE\u09A8\u09C7 \u09A6\u09C7\u0996\u09BE \u09AF\u09BE\u09AC\u09C7\u0964")), !oid && orders.data.map((x) => /* @__PURE__ */ R.createElement(Btn, { key: x.id, "aria-pressed": oid === x.id, className: "ad-order", onClick: () => {
+    set(null);
+    select(x.id);
+  } }, /* @__PURE__ */ R.createElement("span", null, "#", x.id, " \xB7 ", x.side), /* @__PURE__ */ R.createElement("strong", null, tab === "chat" ? x.last_chat || "Start chat" : tab === "income" ? x.commission_units / 1e4 + " BAC" : x.amount + " BAC"), /* @__PURE__ */ R.createElement("span", null, x.settled_at ? "Credited" : x.status, +x.unread ? " \xB7 " + x.unread + " new" : "", x.requested_at && !x.settled_at ? " \xB7 Requested" : "", " \u2192"))), !oid && /* @__PURE__ */ R.createElement(Pager, { list: orders, change: (p) => {
+    select(0);
+    go(p);
+  } }), oid > 0 && /* @__PURE__ */ R.createElement(Btn, { onClick: () => {
+    set(null);
+    select(0);
+  } }, "\u2190 Back"), o && /* @__PURE__ */ R.createElement("div", { className: "ad-stack" }, /* @__PURE__ */ R.createElement("strong", null, "#", oid, " \xB7 ", o.status, " \xB7 ", o.amount, " BAC"), o.status === "reserved" && /* @__PURE__ */ R.createElement(TrialClock, { until: o.expires_at }), /* @__PURE__ */ R.createElement(Proof, { key: oid, o, send, busy, payer: !admin && payer, view: () => api(admin, "/desk", { agent_id: id, order_id: oid, action: "viewProof" }) }), /* @__PURE__ */ R.createElement(Btn, { onClick: () => printReport("Trial receipt #" + oid, [o.created_at, o.side + " \xB7 " + o.amount + " BAC", o.status, o.resolution || ""]) }, "Receipt \xB7 Print / PDF"), !customer && o.requested_at && !o.settled_at && /* @__PURE__ */ R.createElement("small", null, "Settlement requested \xB7 ", o.requested_at), !customer && !admin && o.status === "completed" && !o.requested_at && !o.settled_at && action("requestSettlement", "Request settlement"), admin && /* @__PURE__ */ R.createElement(Btn, { disabled: busy, onClick: () => send("moderate", { locked: !Number(o.chat_locked) }) }, Number(o.chat_locked) ? "Reopen chat" : "Pause chat"), Number(o.chat_locked) > 0 && /* @__PURE__ */ R.createElement("strong", null, "Messaging paused by support"), o.resolution && /* @__PURE__ */ R.createElement("p", null, o.resolution), /* @__PURE__ */ R.createElement("div", { className: "ad-actions" }, !admin && o.status === "reserved" && payer && Date.parse(o.expires_at) > Date.now() && action("paid", "Simulate payment"), !admin && o.status === "reserved" && (payer || Date.parse(o.expires_at) <= Date.now()) && action("cancel", "Cancel reservation"), !admin && o.status === "paid" && !payer && action("release", "Confirm receipt & release"), ["reserved", "paid"].includes(o.status) && action("dispute", "Open dispute", true), admin && o.status === "disputed" && /* @__PURE__ */ R.createElement(R.Fragment, null, action("release", "Release", true), action("cancel", "Refund", true)), admin && o.status === "completed" && o.requested_at && !o.settled_at && action("settle", "Mark commission settled"), customer && o.status === "completed" && !o.rating && [1, 2, 3, 4, 5].map((n) => /* @__PURE__ */ R.createElement(Btn, { key: n, disabled: busy, onClick: () => send("rate", { rating: n }) }, n, " \u2605")))))), (!dashboard || !!o) && data?.messages && /* @__PURE__ */ R.createElement("div", { className: "ad-stack", key: oid }, /* @__PURE__ */ R.createElement("strong", null, oid ? "Order #" + oid : tr("Application messages", "\u0986\u09AC\u09C7\u09A6\u09A8\u09C7\u09B0 \u09AC\u09BE\u09B0\u09CD\u09A4\u09BE")), /* @__PURE__ */ R.createElement("div", { className: "ad-chat" }, [...data.messages].reverse().map((m) => /* @__PURE__ */ R.createElement("p", { key: m.id }, /* @__PURE__ */ R.createElement("b", null, m.private ? "Private note" : m.role), " \xB7 ", m.created_at, m.seen_at ? " \xB7 Seen" : "", /* @__PURE__ */ R.createElement("br", null), m.body, !!Number(m.attached) && /* @__PURE__ */ R.createElement(ChatImage, { view: () => api(admin, "/desk", { agent_id: id, order_id: oid, action: "viewImage", message_id: m.id }) })))), data.typing && /* @__PURE__ */ R.createElement("small", { role: "status" }, "Typing\u2026"), (admin || !Number(o?.chat_locked)) && /* @__PURE__ */ R.createElement("form", { onSubmit: postMessage }, /* @__PURE__ */ R.createElement("label", null, tr("Message \xB7 Never share OTP or PIN", "\u09AC\u09BE\u09B0\u09CD\u09A4\u09BE \xB7 OTP \u09AC\u09BE PIN \u09A6\u09C7\u09AC\u09C7\u09A8 \u09A8\u09BE"), /* @__PURE__ */ R.createElement("textarea", { onChange: () => {
+    if (oid && !admin && Date.now() - typed.current > 9e3) {
+      typed.current = Date.now();
+      api(false, "/desk", { agent_id: id, order_id: oid, action: "typing" }).catch(() => {
+      });
+    }
+  }, className: "aa-input", name: "body", required: true, maxLength: "1000" })), oid > 0 && /* @__PURE__ */ R.createElement("label", null, "Attach image \xB7 1 MB max", /* @__PURE__ */ R.createElement("input", { type: "file", name: "file", accept: "image/png,image/jpeg,image/webp" })), admin && /* @__PURE__ */ R.createElement("label", null, /* @__PURE__ */ R.createElement("input", { type: "checkbox", name: "private", value: "1" }), "Private note"), /* @__PURE__ */ R.createElement(Btn, { type: "submit", disabled: busy }, tr("Send", "\u09AA\u09BE\u09A0\u09BE\u09A8")))));
+}
+function ChatImage({ view }) {
+  const [src, set] = R.useState(""), [err, fail] = R.useState(false);
+  return /* @__PURE__ */ R.createElement("span", null, /* @__PURE__ */ R.createElement(Btn, { onClick: async () => {
+    try {
+      set(src ? "" : (await view()).image);
+    } catch {
+      fail(true);
+    }
+  } }, src ? "Hide" : "View image"), err && "Image unavailable", src && /* @__PURE__ */ R.createElement("img", { alt: "Order attachment", style: { display: "block", maxWidth: "100%", maxHeight: 360 }, src: "data:image/jpeg;base64," + src }));
+}
+function TrialClock({ until }) {
+  const [now, tick] = R.useState(Date.now);
+  R.useEffect(() => {
+    const timer = setInterval(() => tick(Date.now()), 1e3);
+    return () => clearInterval(timer);
+  }, []);
+  const left = Math.max(0, Math.ceil((Date.parse(until) - now) / 1e3));
+  return /* @__PURE__ */ R.createElement("small", { role: "timer" }, left ? "Time left \xB7 " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") : "Payment window closed");
+}
+function printReport(title, lines) {
+  const win = window.open("", "_blank");
+  if (!win) return;
+  win.document.title = title;
+  const h = win.document.createElement("h1");
+  h.textContent = "BattleAsia \xB7 " + title;
+  win.document.body.style.cssText = "font:16px/1.6 system-ui;color:#271949;margin:40px";
+  h.style.color = "#6536b3";
+  win.document.body.append(h);
+  for (const row of ["Sandbox \xB7 No real payment or BAC transfer", ...lines]) {
+    const p = win.document.createElement("p");
+    p.textContent = row;
+    win.document.body.append(p);
+  }
+  win.print();
+}
+function Revenue({ data }) {
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(Date.parse(data.today) + (i - 6) * 864e5).toISOString().slice(0, 10);
+    return [day, Number(data.daily[day] || 0) / 1e4];
+  });
+  const max = Math.max(1e-4, ...days.map((x) => x[1]));
+  const totals = Object.entries(data.periods);
+  return /* @__PURE__ */ R.createElement("div", { className: "ad-stack" }, /* @__PURE__ */ R.createElement("div", { className: "agent-line" }, /* @__PURE__ */ R.createElement("strong", null, "Commission \xB7 BAC"), /* @__PURE__ */ R.createElement(Btn, { onClick: () => printReport("Commission report \xB7 " + data.today, [...totals.map(([k, v]) => k + " \xB7 " + v / 1e4 + " BAC"), ...days.map(([day, v]) => day + " \xB7 " + v + " BAC")]) }, "Print / PDF")), /* @__PURE__ */ R.createElement("div", { className: "agent-metrics" }, totals.map(([k, v]) => /* @__PURE__ */ R.createElement("div", { key: k }, k, /* @__PURE__ */ R.createElement("strong", null, v / 1e4)))), /* @__PURE__ */ R.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(7,minmax(0,1fr))", gap: 6, alignItems: "end", textAlign: "center", fontSize: 12 } }, days.map(([day, v]) => /* @__PURE__ */ R.createElement("div", { key: day, title: day + " \xB7 " + v + " BAC" }, v, /* @__PURE__ */ R.createElement("div", { style: { height: 3 + 70 * v / max, background: "var(--accent)", borderRadius: 6, opacity: v ? 1 : 0.18 } }), day.slice(5)))));
+}
+function Proof({ o, busy, send, view, payer }) {
+  const [error, fail] = R.useState(""), [image, set] = R.useState("");
+  async function preview() {
+    try {
+      set((await view()).image);
+    } catch (e) {
+      fail(e.message);
+    }
+  }
+  function upload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 1048576) return fail("Maximum 1 MB.");
+    fail("");
+    const reader = new FileReader();
+    reader.onload = () => send("proof", { image: reader.result.split(",")[1] });
+    reader.onerror = () => fail("Cannot read image.");
+    reader.readAsDataURL(file);
+  }
+  return /* @__PURE__ */ R.createElement("div", null, o.hasProof ? /* @__PURE__ */ R.createElement(Btn, { onClick: () => image ? set("") : preview() }, image ? "Hide proof" : "View proof") : payer && ["reserved", "paid", "disputed"].includes(o.status) && /* @__PURE__ */ R.createElement("label", null, "Test proof \xB7 JPG, PNG, WebP \xB7 80\u20132048 px \xB7 1 MB max \xB7 no personal data", /* @__PURE__ */ R.createElement("input", { type: "file", disabled: busy, accept: "image/png,image/webp,image/jpeg", onChange: upload })), image && /* @__PURE__ */ R.createElement("img", { style: { width: "100%", maxWidth: 540, display: "block" }, src: "data:image/jpeg;base64," + image, alt: "Order payment proof" }), error && /* @__PURE__ */ R.createElement("p", { role: "alert" }, error));
+}
+const agentLink = (tab) => "/user/shop?agent=" + tab;
+function AgentPortal({ bn }) {
+  const [d, set] = R.useState(), [error, fail] = R.useState("");
+  const tr = (en, bd) => bn ? bd : en;
+  const tab = new URLSearchParams(location.search).get("agent");
+  R.useEffect(() => {
+    api(false, "").then(set).catch((e) => fail(e.message));
+  }, []);
+  const allowed = d?.sandbox && (d?.agent || d?.application?.status === "sandbox");
+  const tabs = [["home", tr("Overview", "\u09B8\u09BE\u09B0\u09BE\u0982\u09B6")], ["orders", tr("Orders", "\u0985\u09B0\u09CD\u09A1\u09BE\u09B0")], ["chat", tr("Chat", "\u099A\u09CD\u09AF\u09BE\u099F")], ["income", tr("Earnings", "\u0986\u09DF")], ["market", tr("Market", "\u09AC\u09BE\u099C\u09BE\u09B0")]];
+  return /* @__PURE__ */ R.createElement("main", { className: "aa-page aa-page--wide" }, /* @__PURE__ */ R.createElement("div", { className: "agent-box ad-portal" }, /* @__PURE__ */ R.createElement("div", { className: "agent-line" }, /* @__PURE__ */ R.createElement("a", { href: "/user/shop" }, "\u2190 ", tr("Back to shop", "\u09B6\u09AA\u09C7 \u09AB\u09BF\u09B0\u09C1\u09A8")), /* @__PURE__ */ R.createElement("span", { className: "ad-pill" }, "Sandbox \xB7 ", tr("Test BAC only", "\u09B6\u09C1\u09A7\u09C1 \u099F\u09C7\u09B8\u09CD\u099F BAC"))), /* @__PURE__ */ R.createElement("h1", { className: "aa-h1" }, tab === "market" ? tr("Agent marketplace", "\u098F\u099C\u09C7\u09A8\u09CD\u099F \u09AE\u09BE\u09B0\u09CD\u0995\u09C7\u099F\u09AA\u09CD\u09B2\u09C7\u09B8") : tr("Agent dashboard", "\u098F\u099C\u09C7\u09A8\u09CD\u099F \u09A1\u09CD\u09AF\u09BE\u09B6\u09AC\u09CB\u09B0\u09CD\u09A1")), error && /* @__PURE__ */ R.createElement("p", { role: "alert" }, error), !d && !error && /* @__PURE__ */ R.createElement("p", { role: "status" }, "Loading\u2026"), allowed && /* @__PURE__ */ R.createElement("nav", { className: "ad-tabs", "aria-label": "Agent" }, tabs.map(([v, label]) => /* @__PURE__ */ R.createElement("a", { key: v, href: agentLink(v), "aria-current": tab === v ? "page" : void 0 }, label))), /* @__PURE__ */ R.createElement("div", { className: "agent-content" }, d && (tab === "market" && d.sandbox ? /* @__PURE__ */ R.createElement(Marketplace, { bn }) : allowed && tabs.some(([t]) => tab === t) ? /* @__PURE__ */ R.createElement(Desk, { id: d.application.id, bn, tab }) : /* @__PURE__ */ R.createElement("p", null, tr("Agent access unavailable. Check your application in Shop.", "\u09B6\u09AA\u09C7 \u0986\u09AC\u09C7\u09A6\u09A8\u09C7\u09B0 \u0985\u09AC\u09B8\u09CD\u09A5\u09BE \u09A6\u09C7\u0996\u09C1\u09A8\u0964"))))));
+}
+function MarketCard({ x, onPick, bn }) {
+  const tr = (a, b) => bn ? b : a;
+  return /* @__PURE__ */ R.createElement("article", { className: "ad-card" }, /* @__PURE__ */ R.createElement("div", { className: "agent-line" }, /* @__PURE__ */ R.createElement("strong", null, x.business), /* @__PURE__ */ R.createElement("span", { className: "ad-pill" }, Number(x.online) ? "\u25CF Online" : "Offline")), /* @__PURE__ */ R.createElement("small", null, x.country, " \xB7 ", x.language, " \xB7 ", x.methods || "Trial"), /* @__PURE__ */ R.createElement("div", { className: "agent-line" }, /* @__PURE__ */ R.createElement("b", null, Number(x.stock).toLocaleString(), " BAC"), /* @__PURE__ */ R.createElement("small", null, tr("Daily limit", "\u09A6\u09C8\u09A8\u09BF\u0995 \u09B8\u09C0\u09AE\u09BE"), " \xB7 ", x.daily_limit)), x.review_count ? /* @__PURE__ */ R.createElement("details", null, /* @__PURE__ */ R.createElement("summary", null, "\u2605 ", Number(x.rating).toFixed(1), " \xB7 ", x.review_count, " ratings"), x.reviews.map((r, i) => /* @__PURE__ */ R.createElement("p", { key: i }, "\u2605".repeat(r.rating), " \xB7 ", r.updated_at.slice(0, 10)))) : /* @__PURE__ */ R.createElement("small", null, tr("No ratings yet", "\u098F\u0996\u09A8\u0993 \u09B0\u09C7\u099F\u09BF\u0982 \u09A8\u09C7\u0987")), /* @__PURE__ */ R.createElement(Btn, { onClick: onPick }, tr("Buy or sell BAC", "BAC \u0995\u09BF\u09A8\u09C1\u09A8 \u09AC\u09BE \u09AC\u09BF\u0995\u09CD\u09B0\u09BF \u0995\u09B0\u09C1\u09A8"), " \u2192"));
+}
+function Portfolio({ data, tab, bn }) {
+  const tr = (a, b) => bn ? b : a;
+  const wallet = tab === "income";
+  const fmt = (n) => Number(n).toLocaleString(bn ? "bn-BD" : "en-US", { maximumFractionDigits: 4 });
+  const inc = data.income;
+  return /* @__PURE__ */ R.createElement(R.Fragment, null, /* @__PURE__ */ R.createElement("div", { className: "ad-hero" }, /* @__PURE__ */ R.createElement("div", null, /* @__PURE__ */ R.createElement("small", null, data.business, " \xB7 ", data.country), /* @__PURE__ */ R.createElement("h2", null, tr(wallet ? "Commission wallet" : "Available stock", wallet ? "\u0995\u09AE\u09BF\u09B6\u09A8 \u0993\u09DF\u09BE\u09B2\u09C7\u099F" : "\u09B8\u09CD\u099F\u0995\u09C7\u09B0 \u09AA\u09B0\u09BF\u09AE\u09BE\u09A3")), /* @__PURE__ */ R.createElement("strong", null, fmt(wallet ? data.commissionPaid / 1e4 : data.stock), " ", /* @__PURE__ */ R.createElement("small", null, "BAC")), /* @__PURE__ */ R.createElement("p", null, wallet ? tr("Approved test credits only", "\u09B6\u09C1\u09A7\u09C1 \u0985\u09A8\u09C1\u09AE\u09CB\u09A6\u09BF\u09A4 \u099F\u09C7\u09B8\u09CD\u099F \u0995\u09CD\u09B0\u09C7\u09A1\u09BF\u099F") : tr("Daily limit", "\u09A6\u09C8\u09A8\u09BF\u0995 \u09B8\u09C0\u09AE\u09BE") + " \xB7 " + fmt(data.dailyLimit) + " BAC")), /* @__PURE__ */ R.createElement("img", { src: "/assets/bac-coin.webp", width: "106", height: "106", alt: "" })), /* @__PURE__ */ R.createElement("div", { className: "agent-metrics" }, (wallet ? [[tr("Earned", "\u09AE\u09CB\u099F \u0986\u09DF"), inc.units / 1e4], [tr("Requested", "\u0985\u09A8\u09C1\u09B0\u09CB\u09A7"), data.requested / 1e4], [tr("Available to request", "\u0985\u09A8\u09C1\u09B0\u09CB\u09A7\u09AF\u09CB\u0997\u09CD\u09AF"), (inc.unpaid - data.requested) / 1e4]] : [[tr("Reserved BAC", "\u09B8\u0982\u09B0\u0995\u09CD\u09B7\u09BF\u09A4 BAC"), data.reserved], [tr("Completed", "\u09B8\u09AE\u09CD\u09AA\u09A8\u09CD\u09A8"), inc.total], [tr("Volume \xB7 BAC", "\u09B2\u09C7\u09A8\u09A6\u09C7\u09A8 \xB7 BAC"), inc.volume], [tr("Disputes", "\u0985\u09AD\u09BF\u09AF\u09CB\u0997"), data.disputes]]).map(([k, v]) => /* @__PURE__ */ R.createElement("div", { key: k }, k, /* @__PURE__ */ R.createElement("strong", null, fmt(v || 0))))), wallet && /* @__PURE__ */ R.createElement("small", null, tr("Open a completed order to request its commission. Admin approval credits your test wallet.", "\u0995\u09AE\u09BF\u09B6\u09A8\u09C7\u09B0 \u099C\u09A8\u09CD\u09AF \u09B8\u09AE\u09CD\u09AA\u09A8\u09CD\u09A8 \u0985\u09B0\u09CD\u09A1\u09BE\u09B0 \u0996\u09C1\u09B2\u09C1\u09A8\u0964 \u0985\u09A8\u09C1\u09AE\u09CB\u09A6\u09A8\u09C7\u09B0 \u09AA\u09B0 \u099F\u09C7\u09B8\u09CD\u099F \u0993\u09DF\u09BE\u09B2\u09C7\u099F\u09C7 \u099C\u09AE\u09BE \u09B9\u09AC\u09C7\u0964")));
+}
+function useAgentRelay(channel, refresh) {
+  const latest = R.useRef(refresh);
+  latest.current = refresh;
+  const [connected, update] = R.useState(false);
+  R.useEffect(() => {
+    if (!channel || !["localhost", "127.0.0.1"].includes(location.hostname)) return;
+    let ws, closed = false, retry, timer;
+    function connect() {
+      ws = new WebSocket("ws://127.0.0.1:8146");
+      ws.onopen = () => ws.send(channel);
+      ws.onmessage = (e) => {
+        if (e.data === "ready") update(true);
+        if (e.data === "refresh" && !document.hidden && !timer) timer = setTimeout(() => {
+          timer = null;
+          latest.current();
+        }, 1200);
+      };
+      ws.onclose = () => {
+        if (!closed) {
+          update(false);
+          retry = setTimeout(connect, 12e3);
+        }
+      };
+    }
+    connect();
+    return () => {
+      closed = true;
+      clearTimeout(timer);
+      clearTimeout(retry);
+      ws.close();
+      update(false);
+    };
+  }, [channel]);
+  return connected;
+}
+export {
+  AgentPortal,
+  AgentReview
+};

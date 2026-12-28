@@ -82,10 +82,10 @@ class Quote
         $ch = isset($in['channel']) && $in['channel'] !== '' ? Channels::resolve($in['channel']) : null;
         if (isset($in['channel']) && $in['channel'] !== '' && ! $ch) {
             $errors['channel'] = 'Unknown payment channel';
-        } elseif ($ch && (! $ch->enabled || ! Channels::supports($ch, 'deposit'))) {
+        } elseif ($ch && (! $ch->enabled || $ch->is_demo || ! Channels::supports($ch, 'deposit'))) {
             $errors['channel'] = 'This payment channel is not available for deposits';
-        } elseif ($ch && $user && $user->country && ! Channels::availableIn($ch, $user->country)) {
-            $warnings[] = ['code' => 'country', 'message' => 'This channel is normally not offered in your country.'];
+        } elseif ($ch && $user && ! Channels::availableIn($ch, $user->country)) {
+            $errors['channel'] = 'This payment method is unavailable for your account country.';
         }
         if (! Settings::get('wallet.deposits_enabled', true)) {
             $errors['amount'] = 'Deposits are temporarily disabled';
@@ -228,7 +228,7 @@ class Quote
         $ch = isset($in['channel']) && $in['channel'] !== '' ? Channels::resolve($in['channel']) : null;
         if ($strict && isset($in['channel']) && $in['channel'] !== '' && ! $ch) {
             $errors['channel'] = 'Unknown payment channel';
-        } elseif ($ch && $strict && (! $ch->enabled || ! Channels::supports($ch, 'withdraw'))) {
+        } elseif ($ch && (! $ch->enabled || $ch->is_demo || ! Channels::supports($ch, 'withdraw') || ($user && ! Channels::availableIn($ch, $user->country)))) {
             $errors['channel'] = 'This payment channel is not available for withdrawals';
         }
         if (! Settings::get('wallet.withdrawals_enabled', true)) {

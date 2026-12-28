@@ -57,3 +57,22 @@ Route::prefix('v3/wallet')->middleware('jwt.admin')->group(function () {
     Route::get('/transactions/export', [AdminWalletController::class, 'export']);
     Route::get('/receipts/{kind}/{id}', [AdminWalletController::class, 'receipt'])->whereIn('kind', ['deposit', 'withdrawal', 'transfer', 'order', 'balance', 'market'])->whereNumber('id');
 });
+
+Route::prefix('v2/wallet/agent')->middleware(['jwt.auth','throttle:30,1,agent-user-'])->group(function () {
+    Route::post('/apply', [\App\Http\Controllers\Api\M06\AgentDesk::class,'apply'])->middleware('throttle:5,1,agent-apply-');
+    Route::get('/desk', [\App\Http\Controllers\Api\M06\AgentDesk::class,'player']);
+    Route::post('/desk', [\App\Http\Controllers\Api\M06\AgentDesk::class,'player']);
+    Route::get('/', [\App\Http\Controllers\Api\M06\AgentController::class,'profile']);
+});
+Route::prefix('v3/wallet/agents')->middleware(['jwt.admin','throttle:60,1,agent-admin-'])->group(function () {
+    Route::get('/desk', [\App\Http\Controllers\Api\M06\AgentDesk::class,'admin']);
+    Route::post('/desk', [\App\Http\Controllers\Api\M06\AgentDesk::class,'admin']);
+    Route::get('/', [\App\Http\Controllers\Api\M06\AgentController::class,'index']);
+    Route::post('/', [\App\Http\Controllers\Api\M06\AgentController::class,'assign'])->middleware('throttle:10,1,agent-assign-');
+    Route::post('/{id}', [\App\Http\Controllers\Api\M06\AgentController::class,'review'])->whereNumber('id');
+});
+
+if (app()->environment(['local','testing'])) {
+    Route::match(['get','post'],'v3/wallet/gateway-trials',[\App\Http\Controllers\Api\M06\GatewayTrial::class,'handle'])
+        ->middleware(['jwt.admin','throttle:30,1,gateway-trial-']);
+}

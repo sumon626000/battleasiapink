@@ -54,7 +54,7 @@ class WalletHubController extends Controller
     public function config(Request $request): JsonResponse
     {
         $user = OptionalAuth::user($request);
-        $country = strtoupper((string) ($request->query('country') ?: $user?->country ?: ''));
+        $country = strtoupper((string) ($user ? ($user->country ?: '') : ($request->query('country') ?: '')));
         $currencies = WalletCurrency::where('enabled', true)->where('is_demo', false)->orderBy('sort')->orderBy('code')->get()
             ->map(fn ($c) => Rates::serializeCurrency($c))->filter(fn ($c) => $c['bacPerUnit'] !== null)->values();
         $s = Settings::module('wallet');
@@ -68,7 +68,7 @@ class WalletHubController extends Controller
         return $this->ok([
             'currencies' => $currencies,
             'channels' => [
-                'deposit' => Channels::list('deposit', $country ?: null, false)->map(fn ($c) => Channels::serialize($c, true))->values(),
+                'deposit' => Channels::list('deposit', $country ?: null, false)->map(fn ($c) => Channels::serialize($c, true))->filter(fn($item)=>filled($item['destination']['address'] ?? null))->values(),
                 'withdraw' => Channels::list('withdraw', $country ?: null, false)->map(fn ($c) => Channels::serialize($c))->values(),
             ],
             'settings' => $pub,

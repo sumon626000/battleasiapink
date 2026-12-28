@@ -148,19 +148,34 @@ class IntegrityController extends Controller
 
     public function patchKyc(Request $r, string $id): JsonResponse
     {
-        $row = KycRecord::find($id);
-        if (! $row) {
-            return response()->json(['status' => false, 'message' => 'Not found'], 404);
-        }
-        $row->status = (string) $r->input('status', $row->status);
-        $row->reviewer = $r->attributes->get('userId');
-        $row->save();
+        if ($deny = \App\Support\AdminAccess::deny($r, 'fraud.act')) return $deny;
+        $data = $r->validate(['status'=>'required|in:pending,approved,rejected','expected_dob'=>'sometimes|date_format:Y-m-d']);
+        $actor = \App\Support\AdminAccess::actorId($r);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($id, $actor, $data) {
+            $row = KycRecord::whereKey($id)->lockForUpdate()->firstOrFail();
+            abort_if(!$actor || (int)$row->user_id === $actor,403);
+            $user = \App\Models\User::whereKey($row->user_id)->lockForUpdate()->firstOrFail();
+            if ($data['status']==='approved') {
+                abort_unless($row->date_of_birth && $row->date_of_birth->lte(now()->subYearsNoOverflow(18)),422,'Check date of birth.');
+            }
+            if (isset($data['expected_dob'])) {
+                abort_unless($row->status==='pending' && $row->date_of_birth?->toDateString()===$data['expected_dob'],409,'Refresh the review queue.');
+            }
+            $before = $row->status;
+            $row->status = $data['status'];
+            $row->reviewer = $actor;
+            $row->save();
+            $user->kyc_status = $row->status;
+            $user->save();
+            \App\Support\Audit::log($actor,'integrity.kyc_review','kyc_record',(string)$row->id,['status'=>$before],['status'=>$row->status]);
+        });
 
         return response()->json(['status' => true]);
     }
 
     public function patchFraudHold(Request $r, string $id): JsonResponse
     {
+        if ($deny = \App\Support\AdminAccess::deny($r,'fraud.act')) return $deny;
         $row = FraudHold::find($id);
         if (! $row) {
             return response()->json(['status' => false, 'message' => 'Not found'], 404);

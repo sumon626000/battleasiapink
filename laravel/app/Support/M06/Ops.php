@@ -86,16 +86,41 @@ class Ops
             $in['amount'] = $claimedPay;
             $in['_custom'] = true;
         }
-        $q = Quote::deposit($in, $user, false);
+        $q = Quote::deposit($in, $user, true);
         if (! $q['ok']) {
             return self::fail((string) reset($q['errors']), 422, $q['errors'], ['quote' => Quote::public($q)]);
         }
         $ch = $q['_channel'];
-        $dest = $ch ? Channels::destination($ch) : null;
+        if (!$ch) {
+            return self::fail('Choose an active payment method.', 422);
+        }
+        $dest = Channels::destination($ch);
+        if (blank($dest?->wallet_address)) {
+            return self::fail('Payment destination unavailable. Select another method.',422);
+        }
 
         try {
             $row = DB::transaction(function () use ($user, $txn, $idemKey, $q, $request, $coin, $claimedPay, $ch, $dest) {
                 User::whereKey($user->id)->lockForUpdate()->first(); // serialize this user's deposit requests
+                $agentId = null;
+                if ($request->filled('agent_code')) {
+                    $code = $request->input('agent_code');
+                    if (!$q['_package'] || !is_string($code) || !preg_match('/^[A-Z0-9]{12}$/iD', $code)) {
+                        throw new \RuntimeException('AGENT');
+                    }
+                    $agentId = DB::table('bac_agents')->where('code', strtoupper($code))
+                        ->whereIn('user_id',AgentAccess::eligible())->where('status', 'approved')->where('country', strtoupper((string)$user->country))
+                        ->whereIn('country',DB::table('bac_agent_markets')->where('enabled',true)->select('country'))
+                        ->whereExists(function ($q) {
+                            $q->selectRaw('1')->from('users')->whereColumn('users.id','bac_agents.user_id')
+                                ->where('users.email_verified',1)->whereNotNull('users.phone_verified_at')
+                                ->whereNotNull('users.two_factor_enabled_at')->whereRaw('UPPER(users.country) = bac_agents.country');
+                        })
+                        ->where('user_id', '<>', $user->id)->lockForUpdate()->value('id');
+                    if (!$agentId) {
+                        throw new \RuntimeException('AGENT');
+                    }
+                }
                 $maxPending = (int) Settings::get('wallet.deposit_max_pending', 0);
                 if ($maxPending > 0 && DepositHistory::where('user_id', $user->id)->where('status', 'pending')->count() >= $maxPending) {
                     throw new \RuntimeException('TOO_MANY_PENDING');
@@ -107,10 +132,10 @@ class Ops
                     'bonus_coins' => $q['bonusBac'],
                     'payment_currency' => $q['currency'],
                     'payment_amount' => $q['payTotal'] ?? ($claimedPay !== null && $claimedPay !== '' ? round((float) $claimedPay, 2) : null),
-                    'payment_channel' => (string) ($request->input('payment_channel') ?: ($ch ? (string) $ch->id : '')) ?: null,
+                    'payment_channel' => (string)$ch->id,
                     'channel_id' => $ch?->id,
                     'from_address' => mb_substr((string) $request->input('from_address', ''), 0, 190) ?: null,
-                    'to_wallet_address' => $dest?->wallet_address ?: (mb_substr((string) $request->input('to_wallet_address', ''), 0, 190) ?: null),
+                    'to_wallet_address' => $dest->wallet_address,
                     'coupon_code' => $q['coupon']['code'] ?? null,
                     'coupon_kind' => $q['coupon']['source'] ?? null,
                     'coupon_value' => $q['coupon']['bonus'] ?? null,
@@ -119,7 +144,7 @@ class Ops
                     'fee_bac' => $q['feeBac'],
                     'rate_snapshot' => $q['rate'],
                     'fee_snapshot' => Quote::feeSnapshot($q),
-                    'client_meta' => ['claimedCoin' => $coin ?: null, 'claimedPayment' => $claimedPay !== null && $claimedPay !== '' ? (float) $claimedPay : null,
+                    'client_meta' => ['agentId' => $agentId, 'claimedCoin' => $coin ?: null, 'claimedPayment' => $claimedPay !== null && $claimedPay !== '' ? (float) $claimedPay : null,
                         'ua' => mb_substr((string) $request->userAgent(), 0, 160)],
                     'status' => 'pending',
                     'idempotency_key' => $idemKey,
@@ -136,6 +161,7 @@ class Ops
             });
         } catch (\RuntimeException $e) {
             return match ($e->getMessage()) {
+                'AGENT' => self::fail('Agent code is invalid or unavailable for this pack and country.', 422),
                 'TOO_MANY_PENDING' => self::fail('You have too many deposits waiting for review. Please wait for them to be processed.', 429),
                 'COUPON' => self::fail('This coupon can no longer be used', 422, ['coupon' => 'This coupon can no longer be used']),
                 default => throw $e,
@@ -188,7 +214,7 @@ class Ops
             }
         }
         $fresh = User::find($user->id);
-        $q = Quote::withdraw(['bac' => $coin, 'channel' => $request->input('channel_id') ?: $walletType, 'currency' => $currencyType], $fresh, false);
+        $q = Quote::withdraw(['bac' => $coin, 'channel' => $request->input('channel_id') ?: $walletType, 'currency' => $currencyType], $fresh, true);
         if (! $q['ok']) {
             if (($q['errors']['amount'] ?? '') === 'Insufficient balance') {
                 return self::fail('Insufficient balance', 400);

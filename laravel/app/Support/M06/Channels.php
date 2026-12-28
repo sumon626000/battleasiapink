@@ -49,7 +49,7 @@ class Channels
     {
         $list = array_map('strtoupper', (array) ($c->countries ?: []));
 
-        return ! $list || ! $country || in_array(strtoupper($country), $list, true);
+        return ! $list || ($country && in_array(strtoupper($country), $list, true));
     }
 
     /** Enabled channels for a direction (+ optional country filter). */

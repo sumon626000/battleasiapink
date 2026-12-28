@@ -1,0 +1,64 @@
+const agentLink=tab=>"/user/shop?agent="+tab
+export function AgentPortal({bn}){
+ const [d,set]=R.useState(),[error,fail]=R.useState("")
+ const tr=(en,bd)=>bn?bd:en
+ const tab=new URLSearchParams(location.search).get("agent")
+ R.useEffect(()=>{api(false,"").then(set).catch(e=>fail(e.message))},[])
+ const allowed=d?.sandbox&&(d?.agent||d?.application?.status==="sandbox")
+ const tabs=[["home",tr("Overview","সারাংশ")],["orders",tr("Orders","অর্ডার")],["chat",tr("Chat","চ্যাট")],["income",tr("Earnings","আয়")],["market",tr("Market","বাজার")]]
+ return <main className="aa-page aa-page--wide"><div className="agent-box ad-portal">
+ <div className="agent-line"><a href="/user/shop">← {tr("Back to shop","শপে ফিরুন")}</a><span className="ad-pill">Sandbox · {tr("Test BAC only","শুধু টেস্ট BAC")}</span></div>
+ <h1 className="aa-h1">{tab==="market"?tr("Agent marketplace","এজেন্ট মার্কেটপ্লেস"):tr("Agent dashboard","এজেন্ট ড্যাশবোর্ড")}</h1>
+ {error&&<p role="alert">{error}</p>}
+ {!d&&!error&&<p role="status">Loading…</p>}
+ {allowed&&<nav className="ad-tabs" aria-label="Agent">{tabs.map(([v,label])=><a key={v} href={agentLink(v)} aria-current={tab===v?"page":undefined}>{label}</a>)}</nav>}
+ <div className="agent-content">
+ {d&&(tab==="market"&&d.sandbox?<Marketplace bn={bn}/>:allowed&&tabs.some(([t])=>tab===t)?<Desk id={d.application.id} bn={bn} tab={tab}/>:<p>{tr("Agent access unavailable. Check your application in Shop.","শপে আবেদনের অবস্থা দেখুন।")}</p>)}
+ </div></div></main>
+}
+function MarketCard({x,onPick,bn}){
+ const tr=(a,b)=>bn?b:a
+ return <article className="ad-card">
+ <div className="agent-line"><strong>{x.business}</strong><span className="ad-pill">{Number(x.online)?"● Online":"Offline"}</span></div>
+ <small>{x.country} · {x.language} · {x.methods||"Trial"}</small>
+ <div className="agent-line"><b>{Number(x.stock).toLocaleString()} BAC</b><small>{tr("Daily limit","দৈনিক সীমা")} · {x.daily_limit}</small></div>
+ {x.review_count?<details><summary>★ {Number(x.rating).toFixed(1)} · {x.review_count} ratings</summary>{x.reviews.map((r,i)=><p key={i}>{"★".repeat(r.rating)} · {r.updated_at.slice(0,10)}</p>)}</details>:<small>{tr("No ratings yet","এখনও রেটিং নেই")}</small>}
+ <Btn onClick={onPick}>{tr("Buy or sell BAC","BAC কিনুন বা বিক্রি করুন")} →</Btn>
+ </article>
+}
+function Portfolio({data,tab,bn}){
+ const tr=(a,b)=>bn?b:a
+ const wallet=tab==="income"
+ const fmt=n=>Number(n).toLocaleString(bn?"bn-BD":"en-US",{maximumFractionDigits:4})
+ const inc=data.income
+ return <>
+ <div className="ad-hero"><div><small>{data.business} · {data.country}</small>
+ <h2>{tr(wallet?"Commission wallet":"Available stock",wallet?"কমিশন ওয়ালেট":"স্টকের পরিমাণ")}</h2>
+ <strong>{fmt(wallet?data.commissionPaid/10000:data.stock)} <small>BAC</small></strong>
+ <p>{wallet?tr("Approved test credits only","শুধু অনুমোদিত টেস্ট ক্রেডিট"):tr("Daily limit","দৈনিক সীমা")+" · "+fmt(data.dailyLimit)+" BAC"}</p></div>
+ <img src="/assets/bac-coin.webp" width="106" height="106" alt=""/></div>
+ <div className="agent-metrics">{(wallet?[[tr("Earned","মোট আয়"),inc.units/10000],[tr("Requested","অনুরোধ"),data.requested/10000],[tr("Available to request","অনুরোধযোগ্য"),(inc.unpaid-data.requested)/10000]]:[[tr("Reserved BAC","সংরক্ষিত BAC"),data.reserved],[tr("Completed","সম্পন্ন"),inc.total],[tr("Volume · BAC","লেনদেন · BAC"),inc.volume],[tr("Disputes","অভিযোগ"),data.disputes]]).map(([k,v])=><div key={k}>{k}<strong>{fmt(v||0)}</strong></div>)}</div>
+ {wallet&&<small>{tr("Open a completed order to request its commission. Admin approval credits your test wallet.","কমিশনের জন্য সম্পন্ন অর্ডার খুলুন। অনুমোদনের পর টেস্ট ওয়ালেটে জমা হবে।")}</small>}
+ </>
+}
+function useAgentRelay(channel,refresh){
+ const latest=R.useRef(refresh)
+ latest.current=refresh
+ const [connected,update]=R.useState(false)
+ R.useEffect(()=>{
+  if(!channel||!["localhost","127.0.0.1"].includes(location.hostname))return
+  let ws,closed=false,retry,timer
+  function connect(){
+   ws=new WebSocket("ws://127.0.0.1:8146")
+   ws.onopen=()=>ws.send(channel)
+   ws.onmessage=e=>{
+    if(e.data==="ready")update(true)
+    if(e.data==="refresh"&&!document.hidden&&!timer)timer=setTimeout(()=>{timer=null;latest.current()},1200)
+   }
+   ws.onclose=()=>{if(!closed){update(false);retry=setTimeout(connect,12000)}}
+  }
+  connect()
+  return ()=>{closed=true;clearTimeout(timer);clearTimeout(retry);ws.close();update(false)}
+ },[channel])
+ return connected
+}
