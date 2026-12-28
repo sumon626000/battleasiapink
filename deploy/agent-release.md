@@ -4,7 +4,15 @@ The manual deposit flow uses the existing wallet review queue. An administrator 
 
 ## Scope
 
-The production environment supports agent applications, review, referral codes and real deposit history. Direct trading, commission credits, marketplace orders, the gateway simulator and the notification relay run only in local development or tests. Do not set APP_ENV to local on a public host. The KYC form records date of birth and a manual decision. It does not verify documents.
+Trial stock, trial orders, gateway simulation and WebSocket relay remain local only. Never enable local mode on a public host. The separate manual desk uses actual wallet balances and is OFF by default. Do not use an existing player's account as the commission fund.
+
+## Manual desk prerequisites
+
+- Run the three 2026_12_29 agent migrations after the 2026_12_28 migrations. Require GD, working encryption keys and the Laravel scheduler every minute. Keep identity data and request bodies out of logs and client monitoring. Review retention, backup access and operating requirements before collecting real documents.
+- Existing agents must pass the document check to regain trading access. The applicant submits a date of birth and an ID image privately from Agent centre. A reviewer with wallet.config and fraud.act inspects it against the application before deciding. This is human review only. Images are encrypted in the database, cleared after the decision and cleared after seven pending days by the scheduler. Backups have separate retention.
+- Keep AGENT_MANUAL_ENABLED=false through staging verification. Configure AGENT_ORDER_MAX and AGENT_CUSTOMER_DAILY_MAX in BAC. Defaults are 1000 and 3000. Set AGENT_COMMISSION_WALLET_ID only to a dedicated funded platform wallet. Exercise permissions and balance reconciliation with separate test identities before enabling the server switch. Configure each country's currency and rate, verify settlement instructions, set limits, then opt in each market individually. Manual trading is independent from Shop deposits. No automatic payment provider is connected.
+- Buyers and sellers must meet account and age checks. A customer request reserves no funds until agent acceptance. Accepting holds the seller's BAC. Check actual receipt independently before releasing. A payment reference alone cannot establish payment. Unaccepted requests expire in 15 minutes. Overdue holds go to review after 30 minutes. Resolve disputes from the agent record. A separate admin must settle commission after admin-mediated release. Disabling new trades leaves existing obligations accessible.
+- Test authenticated staging workflows, ledger reconciliation, concurrent requests and recovery before allowing real funds. Check all agent queues after migration.
 
 ## Release sequence
 

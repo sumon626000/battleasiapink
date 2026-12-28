@@ -99,3 +99,11 @@ html[data-theme=dark] .agent-box{--surface:#241e33;--ink:#f6f2ff;--line:#514466;
 .agent-box form.ad-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ad-filters button{grid-column:1/-1}
 }
+
+.agent-box .ad-manual .ad-actions{display:flex;flex-wrap:wrap;gap:8px}
+.agent-box .ad-manual .agent-metrics>div{text-transform:capitalize}
+.agent-box .ad-manual .agent-metrics strong{font-size:18px}
+.agent-box .ad-manual article{border:1px solid var(--line);background:var(--surface);padding:14px;border-radius:14px}
+.agent-box .ad-manual [role=alert]{color:var(--ink);background:var(--tint);padding:12px;border-radius:10px}
+.agent-box .ad-manual label,.agent-box .ad-manual input,.agent-box .ad-manual select{min-width:0;max-width:100%}
+.agent-box .ad-manual .ad-actions button{flex:1 1 auto;min-height:44px}

@@ -84,6 +84,7 @@ function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue=""}){
  {["none","rejected"].includes(data.security.kyc)&&<form onSubmit={submitAge}>
  <label>{tr("Date of birth · 18+","জন্মতারিখ · ১৮+")}<input name="dateOfBirth" className="aa-input" required type="date"/></label>
  <Btn type="submit" disabled={busy}>{tr("Submit for age review","বয়স যাচাইয়ের জন্য পাঠান")}</Btn></form>}
+ {["pending","approved"].includes(data.security.kyc)&&<Identity id={id} status={data.security.identity} refresh={load}/>}
  <details><summary>{tr("Recent sign-ins","সাম্প্রতিক লগইন")}</summary>
  {data.logins.length===0&&<small>{tr("No sign-in history","লগইন ইতিহাস নেই")}</small>}
  {data.logins.map((l,i)=><p key={i}>{l.created_at} · {[l.browser,l.os,l.country].filter(Boolean).join(" · ")} · {Number(l.success)?tr("Successful","সফল"):tr("Incomplete","অসম্পূর্ণ")}</p>)}</details></section>}

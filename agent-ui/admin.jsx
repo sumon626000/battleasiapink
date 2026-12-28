@@ -34,7 +34,7 @@ export function AgentReview(){
  <small>A rate and receiving wallet are required. Confirm the transaction in your merchant account before approval. Market switches below control agents only.</small>
  <div className="agent-line"><strong>Agent markets · applications & new orders</strong>
  <Btn className="ad-pause" disabled={busy||!list?.markets.some(m=>Number(m.enabled))} onClick={()=>{if(confirm("Pause all agent markets? Existing orders remain available for resolution."))run(1,"/desk",{action:"pause_all"})}}>Pause all agent markets</Btn></div>
- <div className="ad-info">{list?.markets.map(m=><div className="ad-stack" key={m.country}><b>{m.name} · {m.currency}</b><small>{m.languages}</small><small>{Number(m.rate)>0?"1 "+m.currency+" = "+Number(m.rate)+" BAC":"No rate"}</small><small>{m.manual?.join(", ")||"No receiving method"}</small><Btn disabled={busy} onClick={()=>{if(confirm("Change access for "+m.name+"? Existing order support remains available."))run(list.current_page,"/desk",{action:"market",country:m.country,enabled:!Number(m.enabled)})}}>{+m.enabled?"Disable":"Enable"} · {m.country}</Btn></div>)}</div>
+ <div className="ad-info">{list?.markets.map(m=><div className="ad-stack" key={m.country}><b>{m.name} · {m.currency}</b><small>{m.languages}</small><small>{Number(m.rate)>0?"1 "+m.currency+" = "+Number(m.rate)+" BAC":"No rate"}</small><small>{m.manual?.join(", ")||"No receiving method"}</small><Btn disabled={busy} onClick={()=>{if(confirm("Change access for "+m.name+"? Existing order support remains available."))run(list.current_page,"/desk",{action:"market",country:m.country,enabled:!Number(m.enabled)})}}>{+m.enabled?"Disable":"Enable"} · {m.country}</Btn><Btn disabled={busy} onClick={()=>{if(confirm("Change manual wallet trading for "+m.name+"?"))run(list.current_page,"/manual",{action:"market",country:m.country,enabled:!Number(m.manual_trading)})}}>{+m.manual_trading?"Pause":"Enable"} manual trades</Btn></div>)}</div>
  <strong>Application queue</strong>
  <form ref={filter} onSubmit={e=>{e.preventDefault();choose(0);run()}}>
  <label>Queue<select name="queue" className="aa-input"><option value="">All queues</option><option value="review">Needs review</option><option value="holds">On hold</option>{list?.trialEnabled&&<><option value="disputed">Disputes</option><option value="settlement">Settlement requests</option></>}</select></label>
@@ -54,6 +54,7 @@ export function AgentReview(){
  {a.application&&<div className="ad-info">{Object.entries(a.application).map(([k,v])=><div key={k}><small>{k}</small><br/>{v||"—"}</div>)}</div>}
  <p>Last decision · {a.reason||"—"} · {a.verification_ref||"No verification reference"}</p>
  <div className="agent-checks"><span>KYC · {a.kyc_status||"none"}</span><span>{a.holds} open holds</span><span>{a.failed_logins} failed sign-ins · 15 min</span></div>
+ {a.kyc&&<Identity admin id={a.id} status={a.identity} refresh={()=>run(list.current_page)}/>}
  {a.kyc?.status==="pending"&&<div className="ad-actions"><strong>Date-of-birth review · {a.kyc.date_of_birth}</strong><small>Confirm the record with the applicant. This does not verify an identity document.</small>{["approved","rejected"].map(s=><Btn key={s} disabled={busy} onClick={()=>decide(a.kyc,s)}>{s==="approved"?"Approve age record":"Reject"}</Btn>)}</div>}
  {Number(a.failed_logins)>=5&&<strong role="alert">Review recent sign-in attempts before approving.</strong>}
  <p>{+a.ready?"Account checks passed":"Check account status, email, phone, country, KYC, holds, PIN and 2FA"} · Contact via messages before marking contacted.</p>
@@ -61,15 +62,15 @@ export function AgentReview(){
  <label>Review reason<input name="reason" className="aa-input" required minLength="4" maxLength="250"/></label>
  {states[a.status].includes("approved")&&<label>KYC reference only<input name="verification_ref" className="aa-input" maxLength="80"/></label>}
  {states[a.status].map(s=><Btn type="submit" key={s} value={s} disabled={busy||(s==="approved"&&!Number(a.ready))}>{s}</Btn>)}</form>}
- <strong>Trial controls · 100 basis points = 1%</strong>
- <form onSubmit={e=>{e.preventDefault();if(confirm("Save trial rules?"))run(list.current_page,"/desk",{...fields(e.currentTarget),action:"settings",agent_id:a.id,version:a.version})}}>
+ <strong>Order rules · 100 basis points = 1%</strong>
+ <form onSubmit={e=>{e.preventDefault();if(confirm("Save commission and limits for future orders?"))run(list.current_page,"/desk",{...fields(e.currentTarget),action:"settings",agent_id:a.id,version:a.version})}}>
  <label>Language<input name="language" className="aa-input" required defaultValue={a.language||""}/></label>
  <label>Public payment methods<input className="aa-input" name="methods" maxLength="120" defaultValue={a.methods||""}/></label>
  <small>Commission = fixed BAC + percentage. Tier rate replaces base at threshold. Capped at order amount.</small>
  {[["fixed_bac","Fixed BAC",1000],["tier_min","Tier threshold · 0 off",400000],["tier_bps","Tier rate (bps)",10000],["commission_bps","Commission (bps)",10000],["daily_limit","Daily BAC · 0 disables",1000000],["add_stock","Add trial stock",1000000]].map(([k,l,m])=><label key={k}>{l}<input className="aa-input" required name={k} type="number" min="0" max={m} defaultValue={a[k]||0}/></label>)}
  <label>Reason<input name="reason" className="aa-input" required minLength="4"/></label>
  <Btn type="submit" disabled={busy}>Save rules</Btn></form>
- <Desk admin id={id} queue={queue} key={queue}/></>}
+ <ManualOrders role="admin" id={id}/><Desk admin id={id} queue={queue} key={queue}/></>}
  </section>)}
  <Pager list={list} change={p=>{choose(0);run(p)}}/>
  </div></details>

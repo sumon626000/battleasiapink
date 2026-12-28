@@ -66,3 +66,6 @@ if (app()->environment('local')) {
     \Illuminate\Support\Facades\Schedule::call(fn()=>\App\Http\Controllers\Api\M06\AgentDesk::expireTrials())
         ->name('agent-trial-expiry')->everyMinute()->withoutOverlapping(5);
 }
+
+\Illuminate\Support\Facades\Schedule::call(fn()=>\App\Http\Controllers\Api\M06\AgentManual::expire())
+    ->name('agent-manual-expiry')->everyMinute()->withoutOverlapping(5);

@@ -21,6 +21,13 @@ final class AgentAccess
             ->where('identity.date_of_birth','<=',now()->subYearsNoOverflow(18)->toDateString())
             ->whereNotExists(fn($q)=>$q->selectRaw('1')->from('fraud_holds as hold')
                 ->whereColumn('hold.user_id','principal.id')->where('hold.status','open'))
+            ->whereNotExists(fn($q)=>$q->selectRaw('1')->from('bac_agents as applicant')
+                ->whereColumn('applicant.user_id','principal.id')
+                ->whereIn('applicant.status',['verification','approved','suspended','frozen'])
+                ->whereNotExists(fn($docs)=>$docs->selectRaw('1')->from('agent_identity_reviews as doc')
+                    ->whereColumn('doc.agent_id','applicant.id')->whereColumn('doc.dob','identity.date_of_birth')
+                    ->whereColumn('doc.country','applicant.country')->where('doc.status','approved')
+                    ->whereColumn('doc.reviewer','<>','principal.id')))
             ->select('principal.id');
     }
 

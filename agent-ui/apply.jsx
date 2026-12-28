@@ -54,6 +54,7 @@ export function AgentPanel({bn}){
  <Btn disabled={busy} onClick={()=>load()}>{tr("Refresh status","অবস্থা দেখুন")}</Btn>
  {open&&a&&<Desk id={a.id} bn={bn} tab="account"/>}
  </div></details>
+ {d?.manual&&<ManualMarket a={a}/>}
  {d?.agent&&<Sales bn={bn}/>}
 
  </>

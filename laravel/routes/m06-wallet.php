@@ -61,11 +61,13 @@ Route::prefix('v3/wallet')->middleware('jwt.admin')->group(function () {
 Route::prefix('v2/wallet/agent')->middleware(['jwt.auth','throttle:30,1,agent-user-'])->group(function () {
     Route::post('/apply', [\App\Http\Controllers\Api\M06\AgentDesk::class,'apply'])->middleware('throttle:5,1,agent-apply-');
     Route::get('/desk', [\App\Http\Controllers\Api\M06\AgentDesk::class,'player']);
+    Route::match(['get','post'],'/manual',[\App\Http\Controllers\Api\M06\AgentManual::class,'player'])->middleware('throttle:20,1,manual-player-');
     Route::post('/desk', [\App\Http\Controllers\Api\M06\AgentDesk::class,'player']);
     Route::get('/', [\App\Http\Controllers\Api\M06\AgentController::class,'profile']);
 });
 Route::prefix('v3/wallet/agents')->middleware(['jwt.admin','throttle:60,1,agent-admin-'])->group(function () {
     Route::get('/desk', [\App\Http\Controllers\Api\M06\AgentDesk::class,'admin']);
+    Route::match(['get','post'],'/manual',[\App\Http\Controllers\Api\M06\AgentManual::class,'admin'])->middleware('throttle:20,1,manual-admin-');
     Route::post('/desk', [\App\Http\Controllers\Api\M06\AgentDesk::class,'admin']);
     Route::get('/', [\App\Http\Controllers\Api\M06\AgentController::class,'index']);
     Route::post('/', [\App\Http\Controllers\Api\M06\AgentController::class,'assign'])->middleware('throttle:10,1,agent-assign-');

@@ -226,7 +226,7 @@ class AgentDesk
                 if (app()->environment('local') && ($oid || !$customer)) $out['channel']=self::channel($id,$oid);
                 if ($owner && !$oid) {
                     $out['accessReady']=$ready;
-                    $out['security']=['email'=>(bool)$u->email_verified,'phone'=>(bool)$u->phone_verified_at,
+                    $out['security']=['identity'=>DB::table('agent_identity_reviews')->where('agent_id',$id)->where('country',$a->country)->where('dob',DB::table('kyc_records')->where('user_id',$uid)->value('date_of_birth'))->value('status'),'email'=>(bool)$u->email_verified,'phone'=>(bool)$u->phone_verified_at,
                         'twoFactor'=>(bool)$u->two_factor_enabled_at,'walletPin'=>\App\Support\M16\WalletPin::has($u) && !$u->wallet_pin_locked_until?->isFuture(),
                         'kyc'=>$u->kyc_status ?: 'none','country'=>strtoupper((string)$u->country)===$a->country];
                     $out['logins']=DB::table('login_attempts')->where('user_id',$uid)->latest('id')->limit(5)
@@ -322,7 +322,7 @@ class AgentDesk
         },3);
     }
 
-    private static function image(Request $r): string {
+    public static function image(Request $r): string {
         $encoded=$r->validate(['image'=>'required|string|max:1400000'])['image'];
         $bytes=base64_decode($encoded,true);
         $size=$bytes ? @getimagesizefromstring($bytes) : false;

@@ -19,7 +19,7 @@ class AgentController
         $a = DB::table('bac_agents')->where('user_id', $u->id)
             ->first(['id', 'business', 'country', 'status', 'code']);
 
-        $result = ['markets'=>DB::table('bac_agent_markets')->where('enabled',true)->get(),'country'=>strtoupper((string)$u->country),'sandbox'=>app()->environment(['local','testing']),'agent'=>null, 'application'=>$a ? ['id'=>$a->id,'status'=>$a->status] : null];
+        $result = ['manual'=>config('agent.manual') || DB::table('agent_manual_orders')->where('customer_id',$u->id)->orWhere('agent_id',$a?->id)->exists(),'markets'=>DB::table('bac_agent_markets')->where('enabled',true)->get(),'country'=>strtoupper((string)$u->country),'sandbox'=>app()->environment(['local','testing']),'agent'=>null, 'application'=>$a ? ['id'=>$a->id,'status'=>$a->status] : null];
         if (!$u->isAdminRole() && $a && $a->status === 'approved' && $u->email_verified && $u->phone_verified_at
             && $u->two_factor_enabled_at && AgentAccess::ready($u->id,$a->country)) {
             $result['agent'] = $a;
@@ -115,6 +115,7 @@ class AgentController
         $reviews=$canReviewKyc ? DB::table('kyc_records')->whereIn('user_id',$rows->getCollection()->pluck('user_id'))
             ->get(['id','user_id','date_of_birth','status','updated_at'])->keyBy('user_id') : collect();
         foreach ($rows as $row) {
+            $row->identity=$canReviewKyc?DB::table('agent_identity_reviews')->where('agent_id',$row->id)->value('status'):null;
             $row->kyc=$reviews->get($row->user_id);
             $row->ready = (bool)$row->ready;
             $row->application = $row->application ? decrypt($row->application) : null;
