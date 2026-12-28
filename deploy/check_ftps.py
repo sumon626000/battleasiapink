@@ -66,9 +66,24 @@ API_BASE = {
 def publish_api(ftp, root):
     origin = ftp.pwd()
     try:
-        ftp.cwd("..")
+        try:
+            ftp.cwd("..")
+        except error_perm:
+            raise SystemExit("FTP account cannot access the parent of public_html.") from None
+        if ftp.pwd() == origin:
+            raise SystemExit("FTP account is rooted at public_html. Laravel is outside the FTP account.")
         payload = {name: (root.parent / name).read_bytes() for name in API_BASE}
-        backup = {name: read_file(ftp, name) for name in API_BASE}
+        backup = {}
+        try:
+            ftp.cwd("laravel")
+        except error_perm:
+            raise SystemExit("The Laravel directory beside public_html is not accessible.") from None
+        for name in API_BASE:
+            try:
+                backup[name] = read_file(ftp, name.removeprefix("laravel/"))
+            except error_perm:
+                raise SystemExit(f"Cannot read {name}; no API files changed.") from None
+        ftp.cwd("..")
         for name, contents in backup.items():
             normalize = lambda data: data.replace(b"\r\n", b"\n").rstrip()
             if normalize(contents) == normalize(payload[name]):
@@ -185,10 +200,10 @@ def main():
             if os.environ.get("UPLOAD_FRONTEND") == "true":
                 phase = "publish the frontend"
                 publish(ftp, root, files)
-                if os.environ.get("UPLOAD_API") == "true":
-                    phase = "verify and publish API files"
-                    publish_api(ftp, root)
-            else:
+            if os.environ.get("UPLOAD_API") == "true":
+                phase = "verify and publish API files"
+                publish_api(ftp, root)
+            elif os.environ.get("UPLOAD_FRONTEND") != "true":
                 print("BattleAsia web root confirmed. No files were uploaded or deleted.")
     except ssl.SSLCertVerificationError:
         raise SystemExit("TLS certificate verification failed before login. Use a certificate-matching FTP hostname from Hostinger.") from None
