@@ -8,10 +8,10 @@ function Marketplace({bn}){
  return <div className="ad-stack">
  {id>0&&<><Btn onClick={()=>choose(0)}>← All agents</Btn><Desk customer id={id} key={id} bn={bn} refresh={()=>load(data.agents.current_page,ref.current.value)}/></>}
  <div className="ad-stack" hidden={!!id} style={id?{display:"none"}:{}}>
- <form onSubmit={e=>{e.preventDefault();choose(0);load(1,ref.current.value)}}><label>Language<input ref={ref} className="aa-input" placeholder="English"/></label><label>Payment method<input ref={method} className="aa-input" maxLength="50"/></label><label>Min stock<input type="number" min="0" className="aa-input" ref={minimum} placeholder="BAC"/></label><label><input ref={online} type="checkbox"/>Online only</label><Btn type="submit">Filter</Btn></form>
+ <form className="ad-filters" onSubmit={e=>{e.preventDefault();choose(0);load(1,ref.current.value)}}><label>Language<input ref={ref} className="aa-input" placeholder="English"/></label><label>Payment method<input ref={method} className="aa-input" maxLength="50"/></label><label>Min stock<input type="number" min="0" className="aa-input" ref={minimum} placeholder="BAC"/></label><label><input ref={online} type="checkbox"/>Online only</label><Btn type="submit">Filter</Btn></form>
  {error&&<p role="alert">{error}</p>}
  {data&&<><strong>Test balance · {data.balance} BAC</strong>
- {!data.agents.total&&<p>No active agents in your region for this selection.</p>}
+ {!data.agents.total&&<div className="ad-notice" role="status">{bn?"এই অঞ্চলে কোনো এজেন্ট পাওয়া যায়নি। ফিল্টার বদলে দেখুন।":"No agents match in your region. Try different filters."}</div>}
  <div className="ad-cards">{data.agents.data.map(x=><MarketCard key={x.id} x={x} bn={bn} onPick={()=>choose(x.id)}/>)}</div>
  <Pager list={data.agents} change={p=>{choose(0);load(p,ref.current.value)}}/></>}
  {data?.previous?.map(x=><Btn key={x.agent_id} onClick={()=>choose(x.agent_id)}>My orders · Agent #{x.agent_id}</Btn>)}

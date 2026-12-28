@@ -11,7 +11,7 @@ export function AgentPortal({bn}){
  <h1 className="aa-h1">{tab==="market"?tr("Agent marketplace","এজেন্ট মার্কেটপ্লেস"):tr("Agent dashboard","এজেন্ট ড্যাশবোর্ড")}</h1>
  {error&&<p role="alert">{error}</p>}
  {!d&&!error&&<p role="status">Loading…</p>}
- {allowed&&<nav className="ad-tabs" aria-label="Agent">{tabs.map(([v,label])=><a key={v} href={agentLink(v)} aria-current={tab===v?"page":undefined}>{label}</a>)}</nav>}
+ {allowed&&<nav className="ad-tabs" aria-label="Agent">{tabs.map(([v,label])=><a key={v} href={agentLink(v)} aria-current={tab===v?"page":undefined}><NavGlyph tab={v}/>{label}</a>)}</nav>}
  <div className="agent-content">
  {d&&(tab==="market"&&d.sandbox?<Marketplace bn={bn}/>:allowed&&tabs.some(([t])=>tab===t)?<Desk id={d.application.id} bn={bn} tab={tab}/>:<p>{tr("Agent access unavailable. Check your application in Shop.","শপে আবেদনের অবস্থা দেখুন।")}</p>)}
  </div></div></main>
@@ -19,7 +19,7 @@ export function AgentPortal({bn}){
 function MarketCard({x,onPick,bn}){
  const tr=(a,b)=>bn?b:a
  return <article className="ad-card">
- <div className="agent-line"><strong>{x.business}</strong><span className="ad-pill">{Number(x.online)?"● Online":"Offline"}</span></div>
+ <div className="agent-line"><strong className="ad-business"><NavGlyph tab="market"/>{x.business}</strong><span className="ad-pill" data-online={!!Number(x.online)}>{Number(x.online)?"● Online":"Offline"}</span></div>
  <small>{x.country} · {x.language} · {x.methods||"Trial"}</small>
  <div className="agent-line"><b>{Number(x.stock).toLocaleString()} BAC</b><small>{tr("Daily limit","দৈনিক সীমা")} · {x.daily_limit}</small></div>
  {x.review_count?<details><summary>★ {Number(x.rating).toFixed(1)} · {x.review_count} ratings</summary>{x.reviews.map((r,i)=><p key={i}>{"★".repeat(r.rating)} · {r.updated_at.slice(0,10)}</p>)}</details>:<small>{tr("No ratings yet","এখনও রেটিং নেই")}</small>}
@@ -61,4 +61,9 @@ function useAgentRelay(channel,refresh){
   return ()=>{closed=true;clearTimeout(timer);clearTimeout(retry);ws.close();update(false)}
  },[channel])
  return connected
+}
+
+function NavGlyph({tab}){
+ const paths={home:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",orders:"M5 3h14v18l-3-2-4 2-4-2-3 2z M9 8h6 M9 12h4",chat:"M3 20l1-5a9 8 0 1 1 4 4z M9 11h6",income:"M3 3v18h18 M7 15l5-6 3 3 6-7",market:"M4 11v10h16V11 M2 10l3-7h14l3 7q-2 4-5 0-2 4-5 0-2 4-5 0-3 4-5 0 M10 21v-6h4v6"}
+ return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[tab]}/></svg>
 }

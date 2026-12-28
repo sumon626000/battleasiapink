@@ -1,4 +1,4 @@
-import {AgentPanel,AgentPortal} from "./agents.js?v=9";
+import {AgentPanel,AgentPortal} from "./agents.js?v=10";
 import {
   BacWalletOverview,
   ShopStats,

@@ -24,17 +24,18 @@ export function AgentReview(){
    changeQueue(args.queue)
   }catch(e){fail(e.message||"Refresh and retry")}finally{lock(false)}
  }
- return <details className="agent-box" onToggle={e=>{if(e.currentTarget.open)run();else choose(0)}}>
+ return <details className="agent-box" onToggle={e=>{if(e.target!==e.currentTarget)return;if(e.currentTarget.open)run();else choose(0)}}>
  <summary>BAC agents <span>Applications & controls</span></summary>
  <div className="agent-content">
- <Btn disabled={busy} onClick={()=>{if(confirm("Pause all agent markets? Existing orders remain available for resolution."))run(1,"/desk",{action:"pause_all"})}}>Pause all agent markets</Btn>
  {list?.summary&&<AgentMonitor summary={list.summary}/>}
  {list?.trialEnabled&&<GatewayTrials/>}
  <strong>Manual deposits · Admin review</strong>
  <div className="ad-actions">{[["/wallet/channels","Payment methods"],["/wallet/currencies","Rates"],["/payments/wallet","Receiving wallets"],["/payments/deposit","Review deposits"]].map(([path,label])=><a className="aa-btn aa-btn--outline" href={path} key={path}>{label}</a>)}</div>
  <small>A rate and receiving wallet are required. Confirm the transaction in your merchant account before approval. Market switches below control agents only.</small>
- <strong>Agent markets · applications & new orders</strong>
+ <div className="agent-line"><strong>Agent markets · applications & new orders</strong>
+ <Btn className="ad-pause" disabled={busy||!list?.markets.some(m=>Number(m.enabled))} onClick={()=>{if(confirm("Pause all agent markets? Existing orders remain available for resolution."))run(1,"/desk",{action:"pause_all"})}}>Pause all agent markets</Btn></div>
  <div className="ad-info">{list?.markets.map(m=><div className="ad-stack" key={m.country}><b>{m.name} · {m.currency}</b><small>{m.languages}</small><small>{Number(m.rate)>0?"1 "+m.currency+" = "+Number(m.rate)+" BAC":"No rate"}</small><small>{m.manual?.join(", ")||"No receiving method"}</small><Btn disabled={busy} onClick={()=>{if(confirm("Change access for "+m.name+"? Existing order support remains available."))run(list.current_page,"/desk",{action:"market",country:m.country,enabled:!Number(m.enabled)})}}>{+m.enabled?"Disable":"Enable"} · {m.country}</Btn></div>)}</div>
+ <strong>Application queue</strong>
  <form ref={filter} onSubmit={e=>{e.preventDefault();choose(0);run()}}>
  <label>Queue<select name="queue" className="aa-input"><option value="">All queues</option><option value="review">Needs review</option><option value="holds">On hold</option>{list?.trialEnabled&&<><option value="disputed">Disputes</option><option value="settlement">Settlement requests</option></>}</select></label>
  <label>Agent ID<input className="aa-input" name="agent" type="number" min="1"/></label>
@@ -46,7 +47,7 @@ export function AgentReview(){
  <label>Business name<input className="aa-input" name="business" minLength="3" maxLength="100" required/></label>
  <Btn type="submit" disabled={busy}>Nominate</Btn></form>
  {error&&<p role="alert">{error}</p>}
- <strong>{list?.total??"…"} records</strong>
+ <strong role="status">{list?list.total===0?"No applications match these filters":list.total+(list.total===1?" record":" records"):"Loading applications…"}</strong>
  {list?.data.map(a=><section className="ad-stack" key={a.id+"-"+a.version}>
  <Btn onClick={()=>choose(id===a.id?0:a.id)}>#{a.id} · {a.business} · {a.country} · User #{a.user_id} · {a.status}{Number(a.holds)>0?" · On hold":""}{Number(a.failed_logins)>=5?" · Login alert":""}{Number(a.unread)>0?" · "+a.unread+" unread":""}{Number(a.disputes)>0?" · "+a.disputes+" disputes":""}</Btn>
  {id===a.id&&<>

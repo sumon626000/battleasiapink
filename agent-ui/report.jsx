@@ -18,7 +18,7 @@ function printReport(title,lines){
  }
  win.print()
 }
-function Revenue({data}){
+function Revenue({data,bn}){
  const days=Array.from({length:7},(_,i)=>{
   const day=new Date(Date.parse(data.today)+(i-6)*86400000).toISOString().slice(0,10)
   return [day,Number(data.daily[day]||0)/10000]
@@ -28,8 +28,8 @@ function Revenue({data}){
  return <div className="ad-stack">
  <div className="agent-line"><strong>Commission · BAC</strong><Btn onClick={()=>printReport("Commission report · "+data.today,[...totals.map(([k,v])=>k+" · "+v/10000+" BAC"),...days.map(([day,v])=>day+" · "+v+" BAC")])}>Print / PDF</Btn></div>
  <div className="agent-metrics">{totals.map(([k,v])=><div key={k}>{k}<strong>{v/10000}</strong></div>)}</div>
- <div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:6,alignItems:"end",textAlign:"center",fontSize:12}}>
- {days.map(([day,v])=><div key={day} title={day+" · "+v+" BAC"}>{v}<div style={{height:3+70*v/max,background:"var(--accent)",borderRadius:6,opacity:v?1:.18}}/>{day.slice(5)}</div>)}</div>
+ {days.some(([,v])=>v>0)?<div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:6,alignItems:"end",textAlign:"center",fontSize:12}}>
+ {days.map(([day,v])=><div key={day} title={day+" · "+v+" BAC"}>{v}<div style={{height:3+70*v/max,background:"var(--accent)",borderRadius:6,opacity:v?1:.18}}/>{day.slice(5)}</div>)}</div>:<div className="ad-notice">{bn?"গত ৭ দিনে কোনো কমিশন নেই।":"No commission earned in the last 7 days."}</div>}
  </div>
 }
 function Proof({o,busy,send,view,payer}){

@@ -89,11 +89,12 @@ function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue=""}){
  {data.logins.map((l,i)=><p key={i}>{l.created_at} · {[l.browser,l.os,l.country].filter(Boolean).join(" · ")} · {Number(l.success)?tr("Successful","সফল"):tr("Incomplete","অসম্পূর্ণ")}</p>)}</details></section>}
  {dashboard&&!data&& !error&&<p role="status">Loading…</p>}
  {dashboard&&data&&!orders&&<strong>Access restricted. Check account security in Shop.</strong>}
- {orders&&<>{!dashboard&&<strong className="ad-notice">{tr("Sandbox only · No real BAC or money. Never send funds.","শুধু পরীক্ষা · আসল BAC নয়। টাকা পাঠাবেন না।")}</strong>}
- {dashboard&&inc&&["home","income"].includes(tab)&&<Portfolio data={data} tab={tab} bn={bn}/>}
+ <div className={o&&showOrders?"ad-split":"ad-pass"}>{orders&&<>{!dashboard&&<strong className="ad-notice">{tr("Sandbox only · No real BAC or money. Never send funds.","শুধু পরীক্ষা · আসল BAC নয়। টাকা পাঠাবেন না।")}</strong>}
+ <div className={dashboard&&inc&&["home","income"].includes(tab)?"ad-summary":"ad-pass"}>
+ {dashboard&&inc&&["home","income"].includes(tab)&&<section className="ad-stack"><Portfolio data={data} tab={tab} bn={bn}/></section>}
  {!dashboard&&inc&&<div className="agent-metrics">{[["Available",data.stock],["Reserved",data.reserved],["Disputed",data.disputes],["Volume",inc.volume||0],["Commission",inc.units/10000],["Unsettled",inc.unpaid/10000]].map(([k,v])=><div key={k}>{k}<strong>{v}</strong></div>)}</div>}
- {inc&&data.periods&&(!dashboard||["income","home"].includes(tab))&&<Revenue data={data}/>}
- {showOrders&&<>
+ {inc&&data.periods&&(!dashboard||["income","home"].includes(tab))&&<Revenue data={data} bn={bn}/>}</div>
+ {showOrders&&<div className="ad-stack">
  {data.pinRequired&&((customer&&!oid)||(o?.status==="paid"&&!payer)||(!customer&&o?.status==="completed"&&!o.requested_at&&!o.settled_at))&&<label>Wallet PIN<input ref={pin} type="password" autoComplete="off" inputMode="numeric" className="aa-input"/></label>}
  {customer&&!oid&&<form onSubmit={e=>{e.preventDefault();const f=e.currentTarget;send("create",{...fields(f),request_id:crypto.randomUUID()},f)}}>
  <label>Test order<select name="side" className="aa-input"><option value="buy">Buy BAC</option><option value="sell">Sell BAC</option></select></label>
@@ -122,19 +123,25 @@ function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue=""}){
  {admin&&o.status==="completed"&&o.requested_at&&!o.settled_at&&action("settle","Mark commission settled")}
  {customer&&o.status==="completed"&&!o.rating&&[1,2,3,4,5].map(n=><Btn key={n} disabled={busy} onClick={()=>send("rate",{rating:n})}>{n} ★</Btn>)}
  </div></div>}
- </>}</>}
- {(!dashboard||!!o)&&data?.messages&&<div className="ad-stack" key={oid}><strong>{oid?"Order #"+oid:tr("Application messages","আবেদনের বার্তা")}</strong>
- <div className="ad-chat">{[...data.messages].reverse().map(m=><p key={m.id}><b>{m.private?"Private note":m.role}</b> · {m.created_at}{m.seen_at?" · Seen":""}<br/>{m.body}{!!Number(m.attached)&&<ChatImage view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewImage",message_id:m.id})}/>}</p>)}</div>
+ </div>}</>}
+ {(!dashboard||!!o)&&data?.messages&&<div className="ad-stack ad-thread" key={oid}><strong>{oid?"Order #"+oid:tr("Application messages","আবেদনের বার্তা")}</strong>
+ <ChatLog key={oid} last={data.messages.at(-1)?.id}>{!data.messages.length&&<small>{tr("No messages yet","এখনও কোনো বার্তা নেই")}</small>}{data.messages.map(m=><p key={m.id} data-self={m.role===(admin?"admin":customer?"customer":"agent")}><b>{Number(m.private)?"Private note":m.role}</b> · {m.created_at}{m.seen_at?" · Seen":""}<br/>{m.body}{!!Number(m.attached)&&<ChatImage view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewImage",message_id:m.id})}/>}</p>)}</ChatLog>
  {data.typing&&<small role="status">Typing…</small>}
  {(admin||!Number(o?.chat_locked))&&<form onSubmit={postMessage}>
  <label>{tr("Message · Never share OTP or PIN","বার্তা · OTP বা PIN দেবেন না")}<textarea onChange={()=>{if(oid&&!admin&&Date.now()-typed.current>9000){typed.current=Date.now();api(false,"/desk",{agent_id:id,order_id:oid,action:"typing"}).catch(()=>{})}}} className="aa-input" name="body" required maxLength="1000"/></label>
  {oid>0&&<label>Attach image · 1 MB max<input type="file" name="file" accept="image/png,image/jpeg,image/webp"/></label>}
  {admin&&<label><input type="checkbox" name="private" value="1"/>Private note</label>}
- <Btn type="submit" disabled={busy}>{tr("Send","পাঠান")}</Btn></form>}</div>}
+ <Btn type="submit" disabled={busy}>{tr("Send","পাঠান")}</Btn></form>}</div>}</div>
  </div>
 }
 
 function ChatImage({view}){
  const [src,set]=R.useState(""),[err,fail]=R.useState(false)
  return <span><Btn onClick={async()=>{try{set(src?"":(await view()).image)}catch{fail(true)}}}>{src?"Hide":"View image"}</Btn>{err&&"Image unavailable"}{src&&<img alt="Order attachment" style={{display:"block",maxWidth:"100%",maxHeight:360}} src={"data:image/jpeg;base64,"+src}/>}</span>
+}
+
+function ChatLog({last,children}){
+ const box=R.useRef(null),follow=R.useRef(true)
+ R.useLayoutEffect(()=>{if(follow.current)box.current.scrollTop=box.current.scrollHeight},[last])
+ return <div ref={box} role="log" className="ad-chat" onScroll={({currentTarget:t})=>{follow.current=t.scrollHeight-t.scrollTop-t.clientHeight<48}}>{children}</div>
 }
