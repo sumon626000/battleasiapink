@@ -162,6 +162,37 @@ def replace_verified(ftp, files, payload, backup, label):
     print(f"Published {len(changed)} changed files and verified all {len(files)} {label} files on Hostinger.", flush=True)
 
 
+def publish_signin(ftp, root):
+    index = "shop/index.html"
+    original = read_file(ftp, index)
+    old = "shop/assets/SignIn-player-account.js"
+    digest = hashlib.sha256(read_file(ftp, old).replace(b"\r\n", b"\n")).hexdigest()
+    if digest != "789de1eaf8bdbc0ec69462645288781cc3e14394ef597a74fac3050fe060ad46":
+        raise SystemExit("Unexpected sign-in baseline")
+    payload = {}
+    backup = {index: original}
+    for path in [old, "shop/assets/shop-signin.css"]:
+        content = (root / path).read_bytes()
+        suffix = hashlib.sha256(content).hexdigest()[:12]
+        name = str(PurePosixPath(path).with_suffix("." + suffix + PurePosixPath(path).suffix))
+        payload[name] = content
+        try:
+            backup[name] = read_file(ftp, name)
+        except error_perm as exc:
+            if not str(exc).startswith("550"):
+                raise
+    js, css = [("/" + name[5:]).encode() for name in payload]
+    if js in original and css in original:
+        updated = original
+    else:
+        if original.count(b"/assets/SignIn-player-account.js") != 3 or original.count(b"</head>") != 1:
+            raise SystemExit("Unexpected Shop index")
+        updated = original.replace(b"/assets/SignIn-player-account.js", js)
+        updated = updated.replace(b"</head>", b'<link rel="stylesheet" href="' + css + b'">\n</head>')
+    payload[index] = updated
+    replace_verified(ftp, list(payload), payload, backup, "shop sign-in")
+
+
 def main():
     root, files = check_manifest()
     host = os.environ.get("FTP_HOST", "").strip()
@@ -197,6 +228,10 @@ def main():
             find_site_root(ftp, os.environ.get("FTP_REMOTE_DIR", "").strip())
             if b"battleasia" not in read_file(ftp, "index.html").lower():
                 raise SystemExit("The selected server folder does not contain the BattleAsia player entry point.")
+            if os.environ.get("UPLOAD_SIGNIN") == "true":
+                phase = "publish standalone sign-in"
+                publish_signin(ftp, root)
+                return
             if os.environ.get("UPLOAD_FRONTEND") == "true":
                 phase = "publish the frontend"
                 publish(ftp, root, files)

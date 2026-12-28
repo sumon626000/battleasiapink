@@ -3,6 +3,10 @@ name: Hostinger FTP check
 on:
   workflow_dispatch:
     inputs:
+      upload_signin:
+        description: Publish only the standalone shop sign-in design
+        type: boolean
+        default: false
       upload_api:
         description: Also publish the three version-checked Laravel files
         type: boolean
@@ -33,6 +37,7 @@ jobs:
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_REMOTE_DIR: ${{ vars.FTP_REMOTE_DIR }}
+          UPLOAD_SIGNIN: ${{ inputs.upload_signin }}
           UPLOAD_API: ${{ inputs.upload_api }}
           UPLOAD_FRONTEND: ${{ inputs.upload_frontend }}
         run: python3 deploy/check_ftps.py
