@@ -3077,3 +3077,11 @@ html[data-theme] body .ash-dw .ash-dw-head .ash-brand-word{display:inline!import
 html[data-theme] body .ash-dw .ash-dw-motion{background:transparent!important;color:var(--menu-ink)!important;border-color:var(--menu-line)!important;box-shadow:none!important}
 html[data-theme] body .m-drawer.m-drawer--dash .ld-panel .ld-head{flex-direction:row!important;direction:ltr;justify-content:space-between!important}
 html[data-theme] body .m-drawer.m-drawer--dash .ld-panel .ld-head .ld-brand{order:-1!important;margin:0!important}
+
+/* The shadow stays below the axle instead of orbiting with the wheel. */
+.spw .spw-stage{border-radius:50%;box-shadow:0 16px 36px -8px rgb(var(--aa-shadow-rgb,76 35 145) / .32);isolation:isolate}
+.spw .spw-frame{position:absolute;inset:0;overflow:hidden;border-radius:50%;contain:paint}
+.spw .spw-stage .spw-rotor{filter:none;transform-origin:50% 50%;transition:none!important;backface-visibility:hidden}
+.spw .spw-result{min-height:1.6em}
+.spp-card:has(.spw){overflow-x:hidden}
+.spp-card .spp-sub,.spp-card [role=timer]{font-variant-numeric:tabular-nums}

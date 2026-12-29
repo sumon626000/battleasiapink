@@ -124,11 +124,28 @@ try{
  $u->balance=500;$u->saveQuietly();
  $act($u,'accept',$item);
  check($u->fresh()->balance==400,'escrow debit');
+ $evidence=$act($player,'message',$item+['image'=>$doc,'proof'=>true])->getData()->data;
+ $file=['message_id'=>$evidence->files[0]->id];
+ check($evidence->files[0]->is_proof && !isset($evidence->messages[1]->attachment),'proof metadata only');
+ blocked(fn()=>$act($u,'message',$item+['proof'=>true,'image'=>$doc]),403,'only payer sends proof');
+ blocked(fn()=>$act($fund,'attachment',$item+$file),403,'third party file blocked');
+ check($reviewDoc('attachment',$item+$file)->getData()->data->type==='jpg','admin evidence review');
+ check($act($u,'list')->getData()->data->orders->data[0]->unread===2,'unread notifications');
+ $act($u,'thread',$item+['typing'=>true,'seen'=>$file['message_id']]);
+ $thread=$act($player,'thread',$item)->getData()->data;
+ check($thread->messages[1]->seen && in_array('agent',$thread->typing),'seen and typing');
+ check(!$act($u,'list')->getData()->data->orders->data[0]->unread,'unread cleared');
+ blocked(fn()=>$act($u,'message',$item+['pdf'=>$doc]),422,'false PDF blocked');
+ $pdf=base64_encode("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF");
+ $sent=$act($u,'message',$item+['pdf'=>$pdf])->getData()->data;
+ check($act($player,'attachment',$item+['message_id'=>$sent->files[1]->id])->getData()->data->content===$pdf,'PDF download');
+
  blocked(fn()=>$act($u,'release',$item),409,'no release before payment');
  $act($player,'paid',$item+['reference'=>'QA-'.bin2hex(random_bytes(6))]);
  $act($u,'release',$item);
  blocked(fn()=>$act($u,'release',$item),409,'no repeat release');
  check($player->fresh()->balance==600,'buyer credited');
+ blocked(fn()=>$act($player,'message',$item+['body'=>'late']),409,'closed thread read only');
  $fund->balance=1;$fund->saveQuietly();
  blocked(fn()=>$reviewDoc('settle',$item),422,'commission funding required');
  check(!$manual->player(req($player,['agent_id'=>$id,'action'=>'list']))->getData()->data->stats,'commission hidden from customer');
@@ -139,6 +156,8 @@ try{
  $sell=['side'=>'sell','request_id'=>(string)Illuminate\Support\Str::uuid()]+$buy;
  $item=['order_id'=>$act($player,'reserve',$sell)->getData()->data->id];
  $act($u,'accept',$item);
+ blocked(fn()=>$act($player,'attachment',$item+$file),404,'same participants cannot mix order files');
+ blocked(fn()=>$act($player,'message',$item+['proof'=>true,'image'=>$doc]),403,'sell side proof restricted to buyer');
  blocked(fn()=>$act($player,'reserve',['amount'=>1,'price'=>1,'request_id'=>(string)Illuminate\Support\Str::uuid()]+$buy),422,'combined daily cap');
  DB::table('agent_manual_orders')->where('id',$item['order_id'])->update(['expires_at'=>now()->subMinute()]);
  $manual::expire();
@@ -185,6 +204,8 @@ try{
  blocked($release,409,'repeat release blocked');
  check($read($u)->income->units==20000,'commission snapshot');
  check($read($u)->periods->Today==20000,'daily income');
+ check($read($u,['order_id'=>$oid])->selected->commission_units===20000,'agent sees order commission');
+ check(!isset($read($player,['order_id'=>$oid])->selected->commission_units),'customer cannot see order commission');
  $settlement=fn()=>$shop($u,['order_id'=>$oid,'action'=>'requestSettlement','walletPin'=>$pin]);
  blocked(fn()=>$adm(['action'=>'settle','order_id'=>$oid]),409,'settlement needs request');
  $settlement();

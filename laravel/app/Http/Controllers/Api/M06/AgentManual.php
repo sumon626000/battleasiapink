@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\M06;
 use App\Models\{BalanceHistory, User};
 use App\Support\{AdminAccess, Audit, Ledger};
 use App\Support\M06\{AgentAccess, Rates};
+use App\Support\M06\ManualChat;
 use App\Support\M16\WalletPin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,7 @@ final class AgentManual
         $action=$r->isMethod('post')?$r->validate(['action'=>'required|string'])['action']:'list';
         $identity=in_array($action,['upload','inspect','approve','reject'],true);
         if ($identity && $admin && ($deny=AdminAccess::deny($r,'fraud.act'))) return $deny;
-        if (!$admin && !$identity && !in_array($action,['list','message','thread'],true)) {
+        if (!$admin && !$identity && !in_array($action,['list','message','thread','attachment'],true)) {
             abort_unless(WalletPin::has($u->fresh()),403,'Set a wallet PIN first.');
             if ($deny=WalletPin::guard($r,$u)) return $deny;
         }
@@ -86,11 +87,13 @@ final class AgentManual
                 Audit::log($uid,'agent.identity_'.$action,'bac_agent',(string)$a->id,[],[]);
                 return ['saved'=>true];
             }
+            $role=$admin?'admin':($owner?'agent':'customer');
             $orders=DB::table('agent_manual_orders')->where('agent_id',$a->id);
             if (!$admin && !$owner) $orders->where('customer_id',$uid);
             if ($action==='list') {
                 abort_unless($admin || $owner || (clone $orders)->exists() || (config('agent.manual') && $a->status==='approved' && strtoupper((string)$u->country)===$a->country),403);
                 $list=(clone $orders)->latest('id')->paginate(10,['id','amount','price','currency','side','status','expires_at','seller_id','buyer_id','payment_ref','commission','settled_at']);
+                ManualChat::counts($list,$role);
                 foreach ($list as $row) {
                     $row->seller=(int)$row->seller_id===$uid;
                     unset($row->seller_id,$row->buyer_id);
@@ -135,17 +138,8 @@ final class AgentManual
             }
             $o=$orders->where('id',$r->integer('order_id'))->lockForUpdate()->first();
             abort_unless($o && (!$admin || $uid!==(int)$o->customer_id),403);
-            if (in_array($action,['message','thread'],true)) {
-                $chat=DB::table('agent_manual_messages')->where('order_id',$o->id);
-                if ($action==='message') {
-                    abort_if(in_array($o->status,['completed','cancelled'],true),409);
-                    $body=$r->validate(['body'=>'required|string|max:800'])['body'];
-                    $chat->insert(['order_id'=>$o->id,'sender_id'=>$uid,'role'=>$admin?'admin':($owner?'agent':'customer'),
-                        'created_at'=>now(),'body'=>encrypt($body)]);
-                }
-                $rows=$chat->latest('id')->limit(100)->get(['id','body','role','created_at'])->reverse()->values();
-                foreach ($rows as $row) $row->body=decrypt($row->body);
-                return ['messages'=>$rows];
+            if (in_array($action,['message','thread','attachment'],true)) {
+                return ManualChat::handle($r,$o,$uid,$role,$action);
             }
             $seller=$uid===(int)$o->seller_id;
             $state=$o->status;

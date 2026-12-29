@@ -107,3 +107,26 @@ html[data-theme=dark] .agent-box{--surface:#241e33;--ink:#f6f2ff;--line:#514466;
 .agent-box .ad-manual [role=alert]{color:var(--ink);background:var(--tint);padding:12px;border-radius:10px}
 .agent-box .ad-manual label,.agent-box .ad-manual input,.agent-box .ad-manual select{min-width:0;max-width:100%}
 .agent-box .ad-manual .ad-actions button{flex:1 1 auto;min-height:44px}
+
+.agent-box .mc-panel{min-width:0;padding:clamp(10px,2vw,18px);background:var(--surface);border:1px solid var(--line);border-radius:16px;gap:10px}
+.agent-box .mc-panel .mc-log{min-height:160px;max-height:min(420px,48dvh);overflow-y:auto;overscroll-behavior:contain;gap:9px;padding:10px}
+.agent-box .mc-log p{display:grid;gap:4px;min-width:0;padding:10px 13px;overflow-wrap:anywhere}
+.agent-box .mc-log p small,.agent-box .mc-log p b{color:inherit;font-size:12px;line-height:1.5}
+.agent-box .mc-panel [role=status]:empty{display:none}
+.agent-box .mc-panel form{display:grid;gap:8px;padding:0}
+.agent-box .mc-panel textarea.aa-input{min-height:76px;font-size:16px;box-sizing:border-box}
+.agent-box .mc-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.agent-box .mc-tools label.mc-picker,.agent-box .mc-panel button.mc-proof,.agent-box .mc-panel button.mc-send,.agent-box .mc-panel button.mc-file,.agent-box .mc-dialog a{
+ display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--tint);color:var(--accent);font-size:13px;font-weight:650;line-height:1.3;padding:8px 12px;cursor:pointer;white-space:normal;max-width:100%;box-sizing:border-box;min-width:0}
+.agent-box .mc-tools label.mc-picker{position:relative;overflow:hidden;flex:1 1 auto}
+.agent-box .mc-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.agent-box .mc-picker:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.agent-box .mc-panel button.mc-send,.agent-box .mc-panel button.mc-proof[aria-pressed=true],.agent-box .mc-dialog a{background:#6134c7;color:white;flex:1 1 auto}
+.agent-box .mc-panel .mc-files summary{color:var(--accent);padding:10px 0;cursor:pointer}
+.agent-box .mc-panel .mc-files button{margin:3px}
+.agent-box .mc-dialog{background:var(--surface);color:var(--ink);padding:16px;border-radius:20px;border:1px solid var(--line);max-width:min(90vw,840px);max-height:90dvh;margin:auto;overflow:auto;box-sizing:border-box}
+.agent-box .mc-dialog::backdrop{background:#120d25bb}
+.agent-box .mc-dialog img{display:block;max-width:100%;max-height:68dvh;object-fit:contain;margin:12px auto}
+.agent-box .ad-manual .mc-unread{color:var(--accent);font-weight:700;font-size:14px}
+@media(max-width:520px){.agent-box .ad-manual article:has(.mc-panel){padding:8px}.agent-box .mc-panel{border:0;padding:4px}.agent-box .mc-panel .mc-tools button.mc-send{flex-basis:100%}}
+.mc-unread:empty{display:none}

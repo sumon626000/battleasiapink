@@ -1,11 +1,11 @@
-import {AgentPanel,AgentPortal} from "./agents.js?v=11";
+import {AgentPortal} from "./agents.js?v=18";
 import {
   BacWalletOverview,
   ShopStats,
   packArt,
   shopIcon,
 } from "./shop-overview.js";
-import { l as useShell } from "./router-Dk8Vd9mm.js";
+import { l as useShell, d as useShopParams } from "./router-Dk8Vd9mm.js";
 const element = (...args) => _.createElement(...args);
 const cost = (pack) => Number(pack.quote?.payAmount ?? pack.price);
 const saving = (pack) =>
@@ -443,34 +443,44 @@ function de() {
     qe = J?.currency || k,
     X = J?.kind === `crypto` || Ke === `crypto`,
     Z = X && P > 0 && je <= 0;
-  ((0, _.useEffect)(() => {
-    if (!j || !T) {
-      W(null);
-      return;
-    }
-    let t = new AbortController(),
-      n = window.setTimeout(() => {
-        (Ge(!0),
-          ne(
-            {
-              currency: qe,
-              channel: J?.id,
-              ...(T.pkg ? { packageId: T.pkg.id } : { bac: T.bac }),
-              ...(B ? { coupon: B.code } : {}),
-            },
-            t.signal,
-          )
-            .then(W)
-            .catch((n) => {
-              t.signal.aborted ||
-                (W(null), w(a(n) ? n.message : e(`m06.calc.fail`)));
-            })
-            .finally(() => !t.signal.aborted && Ge(!1)));
-      }, 200);
-    return () => {
-      (t.abort(), window.clearTimeout(n));
-    };
-  }, [j, T, qe, J?.id, B, e]),
+  const [attempt, retryQuote] = _.useState(0);
+  const canPay = !!String(Y?.address ?? "").trim();
+  _.useEffect(() => {
+    if (!j) return;
+    const previous = document.activeElement;
+
+    return () => previous?.focus?.({preventScroll:true});
+  }, [j]);
+  _.useLayoutEffect(()=>{
+    if(!j)return;
+    const title=document.getElementById("sec-pay-title");
+    title?.closest(".sp-dlg")?.scrollTo(0,0);
+    title?.focus({preventScroll:true});
+  },[j,M]);
+  ((0, _.useLayoutEffect)(() => {
+    W(null);
+    w("");
+    Ge(false);
+    if (!j || !T || !J || !canPay) return;
+    Ge(true);
+    const controller = new AbortController();
+    const {signal} = controller;
+    const timer = window.setTimeout(async () => {
+      try {
+        const quote = await ne({
+          currency: qe, channel: J.id,
+          ...(T.pkg ? { packageId: T.pkg.id } : { bac: T.bac }),
+          ...(B ? { coupon: B.code } : {}),
+        }, signal);
+        if (!signal.aborted) W(quote);
+      } catch (err) {
+        if (!signal.aborted) w(a(err) ? err.message : e("m06.calc.fail"));
+      } finally {
+        if (!signal.aborted) Ge(false);
+      }
+    }, 200);
+    return () => {controller.abort(); window.clearTimeout(timer)};
+  }, [j, T, qe, J?.id, Y?.address, B, attempt]),
     (0, _.useEffect)(() => {
       if (!M || !X || !P) return;
       let e = () => Me(Math.max(0, P - Date.now()));
@@ -480,7 +490,7 @@ function de() {
     }, [M, X, P]));
   async function Je(n) {
     if ((n.preventDefault(), !D)) {
-      if (!T || !U) {
+      if (!T || !U || We || !canPay) {
         t(e(`shop.pickPack`));
         return;
       }
@@ -496,7 +506,7 @@ function de() {
         w(e(`shop.trxRequired`));
         return;
       }
-      if (Z) {
+      if (Z || (X && P && Date.now() >= P)) {
         w(e(`shop.cryptoExpired`));
         return;
       }
@@ -557,6 +567,7 @@ function de() {
   }
   function Ye(e) {
     setAgentCode("");
+    Ce(""); Te("");
     (be(e),
       N(!1),
       w(``),
@@ -685,14 +696,6 @@ function de() {
               }),
             ],
           }),
-          (0, v.jsx)(`div`, {
-            className: `aa-head-actions`,
-            children: (0, v.jsxs)(i, {
-              className: `aa-btn aa-btn--outline`,
-              to: `/user/wallet`,
-              children: [(0, v.jsx)(f, { name: `wallet` }), e(`nav.wallet`)],
-            }),
-          }),
         ],
       }),
       element(BacWalletOverview, {
@@ -701,7 +704,7 @@ function de() {
         toggleBalance: shell?.toggleBalance,
         bn,
       }),
-      element(AgentPanel,{bn}),
+
       element(ShopStats, {
         orders: history,
         packs: x,
@@ -835,7 +838,7 @@ function de() {
         ? element(
             "section",
             { id:"payment-status", className: G.length ? "accepted-pay" : "accepted-pay pay-paused", role: "status" },
-            element("strong", null, txt("Payment methods", "পেমেন্ট মাধ্যম")),
+            element("strong", null, G.length ? txt("Payment methods", "পেমেন্ট মাধ্যম") : txt("Deposits paused", "ডিপোজিট বন্ধ")),
             G.length
               ? G.map((channel) =>
                   element(
@@ -851,7 +854,7 @@ function de() {
                   "span",
                   null,
                   txt(
-                    "No payment method is active for your account. You can compare packs and check prices.",
+                    "No payment method is active for your account. Prices are for reference.",
                     "এখন কোনো ডিপোজিট মাধ্যম চালু নেই।",
                   ),
                 ),
@@ -1184,8 +1187,8 @@ function de() {
                             (0, v.jsxs)(`span`, {
                               className: `aa-btn aa-btn--primary aa-btn--block sp-pack-cta`,
                               children: [
-                                (0, v.jsx)(f, { name: `cart` }),
-                                !y ? "…" : !G.length ? txt("Deposits paused","ডিপোজিট বন্ধ") : e(`shop.select`),
+                                G.length ? (0, v.jsx)(f, { name: `cart` }) : null,
+                                !y ? "…" : !G.length ? txt("Paused","সাময়িক বন্ধ") : e(`shop.select`),
                               ],
                             }),
                           ],
@@ -1226,7 +1229,7 @@ function de() {
                   className: `aa-modal-head`,
                   children: [
                     (0, v.jsxs)(`h2`, {
-                      id: `sec-pay-title`,
+                      id: `sec-pay-title`, tabIndex:-1,
                       className: `aa-modal-title`,
                       children: [
                         (0, v.jsx)(`span`, {
@@ -1235,9 +1238,7 @@ function de() {
                             name: M ? `card` : `shield`,
                           }),
                         }),
-                        (0, v.jsx)(te, {
-                          text: e(M ? `shop.pay` : `shop.buyDialogTitle`),
-                        }),
+                        element("span",null,element(te,{text:e(M?"shop.pay":"shop.buyDialogTitle")})),
                       ],
                     }),
                     (0, v.jsx)(`button`, {
@@ -1254,6 +1255,7 @@ function de() {
                       className: `sp-proof`,
                       onSubmit: Je,
                       children: [
+                        element("p",{className:"quote-status"},txt("Check the amount and recipient before paying. Never share your PIN or OTP.","পেমেন্টের আগে পরিমাণ ও প্রাপক মিলিয়ে নিন। PIN বা OTP কাউকে দেবেন না।")),
                         (0, v.jsxs)(`div`, {
                           className: `sp-break`,
                           children: [
@@ -1442,7 +1444,7 @@ function de() {
                                   className: `aa-input`,
                                   placeholder: e(`shop.fromPh`),
                                   "aria-label": e(`shop.from`),
-                                  value: we,
+                                  value: we, autoComplete:"off", spellCheck:false,
                                   onChange: (e) => Te(e.target.value),
                                   maxLength: 120,
                                 }),
@@ -1459,7 +1461,7 @@ function de() {
                                   className: `aa-input`,
                                   placeholder: e(`shop.trxPh`),
                                   "aria-label": e(`shop.trx`),
-                                  value: Se,
+                                  value: Se, required:true, autoComplete:"off", spellCheck:false,
                                   onChange: (e) => Ce(e.target.value),
                                   onBlur: (e) => Ce(e.target.value.trim()),
                                   maxLength: 80,
@@ -1472,7 +1474,7 @@ function de() {
                         ye
                           ? (0, v.jsx)(`p`, {
                               className: `aa-error`,
-                              children: ye,
+                              role:"alert", children: ye,
                             })
                           : null,
                         (0, v.jsxs)(`div`, {
@@ -1482,14 +1484,14 @@ function de() {
                               className: `aa-btn aa-btn--outline`,
                               type: `button`,
                               disabled: D,
-                              onClick: () => N(!1),
+                              onClick: () => {N(false);w("");retryQuote(n=>n+1);},
                               children: e(`shop.dialogBack`),
                             }),
                             (0, v.jsx)(`button`, {
                               className: `aa-btn aa-btn--primary`,
                               type: `submit`,
                               disabled:
-                                D ||
+                                D || We || !canPay ||
                                 Z ||
                                 !J ||
                                 !Y ||
@@ -1619,14 +1621,15 @@ function de() {
                                         className: `sp-ch${r ? ` is-on` : ``}`,
                                         "aria-pressed": r,
                                         onClick: () => {
-                                          (E(t.id),
+                                          if (t.id !== xe) {Ce("");Te("");}
+                                      (E(t.id),
                                             t.currency && A(t.currency));
                                         },
                                         children: [
                                           n
                                             ? (0, v.jsx)(oe, { kind: n })
                                             : (0, v.jsx)(`span`, {
-                                                className: `pay-brand`,
+                                                className: `pay-brand payment-generic`, children:element(f,{name:"card"}),
                                               }),
                                           (0, v.jsxs)(`span`, {
                                             children: [
@@ -1707,8 +1710,11 @@ function de() {
                         (0, v.jsxs)(`aside`, {
                           className: `sp-side`,
                           children: [
-                            (0, v.jsxs)(`div`, {
-                              className: `aa-card aa-card--violet sp-summary`,
+                          !canPay ? element("p",{className:"m06-warn",role:"status"},e("shop.noWallet"))
+                          : We ? element("p",{className:"quote-status",role:"status"},txt("Checking price and fees…","মূল্য ও ফি যাচাই হচ্ছে…"))
+                          : ye ? element("div",{className:"quote-status",role:"alert"},ye,
+                            element("button",{type:"button",className:"aa-btn aa-btn--outline",onClick:()=>retryQuote(n=>n+1)},txt("Retry","আবার চেষ্টা করুন"))) : null,
+                            U && (0, v.jsxs)(`div`, {className: `aa-card aa-card--violet sp-summary`,
                               children: [
                                 (0, v.jsx)(`p`, {
                                   className: `aa-label`,
@@ -1968,7 +1974,7 @@ function de() {
                                 (0, v.jsxs)(`button`, {
                                   className: `aa-btn aa-btn--primary`,
                                   type: `button`,
-                                  disabled: !J || !Y || !U?.ok || We,
+                                  disabled: !J || !canPay || !U?.ok || We || Re,
                                   onClick: () => {
                                     if (!Y) {
                                       t(e(`shop.noWallet`));
@@ -2000,6 +2006,7 @@ function de() {
 }
 function AgentShopRoute(){
   const {t}=ee()
-  return new URLSearchParams(location.search).has("agent") ? element(AgentPortal,{bn:/[\u0980-\u09ff]/.test(t("shop.title"))}) : element(de)
+  const [params]=useShopParams()
+  return params.has("agent") ? element(AgentPortal,{key:params.get("agent"),bn:/[\u0980-\u09ff]/.test(t("shop.title"))}) : element(de)
 }
 export { AgentShopRoute as ShopPage };

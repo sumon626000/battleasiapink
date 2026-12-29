@@ -1,4 +1,5 @@
-function Identity({id,admin=false,status,refresh}){
+function Identity({id,admin=false,status,refresh,bn=false}){
+ const tr=(en,bd)=>bn?bd:en
  const [doc,show]=R.useState(),[error,fail]=R.useState(""),[busy,lock]=R.useState(false)
  async function run(action,form){
   lock(true);fail("")
@@ -6,7 +7,15 @@ function Identity({id,admin=false,status,refresh}){
    let inputs={}
    if(form){
     const file=form.image.files[0]
-    if(!file||file.size>1048576)throw Error("Choose an image up to 1 MB.")
+    if(!file?.size||file.size>1048576||!["image/jpeg","image/png","image/webp"].includes(file.type))
+     throw Error(tr("Choose a JPG, PNG or WebP up to 1 MB.","১ এমবি পর্যন্ত JPG, PNG অথবা WebP বাছুন।"))
+    const image=new Image(),localUrl=URL.createObjectURL(file)
+    try{
+     image.src=localUrl
+     await image.decode().catch(()=>{throw Error(tr("Image cannot be read.","ছবি পড়া যাচ্ছে না।"))})
+     if([image.naturalWidth,image.naturalHeight].some(n=>n<80||n>2048))
+      throw Error(tr("Width and height must each be 80–2048 px.","প্রস্থ ও উচ্চতা আলাদাভাবে ৮০–২০৪৮ পিক্সেল হতে হবে।"))
+    }finally{URL.revokeObjectURL(localUrl)}
     const url=await new Promise((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=no;reader.readAsDataURL(file)})
     inputs={image:url.split(",")[1],kind:form.kind.value,consent:form.consent.checked}
    }
@@ -15,35 +24,103 @@ function Identity({id,admin=false,status,refresh}){
    else{show(null);await refresh()}
   }catch(e){fail(e.message||"Review failed")}finally{lock(false)}
  }
- return <section className="ad-stack"><strong>Identity document · {status||"Not submitted"}</strong>
+ return <section className="ad-stack"><strong>{tr("Identity document","পরিচয়পত্র")} · {status||tr("Not submitted","জমা হয়নি")}</strong>
  {error&&<p role="alert">{error}</p>}
  {admin&&status==="pending"&&(doc?<><span>{doc.kind} · DOB {doc.dob}</span>
  <img alt="Private document" style={{maxWidth:"100%",maxHeight:460}} src={"data:image/jpeg;base64,"+doc.image}/>
  <div className="ad-actions"><Btn disabled={busy} onClick={()=>show(null)}>Hide</Btn>{["reject","approve"].map(k=><Btn key={k} disabled={busy} onClick={()=>{if(confirm(k+" document after checking applicant, country and date of birth?"))run(k)}}>{k}</Btn>)}</div></>:<Btn disabled={busy} onClick={()=>run("inspect")}>Review document</Btn>)}
- {!admin&&(!status||status==="rejected")&&<form onSubmit={e=>{e.preventDefault();run("upload",e.currentTarget)}}>
+ {!admin&&(!status||status==="rejected")&&<form className="identity-review" onSubmit={e=>{e.preventDefault();run("upload",e.currentTarget)}}>
  <label>Document<select className="aa-input" name="kind"><option value="national_id">National ID</option><option value="passport">Passport</option></select></label>
- <label>JPG, PNG or WebP · up to 1 MB<input required type="file" name="image" accept="image/jpeg,image/png,image/webp"/></label>
+ <label>JPG, PNG, WebP · ≤ 1 MB · 80–2048 px<input required type="file" name="image" accept="image/jpeg,image/png,image/webp"/></label>
  <label><input required type="checkbox" name="consent"/> I consent to manual identity review. The image is removed from the review record after a decision or after 7 days pending review.</label>
- <Btn type="submit" disabled={busy}>Submit privately</Btn></form>}
+ <Btn type="submit" disabled={busy}>{tr("Submit privately","যাচাইয়ের জন্য জমা দিন")}</Btn></form>}
  </section>
 }
 function ManualThread({admin,id,order,role}){
- const [rows,set]=R.useState([]),[error,fail]=R.useState(""),[busy,lock]=R.useState(false)
- const seq=R.useRef(0)
- async function read(form){
-  const n=++seq.current
-  try{
-   if(form)lock(true)
-   const result=await api(admin,"/manual",{agent_id:id,order_id:order.id,action:form?"message":"thread",body:form?.body.value})
-   if(form)form.reset()
-   if(n===seq.current){set(result.messages);fail("")}
-  }catch(e){fail(e.message)}finally{if(form)lock(false)}
+ const [data,set]=R.useState({messages:[],files:[],typing:[]}),[error,fail]=R.useState(""),[busy,lock]=R.useState(false)
+ const [proof,mark]=R.useState(false),[file,pick]=R.useState(null),[preview,view]=R.useState(null)
+ const picker=R.useRef(),box=R.useRef(),form=R.useRef(),dialog=R.useRef(),pending=R.useRef(false),seen=R.useRef(0),typed=R.useRef(0)
+ const args={agent_id:id,order_id:order.id}
+ const closed=[data.status,order.status].some(s=>["completed","cancelled"].includes(s))
+ const canProve=!admin&&!order.seller&&(data.status||order.status)!=="requested"
+ function visible(){
+  const el=box.current
+  if(!el||!el.getClientRects().length||document.hidden||!document.hasFocus())return false
+  const rect=el.getBoundingClientRect()
+  return rect.bottom>0&&rect.bottom<=innerHeight&&el.scrollHeight-el.clientHeight-el.scrollTop<32
  }
- R.useEffect(()=>{read();const timer=setInterval(()=>{if(!document.hidden)read()},12000);return ()=>clearInterval(timer)},[])
- return <div className="ad-thread ad-stack">
- <ChatLog last={rows.at(-1)?.id}>{!rows.length&&"No messages yet"}{rows.map(m=><p data-self={role===m.role} key={m.id}><b>{m.role}</b> · {m.created_at}<br/>{m.body}</p>)}</ChatLog>
+ async function sync(send=false){
+  if(pending.current){
+   if(!send||busy)return
+   lock(true)
+   while(pending.current)await new Promise(resolve=>setTimeout(resolve,100))
+   if(!form.current){lock(false);return}
+  }
+  if(!send&&(!box.current?.getClientRects().length||document.hidden))return
+  pending.current=true
+  try{
+   if(visible())seen.current=Number(box.current.dataset.last||0)
+   const payload={...args,action:send?"message":"thread",seen:seen.current}
+   if(send){
+    lock(true);fail("")
+    payload.body=form.current.elements.body.value.trim()
+    if(!payload.body&&!file)throw Error("Write a message or attach a file.")
+    if(proof&&!file)throw Error("Choose a payment screenshot or PDF.")
+    if(file){
+     const encoded=await new Promise((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result.split(",")[1]);reader.onerror=()=>no(Error("Unable to read file."));reader.readAsDataURL(file)})
+     payload[file.type==="application/pdf"?"pdf":"image"]=encoded
+     payload.proof=proof
+    }
+   }else payload.typing=Date.now()-typed.current<6500
+   const result=await api(admin,"/manual",payload)
+   if(!box.current)return
+   const follow=send||!box.current||box.current.scrollHeight-box.current.clientHeight-box.current.scrollTop<32
+   set(result)
+   if(send){form.current?.reset();pick(null);mark(false);typed.current=0}
+   if(follow)requestAnimationFrame(()=>{if(box.current)box.current.scrollTop=box.current.scrollHeight})
+  }catch(e){fail(e.message||"Could not update chat.")}finally{if(send)lock(false);pending.current=false}
+ }
+ R.useEffect(()=>{sync();const timer=setInterval(()=>sync(),6000);return ()=>clearInterval(timer)},[])
+ R.useEffect(()=>{if(preview){dialog.current?.showModal();return ()=>URL.revokeObjectURL(preview.url)}},[preview])
+ async function fetchFile(m){
+  try{
+   fail("")
+   const result=await api(admin,"/manual",{...args,action:"attachment",message_id:m.id})
+   const image=result.type==="jpg"
+   const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(result.content),c=>c.charCodeAt(0))],{type:image?"image/jpeg":"application/octet-stream"}))
+   view({url,image,name:"AG-"+order.id+"-"+m.id+(image?".jpg":".pdf")})
+  }catch(e){fail(e.message||"Unable to load attachment.")}
+ }
+ function fileButton(m){
+  return <Btn key={m.id} className="mc-file" onClick={()=>fetchFile(m)}>{Number(m.is_proof)?"Payment proof":"Attachment"} · {m.attachment_type==="pdf"?"PDF":"Photo"} #{m.id}</Btn>
+ }
+ return <section className="ad-thread ad-stack mc-panel" aria-label="Order chat">
+ <div className="agent-line"><strong>Order chat · AG-{order.id}</strong><small>{closed?"Read only":"Private order"}</small></div>
+ {!!data.files.length&&<details className="mc-files" open={admin&&order.status==="disputed"||undefined}><summary>Files & evidence ({data.files.length})</summary>{data.files.map(fileButton)}</details>}
+ <div ref={box} className="ad-chat mc-log" role="log" data-last={data.messages.at(-1)?.id}>
+ {!data.messages.length&&<small>Ask about this order. Do not share passwords, PINs, OTPs or ID documents.</small>}
+ {data.messages.map(m=><p key={m.id} data-self={m.role===role}><b>{m.role===role?"You":m.role}</b>{m.body&&<span>{m.body}</span>}{m.attachment_type&&fileButton(m)}<small>{m.created_at}{m.role===role&&(m.seen?" · Seen":" · Sent")}</small></p>)}
+ </div>
+ <small role="status">{!closed&&data.typing.length?data.typing.join(", ")+" typing…":""}</small>
  {error&&<p role="alert">{error}</p>}
- {!["completed","cancelled"].includes(order.status)&&<form onSubmit={e=>{e.preventDefault();read(e.currentTarget)}}><label>Never share PINs, OTPs or ID images<textarea className="aa-input" required maxLength={800} name="body"/></label><Btn type="submit" disabled={busy}>Send</Btn></form>}</div>
+ {!closed&&<form ref={form} onSubmit={e=>{e.preventDefault();sync(true)}}>
+ <textarea className="aa-input" name="body" aria-label="Message" placeholder="Write a message…" maxLength={800} disabled={busy} onChange={e=>{typed.current=e.target.value.trim()?Date.now():0}}/>
+ <div className="mc-tools">
+ <label className="mc-picker">{file?"Replace file":"Attach file"}<input ref={picker} type="file" disabled={busy} accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e=>{
+ const f=e.target.files[0];e.target.value="";if(!f)return
+ if(f.size>1048576||!f.size||!["image/jpeg","image/png","image/webp","application/pdf"].includes(f.type)){pick(null);return fail("Choose a JPG, PNG, WebP or PDF up to 1 MB.")}
+ pick(f);fail("")
+ }}/></label>
+ {canProve&&<Btn className="mc-proof" aria-pressed={proof} disabled={busy} onClick={()=>{mark(!proof);if(!proof&&!file)picker.current?.click()}}>{proof?"✓ Payment proof":"Payment proof"}</Btn>}
+ <Btn className="mc-send" type="submit" disabled={busy}>{busy?"Sending…":"Send"}</Btn></div>
+ {file&&<div className="agent-line"><small>{file.name} · {Math.ceil(file.size/1024)} KB</small><Btn disabled={busy} onClick={()=>pick(null)}>Remove</Btn></div>}
+ <small>{proof?"Attach your receipt. Use “I paid” separately to record payment.":"JPG, PNG, WebP or PDF · 1 MB max. Images 80–2048 px."}</small>
+ </form>}
+ {preview&&<dialog ref={dialog} className="mc-dialog" aria-label="Attachment preview" onClose={()=>view(null)}>
+ <div className="agent-line"><strong>{preview.name}</strong><Btn onClick={()=>dialog.current.close()}>Close</Btn></div>
+ {preview.image?<img src={preview.url} alt="Order attachment"/>:<p>PDF attachment. Download only if you trust the sender.</p>}
+ <a href={preview.url} download={preview.name}>Download {preview.image?"photo":"PDF"}</a></dialog>}
+ </section>
 }
 function ManualOrders({id,role}){
  const admin=role==="admin",agent=role==="agent"
@@ -55,6 +132,16 @@ function ManualOrders({id,role}){
   catch(e){if(n===seq.current)fail(e.message)}
  }
  R.useEffect(()=>{load()},[id])
+ const panel=R.useRef()
+ R.useEffect(()=>{
+  const page=data?.orders.current_page
+  if(!page)return
+  const timer=setInterval(()=>{if(document.hidden||!panel.current?.getClientRects().length||busy)return
+   const n=seq.current
+   api(admin,"/manual?agent_id="+id+"&page="+page).then(d=>{if(seq.current===n)set(d)}).catch(()=>{})
+  },20000)
+  return ()=>clearInterval(timer)
+ },[id,data?.orders.current_page,busy])
  async function act(action,o,extra={}){
   if(busy)return
   if(!admin&&!pin.current?.value){pin.current?.focus();return fail("Enter your wallet PIN for this action.")}
@@ -70,7 +157,7 @@ function ManualOrders({id,role}){
  }
  if(!data)return <p role="status">{error||"Loading orders…"}</p>
  const price=data.rate>0?(Number(amount)/data.rate).toFixed(2):null
- return <section className="ad-stack ad-manual">
+ return <section ref={panel} className="ad-stack ad-manual">
  <div className="agent-line"><strong>{data.business} · Manual BAC orders</strong><Btn disabled={busy} onClick={()=>load(data.orders.current_page)}>Refresh</Btn></div>
  {data.stats&&<div className="agent-metrics">{Object.entries(data.stats).map(([k,v])=><div key={k}>{k}<strong>{v} BAC</strong></div>)}</div>}
  {!admin&&<label>Wallet PIN · required for each transaction<input ref={pin} className="aa-input" type="password" inputMode="numeric" autoComplete="off"/></label>}
@@ -86,6 +173,7 @@ function ManualOrders({id,role}){
   return <article className="ad-stack ad-notice" key={o.id}>
   <div className="agent-line"><strong>AG-{o.id} · {admin?"Customer "+o.side:o.seller?"Sell":"Buy"} · {o.amount} BAC</strong><b>{o.price} {o.currency}</b></div>
   <small>{o.status} {["requested","reserved"].includes(o.status)&&" · Deadline "+new Date(o.expires_at).toLocaleString()} {o.payment_ref&&" · Ref "+o.payment_ref}</small>
+  <div className="mc-unread" role="status">{o.unread>0?o.unread+" unread · ":""}{o.proofs>0?o.proofs+" payment proof(s)":""}</div>
   {o.commission!=null&&<small>Commission · {o.commission} BAC {o.settled_at&&" · Paid"}</small>}
   {o.status==="reserved"&&<small>Seller BAC held. Confirm the receiving account in chat before paying. If payment was sent, never cancel. Open a dispute instead.</small>}
   <div className="ad-actions">
@@ -96,8 +184,8 @@ function ManualOrders({id,role}){
   {!admin&&["paid","reserved"].includes(o.status)&&action("dispute","Open dispute")}
   {admin&&o.status==="disputed"&&<>{action("cancel","Refund seller")}{action("release","Release to buyer")}</>}
   {admin&&o.status==="completed"&&!o.settled_at&&o.commission>0&&action("settle","Pay commission")}
-  <Btn onClick={()=>open(chat===o.id?0:o.id)}>{chat===o.id?"Close chat":"Order chat"}</Btn></div>
-  {chat===o.id&&<ManualThread admin={admin} id={id} order={o} role={role}/>}
+  <Btn aria-expanded={chat===o.id} onClick={()=>open(chat===o.id?0:o.id)}>{chat===o.id?"Close chat":"Order chat"}</Btn></div>
+  {chat===o.id&&<ManualThread key={o.id} admin={admin} id={id} order={o} role={role}/>}
   </article>
  })}
  <Pager list={data.orders} change={load}/></section>
@@ -105,7 +193,7 @@ function ManualOrders({id,role}){
 function ManualMarket({a}){
  const [data,set]=R.useState(),[id,choose]=R.useState(0),[error,fail]=R.useState("")
  R.useEffect(()=>{api(false,"/manual").then(set).catch(e=>fail(e.message))},[])
- return <details className="agent-box"><summary>Manual BAC trading</summary><div className="agent-content">
+ return <details className="agent-box"><summary>{a?"Agent dashboard · Manual BAC trading":"Manual BAC trading"}</summary><div className="agent-content">
  {error&&<p role="alert">{error}</p>}
  {a&&<Btn onClick={()=>choose(a.id)}>My agent desk</Btn>}
  {data?.offers.map(x=><Btn key={x.id} onClick={()=>choose(x.id)}>{x.business} · {x.language} · {x.methods}</Btn>)}

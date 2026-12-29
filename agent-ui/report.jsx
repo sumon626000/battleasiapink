@@ -23,13 +23,30 @@ function Revenue({data,bn}){
   const day=new Date(Date.parse(data.today)+(i-6)*86400000).toISOString().slice(0,10)
   return [day,Number(data.daily[day]||0)/10000]
  })
- const max=Math.max(.0001,...days.map(x=>x[1]))
+ const tr=(en,bd)=>bn?bd:en
+ const fmt=v=>v.toLocaleString(bn?"bn-BD":"en-US",{maximumFractionDigits:4})
  const totals=Object.entries(data.periods)
- return <div className="ad-stack">
- <div className="agent-line"><strong>Commission · BAC</strong><Btn onClick={()=>printReport("Commission report · "+data.today,[...totals.map(([k,v])=>k+" · "+v/10000+" BAC"),...days.map(([day,v])=>day+" · "+v+" BAC")])}>Print / PDF</Btn></div>
- <div className="agent-metrics">{totals.map(([k,v])=><div key={k}>{k}<strong>{v/10000}</strong></div>)}</div>
- {days.some(([,v])=>v>0)?<div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:6,alignItems:"end",textAlign:"center",fontSize:12}}>
- {days.map(([day,v])=><div key={day} title={day+" · "+v+" BAC"}>{v}<div style={{height:3+70*v/max,background:"var(--accent)",borderRadius:6,opacity:v?1:.18}}/>{day.slice(5)}</div>)}</div>:<div className="ad-notice">{bn?"গত ৭ দিনে কোনো কমিশন নেই।":"No commission earned in the last 7 days."}</div>}
+ const week=days.reduce((sum,[,v])=>sum+v,0)
+ const max=Math.max(.0001,...days.map(([,v])=>v))
+ const labels={Today:"আজ",Week:"সপ্তাহ",Month:"মাস",Year:"বছর"}
+ const range=days[0][0]+" – "+data.today
+ function exportWeek(){
+  const csv=["Date,Commission (test BAC)",...days.map(([day,v])=>day+","+v.toFixed(4))].join("\r\n")
+  const link=document.createElement("a")
+  link.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}))
+  link.download="commission-7d-"+data.today+".csv"
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+ }
+ return <div className="ad-stack agent-report">
+ <strong>{tr("Commission · BAC","কমিশন · BAC")}</strong>
+ <div className="agent-metrics">{totals.map(([k,v])=><div key={k}>{bn?labels[k]||k:k}<strong>{fmt(v/10000)}</strong></div>)}</div>
+ <div className="agent-line"><strong>{tr("Last 7 days","গত ৭ দিন")}</strong><b>{fmt(week)} BAC</b></div>
+ <small>{range}</small>
+ {week>0?<div className="agent-chart" aria-label={range}>
+ {days.map(([day,v])=><div key={day} title={day+" · "+fmt(v)+" BAC"}><div style={{height:3+70*v/max,background:"var(--accent)",borderRadius:6,opacity:v?1:.18}}/>{day.slice(8)}</div>)}</div>:<small>{tr("No commission earned in this period.","এই সময়ে কোনো কমিশন নেই।")}</small>}
+ <details><summary>{tr("Daily breakdown","দৈনিক হিসাব")}</summary>{days.map(([day,v])=><div className="agent-line" key={day}><time>{day}</time><b>{fmt(v)} BAC</b></div>)}</details>
+ <div className="report-actions"><Btn onClick={exportWeek}>{tr("7-day CSV","৭ দিনের CSV")}</Btn><Btn onClick={()=>printReport("Test commission report · "+data.today,[...totals.map(([k,v])=>k+" · "+v/10000+" BAC"),...days.map(([day,v])=>day+" · "+v+" BAC")])}>{tr("Print / PDF","প্রিন্ট / PDF")}</Btn></div>
  </div>
 }
 function Proof({o,busy,send,view,payer}){

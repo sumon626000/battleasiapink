@@ -236,6 +236,7 @@ class AgentDesk
                 if ($order) {
                     $out['selected']=array_intersect_key((array)$order,array_flip(['id','chat_locked','amount','side','status','rating','resolution','requested_at','created_at','settled_at']));
                     $out['selected']['expires_at']=\Illuminate\Support\Carbon::parse($order->expires_at)->toIso8601String();
+                    if (!$customer) $out['selected']['commission_units']=(int)$order->commission_units;
                     $out['selected']['hasProof']=(bool)$order->proof;
                 }
                 if (isset($chat)) {

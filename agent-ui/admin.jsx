@@ -24,32 +24,37 @@ export function AgentReview(){
    changeQueue(args.queue)
   }catch(e){fail(e.message||"Refresh and retry")}finally{lock(false)}
  }
- return <details className="agent-box" onToggle={e=>{if(e.target!==e.currentTarget)return;if(e.currentTarget.open)run();else choose(0)}}>
+ return <details className="agent-box agent-console" onToggle={e=>{if(e.target!==e.currentTarget)return;if(e.currentTarget.open)run();else choose(0)}}>
  <summary>BAC agents <span>Applications & controls</span></summary>
  <div className="agent-content">
  {list?.summary&&<AgentMonitor summary={list.summary}/>}
  {list?.trialEnabled&&<GatewayTrials/>}
- <strong>Manual deposits · Admin review</strong>
+ <details className="admin-group"><summary>Manual deposits</summary>
  <div className="ad-actions">{[["/wallet/channels","Payment methods"],["/wallet/currencies","Rates"],["/payments/wallet","Receiving wallets"],["/payments/deposit","Review deposits"]].map(([path,label])=><a className="aa-btn aa-btn--outline" href={path} key={path}>{label}</a>)}</div>
  <small>A rate and receiving wallet are required. Confirm the transaction in your merchant account before approval. Market switches below control agents only.</small>
- <div className="agent-line"><strong>Agent markets · applications & new orders</strong>
+ </details>
+ <details className="admin-group"><summary>Agent markets {list&&<span>{list.markets.filter(m=>Number(m.enabled)).length} / {list.markets.length} active</span>}</summary>
+ <div className="agent-line"><strong>Applications & new orders</strong>
  <Btn className="ad-pause" disabled={busy||!list?.markets.some(m=>Number(m.enabled))} onClick={()=>{if(confirm("Pause all agent markets? Existing orders remain available for resolution."))run(1,"/desk",{action:"pause_all"})}}>Pause all agent markets</Btn></div>
  <div className="ad-info">{list?.markets.map(m=><div className="ad-stack" key={m.country}><b>{m.name} · {m.currency}</b><small>{m.languages}</small><small>{Number(m.rate)>0?"1 "+m.currency+" = "+Number(m.rate)+" BAC":"No rate"}</small><small>{m.manual?.join(", ")||"No receiving method"}</small><Btn disabled={busy} onClick={()=>{if(confirm("Change access for "+m.name+"? Existing order support remains available."))run(list.current_page,"/desk",{action:"market",country:m.country,enabled:!Number(m.enabled)})}}>{+m.enabled?"Disable":"Enable"} · {m.country}</Btn><Btn disabled={busy} onClick={()=>{if(confirm("Change manual wallet trading for "+m.name+"?"))run(list.current_page,"/manual",{action:"market",country:m.country,enabled:!Number(m.manual_trading)})}}>{+m.manual_trading?"Pause":"Enable"} manual trades</Btn></div>)}</div>
+ </details>
  <strong>Application queue</strong>
  <form ref={filter} onSubmit={e=>{e.preventDefault();choose(0);run()}}>
  <label>Queue<select name="queue" className="aa-input"><option value="">All queues</option><option value="review">Needs review</option><option value="holds">On hold</option>{list?.trialEnabled&&<><option value="disputed">Disputes</option><option value="settlement">Settlement requests</option></>}</select></label>
  <label>Agent ID<input className="aa-input" name="agent" type="number" min="1"/></label>
  <label>Status<select name="status" className="aa-input"><option value="">All statuses</option>{Object.keys(states).map(s=><option key={s}>{s}</option>)}</select></label>
- <label>Country<input className="aa-input" name="country" maxLength="2" placeholder="BD"/></label>
- <Btn type="submit" disabled={busy}>Refresh</Btn></form>
+ <label>Country<input className="aa-input" name="country" maxLength="2" placeholder="BD" onChange={e=>e.target.value=e.target.value.toUpperCase()}/></label>
+ <Btn type="submit" disabled={busy}>Refresh</Btn>
+ <Btn disabled={busy} onClick={()=>{filter.current.reset();choose(0);run()}}>Clear filters</Btn></form>
+ <details className="admin-group"><summary>Nominate an agent</summary>
  <form onSubmit={e=>{e.preventDefault();run(1,"",fields(e.currentTarget))}}>
  <label>Player ID<input className="aa-input" name="user_id" type="number" min="1" required/></label>
  <label>Business name<input className="aa-input" name="business" minLength="3" maxLength="100" required/></label>
- <Btn type="submit" disabled={busy}>Nominate</Btn></form>
+ <Btn type="submit" disabled={busy}>Nominate</Btn></form></details>
  {error&&<p role="alert">{error}</p>}
- <strong role="status">{list?list.total===0?"No applications match these filters":list.total+(list.total===1?" record":" records"):"Loading applications…"}</strong>
+ <strong role="status">{busy?"Updating…":list?list.total===0?"No applications match these filters":list.total+(list.total===1?" record":" records") :error?"Unable to load applications":"Loading applications…"}</strong>
  {list?.data.map(a=><section className="ad-stack" key={a.id+"-"+a.version}>
- <Btn onClick={()=>choose(id===a.id?0:a.id)}>#{a.id} · {a.business} · {a.country} · User #{a.user_id} · {a.status}{Number(a.holds)>0?" · On hold":""}{Number(a.failed_logins)>=5?" · Login alert":""}{Number(a.unread)>0?" · "+a.unread+" unread":""}{Number(a.disputes)>0?" · "+a.disputes+" disputes":""}</Btn>
+ <Btn aria-expanded={id===a.id} disabled={busy} onClick={()=>choose(id===a.id?0:a.id)}>#{a.id} · {a.business} · {a.country} · User #{a.user_id} · {a.status}{Number(a.holds)>0?" · On hold":""}{Number(a.failed_logins)>=5?" · Login alert":""}{Number(a.unread)>0?" · "+a.unread+" unread":""}{Number(a.disputes)>0?" · "+a.disputes+" disputes":""}</Btn>
  {id===a.id&&<>
  {a.application&&<div className="ad-info">{Object.entries(a.application).map(([k,v])=><div key={k}><small>{k}</small><br/>{v||"—"}</div>)}</div>}
  <p>Last decision · {a.reason||"—"} · {a.verification_ref||"No verification reference"}</p>
@@ -62,14 +67,14 @@ export function AgentReview(){
  <label>Review reason<input name="reason" className="aa-input" required minLength="4" maxLength="250"/></label>
  {states[a.status].includes("approved")&&<label>KYC reference only<input name="verification_ref" className="aa-input" maxLength="80"/></label>}
  {states[a.status].map(s=><Btn type="submit" key={s} value={s} disabled={busy||(s==="approved"&&!Number(a.ready))}>{s}</Btn>)}</form>}
- <strong>Order rules · 100 basis points = 1%</strong>
+ <details className="admin-group"><summary>Commission & order limits</summary><small>100 basis points = 1%</small>
  <form onSubmit={e=>{e.preventDefault();if(confirm("Save commission and limits for future orders?"))run(list.current_page,"/desk",{...fields(e.currentTarget),action:"settings",agent_id:a.id,version:a.version})}}>
  <label>Language<input name="language" className="aa-input" required defaultValue={a.language||""}/></label>
  <label>Public payment methods<input className="aa-input" name="methods" maxLength="120" defaultValue={a.methods||""}/></label>
  <small>Commission = fixed BAC + percentage. Tier rate replaces base at threshold. Capped at order amount.</small>
  {[["fixed_bac","Fixed BAC",1000],["tier_min","Tier threshold · 0 off",400000],["tier_bps","Tier rate (bps)",10000],["commission_bps","Commission (bps)",10000],["daily_limit","Daily BAC · 0 disables",1000000],["add_stock","Add trial stock",1000000]].map(([k,l,m])=><label key={k}>{l}<input className="aa-input" required name={k} type="number" min="0" max={m} defaultValue={a[k]||0}/></label>)}
  <label>Reason<input name="reason" className="aa-input" required minLength="4"/></label>
- <Btn type="submit" disabled={busy}>Save rules</Btn></form>
+ <Btn type="submit" disabled={busy}>Save rules</Btn></form></details>
  <ManualOrders role="admin" id={id}/><Desk admin id={id} queue={queue} key={queue}/></>}
  </section>)}
  <Pager list={list} change={p=>{choose(0);run(p)}}/>
@@ -111,6 +116,8 @@ function GatewayTrials(){
 }
 
 function AgentMonitor({summary:s}){
+ const [query,search]=R.useState("")
+ const audit=(s.audit||[]).filter(e=>[e.action,e.entity_type,e.entity_id,e.actor_id??"System",e.created_at].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
  const o=s.orders
  const rows=[["Needs review",s.applications],["Approved",s.approved],["On hold",s.holds]]
  if(o)rows.push(["Trial disputes",o.disputes],["Trial volume",o.volume],["Requested BAC",o.requested/10000],["Settled BAC",o.paid/10000])
@@ -124,6 +131,10 @@ function AgentMonitor({summary:s}){
  }
  return <div className="ad-stack"><div className="agent-line"><strong>All markets</strong><Btn onClick={download}>Export CSV</Btn></div>
  <div className="agent-metrics">{rows.map(([label,n])=><div key={label}>{label}<strong>{Number(n).toLocaleString("en",{maximumFractionDigits:4})}</strong></div>)}</div>
- <details><summary>Recent admin and order activity</summary>{s.audit.map(e=><p key={e.id}>{e.created_at} · {e.action} · {e.entity_type} #{e.entity_id} · Actor {e.actor_id??"System"}</p>)}</details>
+ <details className="admin-group"><summary>Recent activity <span>{audit.length} / {s.audit?.length||0}</span></summary>
+ <label>Search recent activity<input type="search" className="aa-input" placeholder="Action, record ID or actor" value={query} onChange={e=>search(e.target.value)}/></label>
+ <ul className="admin-audit">{audit.map(e=><li key={e.id}><div><strong>{e.action}</strong><small>{e.entity_type} #{e.entity_id} · Actor {e.actor_id??"System"}</small></div>
+ <time dateTime={e.created_at}>{e.created_at}</time></li>)}</ul>
+ {!audit.length&&<p role="status">{query?"No matching activity":"No recent activity"}</p>}</details>
  </div>
 }

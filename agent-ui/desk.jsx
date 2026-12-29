@@ -9,7 +9,7 @@ const Btn=({children,...props})=><button type="button" className="aa-btn aa-btn-
 function Pager({list,change}){
  return list?.last_page>1?<div className="agent-line"><Btn disabled={!list.prev_page_url} onClick={()=>change(list.current_page-1)}>←</Btn>{list.current_page} / {list.last_page}<Btn disabled={!list.next_page_url} onClick={()=>change(list.current_page+1)}>→</Btn></div>:null
 }
-function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue=""}){
+function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue="",applicationStatus=""}){
  const [data,set]=R.useState(null),[error,fail]=R.useState(""),[busy,lock]=R.useState(false),[page,go]=R.useState(1),[oid,select]=R.useState(0)
  const tr=(en,bd)=>bn?bd:en
  const dashboard=!!tab&&tab!=="account"
@@ -41,6 +41,7 @@ function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue=""}){
   try{
    if(data?.pinRequired&&["create","release","requestSettlement"].includes(action)){
     extra.walletPin=pin.current?.value||""
+    if(action==="requestSettlement"&&!extra.walletPin.trim()) {pin.current?.focus();fail(tr("Enter your wallet PIN.","ওয়ালেট PIN দিন।"));return}
     if(pin.current)pin.current.value=""
    }
    const res=await api(admin,"/desk",{...extra,agent_id:id,order_id:oid||null,action})
@@ -55,6 +56,7 @@ function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue=""}){
   e.preventDefault()
   const form=e.currentTarget,body=fields(form),file=body.file
   delete body.file
+  if(!body.body?.trim())return fail(tr("Enter a message.","বার্তা লিখুন।"))
   if(file?.size){
    if(file.size>1048576)return fail("Maximum image size is 1 MB.")
    try{
@@ -79,12 +81,12 @@ function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue=""}){
  {error&&<p role="alert">{error}</p>}
  {!dashboard&&data?.security&&<section className="ad-stack">
  <strong>{tr("Account security","অ্যাকাউন্ট সুরক্ষা")}</strong>
- <div className="agent-checks">{[["email",tr("Email","ইমেইল")],["phone",tr("Phone","ফোন")],["twoFactor","2FA"],["walletPin","Wallet PIN"],["country",tr("Country","দেশ")]].map(([k,label])=><span key={k}>{data.security[k]?"✓":"○"} {label}</span>)}<span>KYC · {data.security.kyc}</span></div>
+ <div className="agent-checks">{[["email",tr("Email","ইমেইল")],["phone",tr("Phone","ফোন")],["twoFactor","2FA"],["walletPin","Wallet PIN"],["country",tr("Country","দেশ")]].map(([k,label])=><span key={k} data-check={data.security[k]?"ready":"missing"}>{data.security[k]?"✓":"○"} {label}</span>)}<span>KYC · {data.security.kyc}</span></div>
  {!data.accessReady&&<small>{tr("Access requires verified account details, an active PIN, 2FA and admin approval.","প্রবেশের জন্য অ্যাকাউন্ট যাচাই, সক্রিয় PIN, 2FA ও অ্যাডমিন অনুমোদন দরকার।")}</small>}
  {["none","rejected"].includes(data.security.kyc)&&<form onSubmit={submitAge}>
  <label>{tr("Date of birth · 18+","জন্মতারিখ · ১৮+")}<input name="dateOfBirth" className="aa-input" required type="date"/></label>
  <Btn type="submit" disabled={busy}>{tr("Submit for age review","বয়স যাচাইয়ের জন্য পাঠান")}</Btn></form>}
- {["pending","approved"].includes(data.security.kyc)&&<Identity id={id} status={data.security.identity} refresh={load}/>}
+ {!["sandbox","suspended","frozen","rejected"].includes(applicationStatus)&&["pending","approved"].includes(data.security.kyc)&&<Identity bn={bn} id={id} status={data.security.identity} refresh={load}/>}
  <details><summary>{tr("Recent sign-ins","সাম্প্রতিক লগইন")}</summary>
  {data.logins.length===0&&<small>{tr("No sign-in history","লগইন ইতিহাস নেই")}</small>}
  {data.logins.map((l,i)=><p key={i}>{l.created_at} · {[l.browser,l.os,l.country].filter(Boolean).join(" · ")} · {Number(l.success)?tr("Successful","সফল"):tr("Incomplete","অসম্পূর্ণ")}</p>)}</details></section>}
@@ -96,30 +98,45 @@ function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue=""}){
  {!dashboard&&inc&&<div className="agent-metrics">{[["Available",data.stock],["Reserved",data.reserved],["Disputed",data.disputes],["Volume",inc.volume||0],["Commission",inc.units/10000],["Unsettled",inc.unpaid/10000]].map(([k,v])=><div key={k}>{k}<strong>{v}</strong></div>)}</div>}
  {inc&&data.periods&&(!dashboard||["income","home"].includes(tab))&&<Revenue data={data} bn={bn}/>}</div>
  {showOrders&&<div className="ad-stack">
- {data.pinRequired&&((customer&&!oid)||(o?.status==="paid"&&!payer)||(!customer&&o?.status==="completed"&&!o.requested_at&&!o.settled_at))&&<label>Wallet PIN<input ref={pin} type="password" autoComplete="off" inputMode="numeric" className="aa-input"/></label>}
+ {data.pinRequired&&((customer&&!oid)||(o?.status==="paid"&&!payer))&&<label>Wallet PIN<input ref={pin} type="password" autoComplete="off" inputMode="numeric" className="aa-input"/></label>}
  {customer&&!oid&&<form onSubmit={e=>{e.preventDefault();const f=e.currentTarget;send("create",{...fields(f),request_id:crypto.randomUUID()},f)}}>
  <label>Test order<select name="side" className="aa-input"><option value="buy">Buy BAC</option><option value="sell">Sell BAC</option></select></label>
  <label>Test BAC<input className="aa-input" type="number" required name="amount" min="1" max="400000"/></label>
  <Btn type="submit" disabled={busy}>Reserve</Btn></form>}
- <div className="agent-line"><strong>{tab==="chat"?"Order chats":"Orders"} · {orders.total}</strong><small>{live?"● Connected":"Auto refresh"}</small>{!customer&&orders.total>0&&<Btn onClick={download}>CSV · {page}</Btn>}</div>
- {!orders.total&&<div className="ad-notice">{tr("No orders yet. New orders will appear here.","নতুন অর্ডার এখানে দেখা যাবে।")}</div>}
- {!oid&&orders.data.map(x=><Btn key={x.id} aria-pressed={oid===x.id} className="ad-order" onClick={()=>{set(null);select(x.id)}}><span>#{x.id} · {x.side}</span><strong>{tab==="chat"?(x.last_chat||"Start chat"):tab==="income"?x.commission_units/10000+" BAC":x.amount+" BAC"}</strong><span>{x.settled_at?"Credited":x.status}{+x.unread?" · "+x.unread+" new":""}{x.requested_at&&!x.settled_at?" · Requested":""} →</span></Btn>)}
+ <div className="agent-line order-heading"><strong>{tab==="chat"?tr("Order chats","অর্ডার চ্যাট"):tr("Orders","অর্ডার")} · {orders.total}</strong>
+ <small className="ad-pill" data-online={live}>{live?tr("● Connected","● সংযুক্ত"):tr("Auto refresh","স্বয়ংক্রিয় আপডেট")}</small>
+ {!customer&&!oid&&orders.total>0&&<Btn onClick={download}>{tr("CSV · Page","CSV · পৃষ্ঠা")} {page}</Btn>}</div>
+ {!orders.total&&<div className="ad-notice desk-empty"><strong>{tab==="chat"?tr("No conversations yet","এখনও কোনো চ্যাট নেই"):tr("No orders yet","এখনও কোনো অর্ডার নেই")}</strong>
+ <span>{tab==="chat"?tr("Each order has its own chat. New conversations appear here.","প্রতিটি অর্ডারের চ্যাট এখানে দেখা যাবে।"):tr("New orders appear here automatically.","নতুন অর্ডার এখানে নিজে থেকেই দেখা যাবে।")}</span></div>}
+ {!oid&&orders.data.map(x=><Btn key={x.id} className="ad-order" onClick={()=>{set(null);select(x.id)}}>
+ <span>#{x.id} · {x.side}{+x.unread>0&&<b className="order-new">{x.unread} {tr("new","নতুন")}</b>}</span>
+ <strong>{tab==="chat"?(x.last_chat||tr("Start chat","চ্যাট শুরু করুন")):tab==="income"?(x.status==="completed"?x.commission_units/10000:0)+" BAC":x.amount+" BAC"}</strong>
+ <span data-state={x.status}>{x.settled_at?tr("Credited","জমা হয়েছে"):tab==="income"&&x.status==="completed"&&x.commission_units>0&&!x.requested_at?tr("Requestable","আবেদনযোগ্য"):x.status}{x.requested_at&&!x.settled_at?" · "+tr("Requested","অনুরোধ করা হয়েছে"):""} →</span></Btn>)}
  {!oid&&<Pager list={orders} change={p=>{select(0);go(p)}}/>}
  {oid>0&&<Btn onClick={()=>{set(null);select(0)}}>← Back</Btn>}
  {o&&<div className="ad-stack"><strong>#{oid} · {o.status} · {o.amount} BAC</strong>
  {o.status==="reserved"&&<TrialClock until={o.expires_at}/>}
  <Proof key={oid} o={o} send={send} busy={busy} payer={!admin&&payer} view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewProof"})}/>
  <Btn onClick={()=>printReport("Trial receipt #"+oid,[o.created_at,o.side+" · "+o.amount+" BAC",o.status,o.resolution||""])}>Receipt · Print / PDF</Btn>
- {!customer&&o.requested_at&&!o.settled_at&&<small>Settlement requested · {o.requested_at}</small>}
- {!customer&&!admin&&o.status==="completed"&&!o.requested_at&&!o.settled_at&&action("requestSettlement","Request settlement")}
+ {!customer&&!admin&&o.status==="completed"&&<section className="settlement-panel">
+ <div className="agent-line"><strong>{tr("Order commission","অর্ডার কমিশন")}</strong>
+ <span className="market-stock"><img width="21" height="21" src="/assets/bac-coin.webp?v=13" alt=""/>{(Number(o.commission_units||0)/10000).toLocaleString(bn?"bn-BD":"en-US",{maximumFractionDigits:4})} BAC</span></div>
+ {o.settled_at?<strong className="settled">{tr("Credited","জমা হয়েছে")} · {o.settled_at}</strong>
+ :o.requested_at?<span>{tr("Awaiting admin approval","অ্যাডমিন অনুমোদনের অপেক্ষায়")} · {o.requested_at}</span>
+ :o.commission_units>0?<><small>{tr("Admin approval credits your test commission wallet.","অনুমোদনের পর আপনার টেস্ট কমিশন ওয়ালেটে জমা হবে।")}</small>
+ {data.pinRequired&&<label>{tr("Wallet PIN","ওয়ালেট PIN")}<input ref={pin} type="password" autoComplete="off" inputMode="numeric" className="aa-input"/></label>}
+ {action("requestSettlement",tr("Request settlement","কমিশনের আবেদন"))}</>:<small>{tr("No commission on this order.","এই অর্ডারে কমিশন নেই।")}</small>}
+ </section>}
+ {admin&&o.requested_at&&!o.settled_at&&<small>Settlement requested · {o.requested_at}</small>}
  {admin&&<Btn disabled={busy} onClick={()=>send("moderate",{locked:!Number(o.chat_locked)})}>{Number(o.chat_locked)?"Reopen chat":"Pause chat"}</Btn>}
  {Number(o.chat_locked)>0&&<strong>Messaging paused by support</strong>}
- {o.resolution&&<p>{o.resolution}</p>}
+ {o.resolution&&<p className="order-resolution">{o.resolution}</p>}
+ {!admin&&["reserved","paid"].includes(o.status)&&<OrderDispute key={oid} id={oid} tr={tr} busy={busy} send={send}/>}
  <div className="ad-actions">
  {!admin&&o.status==="reserved"&&payer&&Date.parse(o.expires_at)>Date.now()&&action("paid","Simulate payment")}
  {!admin&&o.status==="reserved"&&(payer||Date.parse(o.expires_at)<=Date.now())&&action("cancel","Cancel reservation")}
  {!admin&&o.status==="paid"&&!payer&&action("release","Confirm receipt & release")}
- {["reserved","paid"].includes(o.status)&&action("dispute","Open dispute",true)}
+ {admin&&["reserved","paid"].includes(o.status)&&action("dispute","Open dispute",true)}
  {admin&&o.status==="disputed"&&<>{action("release","Release",true)}{action("cancel","Refund",true)}</>}
  {admin&&o.status==="completed"&&o.requested_at&&!o.settled_at&&action("settle","Mark commission settled")}
  {customer&&o.status==="completed"&&!o.rating&&[1,2,3,4,5].map(n=><Btn key={n} disabled={busy} onClick={()=>send("rate",{rating:n})}>{n} ★</Btn>)}
@@ -128,9 +145,9 @@ function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue=""}){
  {(!dashboard||!!o)&&data?.messages&&<div className="ad-stack ad-thread" key={oid}><strong>{oid?"Order #"+oid:tr("Application messages","আবেদনের বার্তা")}</strong>
  <ChatLog key={oid} last={data.messages.at(-1)?.id}>{!data.messages.length&&<small>{tr("No messages yet","এখনও কোনো বার্তা নেই")}</small>}{data.messages.map(m=><p key={m.id} data-self={m.role===(admin?"admin":customer?"customer":"agent")}><b>{Number(m.private)?"Private note":m.role}</b> · {m.created_at}{m.seen_at?" · Seen":""}<br/>{m.body}{!!Number(m.attached)&&<ChatImage view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewImage",message_id:m.id})}/>}</p>)}</ChatLog>
  {data.typing&&<small role="status">Typing…</small>}
- {(admin||!Number(o?.chat_locked))&&<form onSubmit={postMessage}>
- <label>{tr("Message · Never share OTP or PIN","বার্তা · OTP বা PIN দেবেন না")}<textarea onChange={()=>{if(oid&&!admin&&Date.now()-typed.current>9000){typed.current=Date.now();api(false,"/desk",{agent_id:id,order_id:oid,action:"typing"}).catch(()=>{})}}} className="aa-input" name="body" required maxLength="1000"/></label>
- {oid>0&&<label>Attach image · 1 MB max<input type="file" name="file" accept="image/png,image/jpeg,image/webp"/></label>}
+ {(admin||!Number(o?.chat_locked))&&<form className="chat-compose" onSubmit={postMessage}>
+ <label>{tr("Message · Never share OTP or PIN","বার্তা · OTP বা PIN দেবেন না")}<textarea onChange={()=>{if(oid&&!admin&&Date.now()-typed.current>9000){typed.current=Date.now();api(false,"/desk",{agent_id:id,order_id:oid,action:"typing"}).catch(()=>{})}}} placeholder={tr("Write a message…","বার্তা লিখুন…")} className="aa-input" name="body" required maxLength="1000"/></label>
+ {oid>0&&<ChatAttachment bn={bn}/>}
  {admin&&<label><input type="checkbox" name="private" value="1"/>Private note</label>}
  <Btn type="submit" disabled={busy}>{tr("Send","পাঠান")}</Btn></form>}</div>}</div>
  </div>
@@ -144,5 +161,59 @@ function ChatImage({view}){
 function ChatLog({last,children}){
  const box=R.useRef(null),follow=R.useRef(true)
  R.useLayoutEffect(()=>{if(follow.current)box.current.scrollTop=box.current.scrollHeight},[last])
- return <div ref={box} role="log" className="ad-chat" onScroll={({currentTarget:t})=>{follow.current=t.scrollHeight-t.scrollTop-t.clientHeight<48}}>{children}</div>
+ return <div ref={box} role="log" tabIndex={0} className="ad-chat" onScroll={({currentTarget:t})=>{follow.current=t.scrollHeight-t.scrollTop-t.clientHeight<48}}>{children}</div>
+}
+
+function ChatAttachment({bn}){
+ const field=R.useRef(null)
+ const [preview,set]=R.useState(""),[error,fail]=R.useState("")
+ const tr=(en,bd)=>bn?bd:en
+ function clear(){
+  if(field.current)field.current.value=""
+  set("");fail("")
+ }
+ R.useEffect(()=>{
+  const form=field.current.form
+  form.addEventListener("reset",clear)
+  return ()=>form.removeEventListener("reset",clear)
+ },[])
+ R.useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview)},[preview])
+ function pick(e){
+  const file=e.target.files[0]
+  set("");fail("")
+  if(!file)return
+  if(!["image/jpeg","image/webp","image/png"].includes(file.type)||!file.size||file.size>1048576){
+   e.target.value=""
+   fail(tr("Choose a JPG, PNG or WebP up to 1 MB.","১ এমবি পর্যন্ত JPG, PNG বা WebP বাছুন।"))
+   return
+  }
+  set(URL.createObjectURL(file))
+ }
+ return <div className="chat-file">
+ <label>{tr("Attach image","ছবি যুক্ত করুন")} · JPG, PNG, WebP · 1 MB
+ <input ref={field} type="file" name="file" accept="image/png,image/jpeg,image/webp" onChange={pick}/></label>
+ {preview&&<div className="agent-line"><img src={preview} alt={tr("Attachment preview","ছবির প্রিভিউ")} onError={()=>{clear();fail(tr("Invalid image","ছবিটি সঠিক নয়"))}}/><Btn onClick={clear}>{tr("Remove","সরান")}</Btn></div>}
+ {error&&<small role="alert">{error}</small>}
+ </div>
+}
+
+
+function OrderDispute({id,tr,busy,send}){
+ const [reason,setReason]=R.useState("")
+ const box=R.useRef(null)
+ const count=reason.trim().length
+ return <details ref={box} className="order-dispute">
+  <summary>{tr("Open dispute","অভিযোগ করুন")} · #{id}</summary>
+  <form onSubmit={event=>{
+   event.preventDefault()
+   if(!busy&&count>=4&&confirm(tr("Submit dispute for order","এই অর্ডারে অভিযোগ জমা দেবেন")+" #"+id+"?"))send("dispute",{reason:reason.trim()})
+  }}>
+   <label htmlFor="order-reason">{tr("What went wrong?","কী সমস্যা হয়েছে?")}</label>
+   <small id="reason-note">{tr("Both parties can read this. Never include passwords, PINs or OTPs.","উভয় পক্ষই দেখতে পারবেন। পাসওয়ার্ড, PIN বা OTP লিখবেন না।")}</small>
+   <textarea id="order-reason" rows="3" required minLength={4} maxLength={200} aria-describedby="reason-note reason-size" disabled={busy} value={reason} onChange={e=>setReason(e.target.value)}/>
+   <small id="reason-size">{tr("Minimum 4 characters","অন্তত ৪ অক্ষর")} · {reason.length}/200</small>
+   <div className="ad-actions"><button type="button" disabled={busy} onClick={()=>{setReason("");box.current.open=false;box.current.querySelector("summary").focus()}}>{tr("Cancel","বাতিল")}</button>
+   <button type="submit" disabled={busy||count<4}>{tr("Submit dispute","জমা দিন")}</button></div>
+  </form>
+ </details>
 }
