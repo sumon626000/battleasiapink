@@ -188,14 +188,19 @@ class AgentDesk
                 ->addSelect('scores.rating','scores.review_count','scores.trades')
                 ->orderByDesc('scores.rating')->orderByDesc('scores.review_count')->orderByDesc('scores.trades')->orderBy('a.id')->limit(5)->get();
             $agents=$agents->paginate(20);
-            foreach ($agents as $card) P2P::card($card);
+            $closed=DB::table('bac_agent_orders')->whereIn('agent_id',$agents->getCollection()->pluck('id'))
+                ->whereIn('status',['completed','cancelled'])->groupBy('agent_id')->selectRaw('agent_id,count(*) as total')->pluck('total','agent_id');
+            foreach ($agents as $card) {
+                P2P::card($card);
+                $card->closed_count=(int)$closed->get($card->id,0);
+            }
             P2P::reputation($agents->getCollection(),'bac_agent_orders');
             $currency=DB::table('bac_agent_markets')->where('country',$market)->where('enabled',1)->value('currency');
             $rate=$currency && \App\Support\M06\Rates::currency($currency)?->enabled ? \App\Support\M06\Rates::current($currency)?->bac_per_unit : null;
             return $this->ok(['leaders'=>$leaders,'currency'=>$currency,'rate'=>$rate,
                 'prefs'=>DB::table('bac_agent_preferences')->where('customer_id',$uid)->get()->keyBy('agent_id'),
                 'recent'=>DB::table('bac_agent_orders')->where('customer_id',$uid)->where('status','completed')->orderByDesc('id')->limit(30)->get(['agent_id','side','amount'])->unique('agent_id')->keyBy('agent_id'),
-                'agents'=>$agents,'previous'=>DB::table('bac_agent_orders')->where('customer_id',$uid)->distinct()->get(['agent_id']),'balance'=>DB::table('bac_agent_trials')->where('user_id',$uid)->value('balance') ?? 1000]);
+                'agents'=>$agents,'previous'=>DB::table('bac_agent_orders')->where('customer_id',$uid)->groupBy('agent_id')->selectRaw('agent_id,MAX(id) as latest,COUNT(*) as order_count')->orderByDesc('latest')->get(),'balance'=>DB::table('bac_agent_trials')->where('user_id',$uid)->value('balance') ?? 1000]);
         }
         return DB::transaction(function() use($r,$uid,$id,$oid,$action,$admin,$sandbox,$u,$market){
             $agents=DB::table('bac_agents')->where('id',$id);

@@ -9,8 +9,8 @@ const Btn=({children,...props})=><button type="button" className="aa-btn aa-btn-
 function Pager({list,change}){
  return list?.last_page>1?<div className="agent-line"><Btn disabled={!list.prev_page_url} onClick={()=>change(list.current_page-1)}>←</Btn>{list.current_page} / {list.last_page}<Btn disabled={!list.next_page_url} onClick={()=>change(list.current_page+1)}>→</Btn></div>:null
 }
-function Desk({initialAmount="",quote,initialSide="buy",admin=false,customer=false,id,bn=false,refresh,tab="",queue="",applicationStatus=""}){
- const [data,set]=R.useState(null),[error,fail]=R.useState(""),[busy,lock]=R.useState(false),[page,go]=R.useState(1),[oid,select]=R.useState(0)
+function Desk({initialOrder=0,initialAmount="",quote,initialSide="buy",admin=false,customer=false,id,bn=false,refresh,tab="",queue="",applicationStatus=""}){
+ const [data,set]=R.useState(null),[error,fail]=R.useState(""),[busy,lock]=R.useState(false),[page,go]=R.useState(1),[oid,select]=R.useState(initialOrder)
  const tr=(en,bd)=>bn?bd:en
  const dashboard=!!tab&&tab!=="account"
  const showOrders=tab!=="account"&&tab!=="home"
@@ -69,7 +69,7 @@ function Desk({initialAmount="",quote,initialSide="buy",admin=false,customer=fal
  }
  const orders=tab==="account"?null:data?.orders,o=data?.selected?.id===oid?data.selected:null,inc=data?.income
  const payer=o&&customer===(o.side==="buy")
- const action=(k,label,reason=false)=><Btn disabled={busy} onClick={()=>{
+ const action=(k,label,reason=false)=><Btn data-action={k} disabled={busy} onClick={()=>{
   const note=reason?prompt("Reason visible to both parties"):null
   if(reason&&!note)return
   if(confirm(label+" · #"+oid+"?"))send(k,reason?{reason:note}:{})
@@ -80,8 +80,8 @@ function Desk({initialAmount="",quote,initialSide="buy",admin=false,customer=fal
  }
  return <div className="ad-stack">
  {error&&<p role="alert">{error}</p>}
- {!dashboard&&data?.security&&<section className="ad-stack">
- <strong>{tr("Account security","অ্যাকাউন্ট সুরক্ষা")}</strong>
+ {!dashboard&&data?.security&&<details className="account-check-panel" open={tab!=="account"||applicationStatus!=="sandbox"}>
+ <summary>{tr("Account security","অ্যাকাউন্ট সুরক্ষা")}</summary><section className="ad-stack">
  <div className="agent-checks">{[["email",tr("Email","ইমেইল")],["phone",tr("Phone","ফোন")],["twoFactor","2FA"],["walletPin","Wallet PIN"],["country",tr("Country","দেশ")]].map(([k,label])=><span key={k} data-check={data.security[k]?"ready":"missing"}>{data.security[k]?"✓":"○"} {label}</span>)}<span>KYC · {data.security.kyc}</span></div>
  {!data.accessReady&&<small>{tr("Access requires verified account details, an active PIN, 2FA and admin approval.","প্রবেশের জন্য অ্যাকাউন্ট যাচাই, সক্রিয় PIN, 2FA ও অ্যাডমিন অনুমোদন দরকার।")}</small>}
  {["none","rejected"].includes(data.security.kyc)&&<form onSubmit={submitAge}>
@@ -90,7 +90,7 @@ function Desk({initialAmount="",quote,initialSide="buy",admin=false,customer=fal
  {!["sandbox","suspended","frozen","rejected"].includes(applicationStatus)&&["pending","approved"].includes(data.security.kyc)&&<Identity bn={bn} id={id} status={data.security.identity} refresh={load}/>}
  <details><summary>{tr("Recent sign-ins","সাম্প্রতিক লগইন")}</summary>
  {data.logins.length===0&&<small>{tr("No sign-in history","লগইন ইতিহাস নেই")}</small>}
- {data.logins.map((l,i)=><p key={i}>{l.created_at} · {[l.browser,l.os,l.country].filter(Boolean).join(" · ")} · {Number(l.success)?tr("Successful","সফল"):tr("Incomplete","অসম্পূর্ণ")}</p>)}</details></section>}
+ {data.logins.map((l,i)=><p key={i}>{l.created_at} · {[l.browser,l.os,l.country].filter(Boolean).join(" · ")} · {Number(l.success)?tr("Successful","সফল"):tr("Incomplete","অসম্পূর্ণ")}</p>)}</details></section></details>}
  {dashboard&&!data&& !error&&<p role="status">Loading…</p>}
  {dashboard&&data&&!orders&&<strong>Access restricted. Check account security in Shop.</strong>}
  <div className={o&&showOrders?"ad-split":"ad-pass"}>{orders&&<>{!dashboard&&<strong className="ad-notice">{tr("Sandbox only · No real BAC or money. Never send funds.","শুধু পরীক্ষা · আসল BAC নয়। টাকা পাঠাবেন না।")}</strong>}
@@ -108,7 +108,7 @@ function Desk({initialAmount="",quote,initialSide="buy",admin=false,customer=fal
  <small>{quote?.agents?.data.find(x=>x.id===id)?.methods} · {tr("Simulation only. Reserve test BAC, then use the order chat. Never send real funds.","শুধু পরীক্ষা। টেস্ট BAC রিজার্ভ করে অর্ডার চ্যাট ব্যবহার করুন। টাকা পাঠাবেন না।")}</small></div>}
  <Btn className="aa-btn aa-btn--primary" type="submit" disabled={busy||!(direction==="buy"?data.canBuy:data.canSell)}>{review?tr("Confirm reservation","নিশ্চিত করুন"):tr("Review order","অর্ডার দেখুন")}</Btn></form>}
  <OrderChanges rows={orders.data}/>
- <div className="agent-line order-heading"><strong>{tab==="chat"?tr("Order chats","অর্ডার চ্যাট"):tr("Orders","অর্ডার")} · {orders.total}</strong>
+ <div className="agent-line order-heading">{oid>0?<Btn onClick={()=>{set(null);select(0)}}>← {tr("Orders","অর্ডার")}</Btn>:<strong>{tab==="chat"?tr("Order chats","অর্ডার চ্যাট"):tr("Orders","অর্ডার")} · {orders.total}</strong>}
  <small className="ad-pill" data-online={live}>{live?tr("● Connected","● সংযুক্ত"):tr("Auto refresh","স্বয়ংক্রিয় আপডেট")}</small>
  {!customer&&!oid&&orders.total>0&&<Btn onClick={download}>{tr("CSV · Page","CSV · পৃষ্ঠা")} {page}</Btn>}</div>
  {!orders.total&&<div className="ad-notice desk-empty"><strong>{tab==="chat"?tr("No conversations yet","এখনও কোনো চ্যাট নেই"):tr("No orders yet","এখনও কোনো অর্ডার নেই")}</strong>
@@ -118,10 +118,10 @@ function Desk({initialAmount="",quote,initialSide="buy",admin=false,customer=fal
  <strong>{tab==="chat"?(x.last_chat||tr("Start chat","চ্যাট শুরু করুন")):tab==="income"?(x.status==="completed"?x.commission_units/10000:0)+" BAC":x.amount+" BAC"}</strong>
  <span data-state={x.status}>{x.settled_at?tr("Credited","জমা হয়েছে"):tab==="income"&&x.status==="completed"&&x.commission_units>0&&!x.requested_at?tr("Requestable","আবেদনযোগ্য"):x.status}{x.requested_at&&!x.settled_at?" · "+tr("Requested","অনুরোধ করা হয়েছে"):""} →</span></Btn>)}
  {!oid&&<Pager list={orders} change={p=>{select(0);go(p)}}/>}
- {oid>0&&<Btn onClick={()=>{set(null);select(0)}}>← Back</Btn>}
- {o&&<div className="ad-stack"><div className="order-strip"><strong>#{oid}</strong><span data-state={o.status}>{o.status}</span><b>{o.amount} BAC</b></div>
+
+ {o&&<div className="ad-stack" key={"order-"+oid}><div className="order-strip"><strong>#{oid}</strong><span data-state={o.status}>{o.status}</span><b>{o.amount} BAC</b></div>
  {o.status==="reserved"&&<TrialClock until={o.expires_at}/>}
- <Proof key={oid} o={o} send={send} busy={busy} payer={!admin&&payer} view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewProof"})}/>
+ <Proof key={"proof-"+oid} o={o} send={send} busy={busy} payer={!admin&&payer} view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewProof"})}/>
  <Btn onClick={()=>printReport("Trial receipt #"+oid,[o.created_at,o.side+" · "+o.amount+" BAC",o.status,o.resolution||""])}>Receipt · Print / PDF</Btn>
  {!customer&&!admin&&o.status==="completed"&&<section className="settlement-panel">
  <div className="agent-line"><strong>{tr("Order commission","অর্ডার কমিশন")}</strong>
@@ -136,7 +136,7 @@ function Desk({initialAmount="",quote,initialSide="buy",admin=false,customer=fal
  {admin&&<Btn disabled={busy} onClick={()=>send("moderate",{locked:!Number(o.chat_locked)})}>{Number(o.chat_locked)?"Reopen chat":"Pause chat"}</Btn>}
  {Number(o.chat_locked)>0&&<strong>Messaging paused by support</strong>}
  {o.resolution&&<p className="order-resolution">{o.resolution}</p>}
- {!admin&&["reserved","paid"].includes(o.status)&&<OrderDispute key={oid} id={oid} tr={tr} busy={busy} send={send}/>}
+ {!admin&&["reserved","paid"].includes(o.status)&&<OrderDispute key={"dispute-"+oid} id={oid} tr={tr} busy={busy} send={send}/>}
  <div className="ad-actions">
  {!admin&&o.status==="reserved"&&payer&&Date.parse(o.expires_at)>Date.now()&&action("paid","Simulate payment")}
  {!admin&&o.status==="reserved"&&(payer||Date.parse(o.expires_at)<=Date.now())&&action("cancel","Cancel reservation")}
@@ -147,7 +147,7 @@ function Desk({initialAmount="",quote,initialSide="buy",admin=false,customer=fal
  <AgentFeedback o={o} busy={busy} send={send} role={admin?"admin":customer?"customer":"agent"}/>
  </div></div>}
  </div>}</>}
- {(!dashboard||!!o)&&data?.messages&&<div className="ad-stack ad-thread" key={oid}><strong>{oid?tr("Order chat #","অর্ডার চ্যাট #")+oid:tr("Application messages","আবেদনের বার্তা")}</strong>
+ {(!dashboard||!!o)&&data?.messages&&<div id={tab==="account"?"application-chat":undefined} className="ad-stack ad-thread" key={oid}><strong>{oid?tr("Order chat #","অর্ডার চ্যাট #")+oid:tr("Application messages","আবেদনের বার্তা")}</strong>
  <ChatLog key={oid} last={data.messages.at(-1)?.id}>{!data.messages.length&&<small>{tr("No messages yet","এখনও কোনো বার্তা নেই")}</small>}{data.messages.map(m=><p key={m.id} data-self={m.role===(admin?"admin":customer?"customer":"agent")}><span className="msg-meta"><b>{Number(m.private)?"Private note":m.role===(admin?"admin":customer?"customer":"agent")?tr("You","আপনি"):m.role}</b><small>{m.created_at}{m.seen_at?tr(" · Seen"," · দেখা হয়েছে"):""}</small></span>{m.body&&<LocalText body={m.body}/>}{!!Number(m.attached)&&<ChatImage view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewImage",message_id:m.id})}/>}</p>)}</ChatLog>
  {data.typing&&<small role="status">Typing…</small>}
  {(admin||!Number(o?.chat_locked))&&<form className="chat-compose" onSubmit={postMessage}>

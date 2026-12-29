@@ -1,4 +1,6 @@
-function Marketplace({bn}){
+function Marketplace({bn,market}){
+ const [filters,showFilters]=R.useState(false), [active,setActive]=R.useState(0)
+ const choices=R.useRef({language:new Set(),methods:new Set()})
  const [side,setSide]=R.useState("buy"),[amount,amountSet]=R.useState(""),[note,notify]=R.useState("")
  const search=R.useRef(),favorites=R.useRef(),last=R.useRef(null)
  async function pref(x,flag){
@@ -20,7 +22,15 @@ function Marketplace({bn}){
   amountSet(minimum.current.value);pending(true);fail("")
   try{
    const result=await api(false,"/desk?"+params)
-   if(seq===request.current)set(result)
+   if(seq===request.current){
+    for(const key of ["language","methods"]){
+     const values=result.agents.data.map(a=>a[key])
+     if(key==="language")values.push(market?.languages)
+     values.forEach(v=>v?.split(/[,;]+/).map(m=>m.trim()).filter(Boolean).forEach(m=>choices.current[key].add(m)))
+    }
+    setActive(["favorites","search","language","amount","method","online"].filter(k=>!["","0"].includes(params.get(k))).length)
+    set(result)
+   }
   }catch(e){if(seq===request.current){fail(e.message);set(null)}}
   finally{if(seq===request.current)pending(false)}
  }
@@ -38,42 +48,45 @@ function Marketplace({bn}){
   },30000)
   return ()=>clearInterval(timer)
  },[data,id])
- return <div className="ad-stack">
- {id>0&&<><Btn onClick={()=>choose(0)}>← {tr("All agents","সব এজেন্ট")}</Btn><Desk customer initialAmount={last.current?.amount||amount} quote={data} initialSide={last.current?.side||side} id={id} key={id} bn={bn} refresh={()=>load(data.agents.current_page,ref.current.value)}/></>}
+ return <div className={id?"agent-box ad-portal p2p-order":"agent-box ad-portal p2p-browse"}>
+ {id>0&&<><Btn onClick={()=>choose(0)}>← {tr("All agents","সব এজেন্ট")}</Btn><Desk customer initialOrder={last.current?.order||0} initialAmount={last.current?.amount||amount} quote={data} initialSide={last.current?.side||side} id={id} key={id} bn={bn} refresh={()=>load(data.agents.current_page,ref.current.value)}/></>}
  <div className="ad-stack" hidden={!!id} style={id?{display:"none"}:{}}>
- <div className="c-tabs"><Btn aria-pressed={side==="buy"} onClick={()=>setSide("buy")}>{tr("Buy BAC","BAC কিনুন")}</Btn><Btn aria-pressed={side==="sell"} onClick={()=>setSide("sell")}>{tr("Sell BAC","BAC বিক্রি করুন")}</Btn></div>
- <small>{tr("Sandbox · Test BAC only. Do not transfer money.","শুধু টেস্ট BAC। টাকা পাঠাবেন না।")} {data?.rate>0?"1 "+data.currency+" = "+Number(data.rate)+" BAC":tr("Rate unavailable","রেট নেই")}</small>
+ <section className="exchange-filters"><div className="trade-bar"><div className="c-tabs"><Btn aria-pressed={side==="buy"} onClick={()=>setSide("buy")}><MarketIcon name="down"/>{tr("Buy BAC","BAC কিনুন")}</Btn><Btn aria-pressed={side==="sell"} onClick={()=>setSide("sell")}><MarketIcon name="up"/>{tr("Sell BAC","BAC বিক্রি করুন")}</Btn></div>
+ <span className="trade-rate">{data?.rate>0?"1 "+data.currency+" = "+Number(data.rate)+" BAC":loading?"…":tr("Rate unavailable","রেট নেই")}</span>
+ {data&&<details className="trade-orders"><summary><MarketIcon name="orders"/>{tr("My orders","আমার অর্ডার")} · {data.previous.reduce((n,x)=>n+Number(x.order_count||1),0)}</summary><div>{!data.previous.length&&tr("No orders yet","অর্ডার নেই")}{data.previous.map(x=><Btn key={x.agent_id} onClick={()=>{last.current=null;choose(x.agent_id)}}>{data.agents.data.find(a=>+a.id===+x.agent_id)?.business||"AG-"+x.agent_id} · {x.order_count||1}</Btn>)}</div></details>}</div>
+ <small className="exchange-warning"><MarketIcon name="notice"/>{tr("Sandbox · Test BAC only. Do not transfer money.","শুধু টেস্ট BAC। টাকা পাঠাবেন না।")}</small>
  {note&&<p role="status">{note}</p>}
- <form className="ad-filters market-search c-search" onSubmit={e=>{e.preventDefault();load(1,ref.current.value)}}>
-  <label>{tr("Agent","এজেন্ট")}<input ref={search} className="aa-input" placeholder="Search" maxLength="60"/></label>
-  <label>{tr("Language","ভাষা")}<input ref={ref} className="aa-input" placeholder={tr("English","বাংলা")}/></label>
-  <label>{tr("Payment method","পেমেন্ট মাধ্যম")}<input ref={method} placeholder={tr("Any method","সব মাধ্যম")} className="aa-input" maxLength="50"/></label>
-  <label>{tr("Amount · BAC","পরিমাণ · BAC")}<input type="number" inputMode="numeric" min="1" max="400000" className="aa-input" ref={minimum} placeholder="BAC"/></label>
-  <label><input ref={favorites} type="checkbox"/>★ {tr("Favorites","পছন্দের")}</label>
-  <label><input ref={online} type="checkbox"/>{tr("Available only","শুধু চালু")}</label>
+ <button type="button" className="trade-filter-toggle" aria-expanded={filters} aria-controls="market-query" onClick={()=>showFilters(!filters)}><MarketIcon name="filter"/>{tr("Filters","ফিল্টার")}{active>0?" · "+active:""}<MarketIcon name="chevron"/></button>
+ <form id="market-query" data-open={filters} className="ad-filters market-search c-search" onSubmit={e=>{e.preventDefault();load(1,ref.current.value)}}>
+  <label>{tr("Agent","এজেন্ট")}<span className="trade-field"><MarketIcon name="search"/><input ref={search} className="aa-input" placeholder="Search" maxLength="60"/></span></label>
+  <label>{tr("Language","ভাষা")}<span className="trade-field"><MarketIcon name="globe"/><input list="trade-language" ref={ref} className="aa-input" placeholder={tr("Any","সব")}/></span></label>
+  <label>{tr("Payment method","পেমেন্ট মাধ্যম")}<span className="trade-field"><MarketIcon name="card"/><input list="trade-methods" ref={method} placeholder={tr("Any method","সব মাধ্যম")} className="aa-input" maxLength="50"/></span></label>
+  <label>{tr("Amount · BAC","পরিমাণ · BAC")}<span className="trade-field"><MarketIcon name="coin"/><input type="number" inputMode="numeric" min="1" max="400000" className="aa-input" ref={minimum} placeholder="BAC"/></span></label>
+  <label><input ref={favorites} type="checkbox" role="switch"/>{tr("Favorites","পছন্দের")}</label>
+  <label><input ref={online} type="checkbox" role="switch"/>{tr("Available only","শুধু চালু")}</label>
   <div className="market-actions"><button className="aa-btn aa-btn--primary" type="submit" disabled={loading}>{tr("Find agents","খুঁজুন")}</button>
   <Btn onClick={e=>{e.currentTarget.form.reset();load()}}>{tr("Clear","মুছুন")}</Btn></div>
- </form>
+ </form>{["language","methods"].map(k=><datalist key={k} id={"trade-"+k}>{Array.from(choices.current[k]).sort().map(v=><option value={v} key={v}/>)}</datalist>)}</section>
  {loading&&<p role="status">{tr("Finding agents…","এজেন্ট খোঁজা হচ্ছে…")}</p>}
  {error&&<p role="alert">{error}</p>}
  {!loading&&data&&<><div className="market-summary" aria-live="polite"><strong>{tr("Agents","এজেন্ট")} · {data.agents.total}</strong><span className="market-stock">{tr("Test balance","টেস্ট ব্যালেন্স")} <img src="/assets/bac-coin.webp?v=13" width="20" height="20" alt="BAC"/>{Number(data.balance).toLocaleString(bn?"bn-BD":"en-US",{maximumFractionDigits:4})}</span></div>
  {!data.agents.total&&<div className="ad-notice market-empty" role="status"><NavGlyph tab="market"/><strong>{tr("No matching agents in your region","আপনার অঞ্চলে কোনো এজেন্ট মেলেনি")}</strong><span>{tr("Clear filters or check again later.","ফিল্টার মুছুন অথবা পরে আবার দেখুন।")}</span></div>}
- <AgentRanks cards={data.leaders||data.agents.data} prefs={data.prefs}/>
+ {data.leaders?.length>0&&<AgentRanks cards={data.leaders} prefs={data.prefs}/>}
  <div className="ad-cards">{data.agents.data.map(x=>{
   const p=data.prefs[x.id]||{},repeat=data.recent[x.id]
   if(+p.blocked)return <article className="ad-card" key={x.id}>{x.business} <Btn onClick={()=>pref(x,"blocked")}>{tr("Unblock","আনব্লক")}</Btn></article>
-  return <MarketCard key={x.id} x={x} bn={bn} side={side} onPick={()=>{last.current=null;choose(x.id)}}>
+  const latest=data.previous?.find(o=>+o.agent_id===+x.id)?.latest
+  return <MarketCard saved={!!+p.favorite} toggle={()=>pref(x,"favorite")} rank={(data.leaders||[]).findIndex(a=>+a.id===+x.id)+1} chat={latest?()=>{last.current={order:+latest};choose(x.id)}:null} key={x.id} x={x} bn={bn} side={side} onPick={()=>{last.current=null;choose(x.id)}}>
    <div className="c-tools">
-    <Btn aria-pressed={!!+p.favorite} onClick={()=>pref(x,"favorite")}>{+p.favorite?"★":"☆"} {tr("Save","পছন্দ")}</Btn>
+    <details className="offer-more"><summary aria-label={tr("More options","আরও অপশন")}>•••</summary>
     {(!x.online||!!+p.watch)&&<Btn aria-pressed={!!+p.watch} onClick={()=>pref(x,"watch")}>{tr("Online alert","অনলাইন নোটিশ")}</Btn>}
     {repeat&&x.online&&repeat.side===side&&<Btn onClick={()=>{last.current=repeat;choose(x.id)}}>{tr("Repeat","আবার")} · {repeat.amount}</Btn>}
-    <details><summary>{tr("More","আরও")}</summary><Btn onClick={()=>pref(x,"blocked")}>{tr("Block","ব্লক")}</Btn><Btn onClick={()=>pref(x,"report")}>{tr("Report","রিপোর্ট")}</Btn></details>
+<Btn onClick={()=>pref(x,"blocked")}>{tr("Block","ব্লক")}</Btn><Btn onClick={()=>pref(x,"report")}>{tr("Report","রিপোর্ট")}</Btn></details>
    </div>
    {amount&&data.rate>0&&<strong>≈ {(+amount/data.rate).toFixed(2)} {data.currency}</strong>}
   </MarketCard>
  })}</div>
  <Pager list={data.agents} change={p=>{choose(0);load(p,ref.current.value)}}/></>}
- {data?.previous?.map(x=><Btn key={x.agent_id} onClick={()=>{last.current=null;choose(x.agent_id)}}>{tr("My orders · Agent","আমার অর্ডার · এজেন্ট")} #{x.agent_id}</Btn>)}
  </div></div>
 }
 // Dial prefixes from M16/data/countries.php. A phone region is independent of market eligibility.
@@ -129,7 +142,7 @@ export function AgentPanel({bn,expanded=false}){
  {expanded&&d?.profile&&<AgentHours p={d.profile} bn={bn} reload={()=>load()}/>}
  {d?.manual&&<ManualMarket a={d.agent}/>}
  {d&&!d.manual&&!d.sandbox&&expanded&&<div className="trade-off"><NavGlyph tab="market"/><div><strong>{tr("Trade with agents","এজেন্টের সঙ্গে কেনাবেচা")}</strong><small>{tr("BAC trading is unavailable right now.","এখন BAC কেনাবেচা বন্ধ।")}</small></div></div>}
- {d?.sandbox&&<div className="agent-box ad-launch">{(d.agent||a?.status==="sandbox")&&<a href={agentLink("home")}><NavGlyph tab="home"/>{tr("Agent dashboard","এজেন্ট ড্যাশবোর্ড")} →</a>}<a href={agentLink("market")}><NavGlyph tab="market"/>{tr("Agent marketplace","এজেন্ট মার্কেটপ্লেস")} →</a></div>}
+ {d?.sandbox&&<div className="agent-box ad-launch">{(d.agent||a?.status==="sandbox")&&<a href={agentLink("home")}><NavGlyph tab="home"/>{tr("Dashboard","ড্যাশবোর্ড")} →</a>}<a href={agentLink("market")}><NavGlyph tab="market"/>{tr("P2P market","P2P বাজার")} →</a></div>}
  <details className="agent-box" open={open} onToggle={e=>{if(e.target===e.currentTarget)toggle(e.currentTarget.open)}}>
  <summary>{expanded&&a?tr("Application & verification","আবেদন ও যাচাই"):a?tr("Agent centre","এজেন্ট সেন্টার"):tr("Become a BAC agent","BAC এজেন্ট হোন")}<span>{a?.status||tr("Apply now","আবেদন করুন")}</span></summary>
  <div className="agent-content">
@@ -187,7 +200,7 @@ export function AgentPanel({bn,expanded=false}){
 
  <label><input type="checkbox" required name="consent" value="1"/>{tr("I agree to admin contact. Do not send ID documents or passwords.","অ্যাডমিনের যোগাযোগে সম্মত। পরিচয়পত্র বা পাসওয়ার্ড পাঠাবেন না।")}</label>
  <button type="submit" className="aa-btn aa-btn--primary" disabled={busy||closed}>{busy?tr("Submitting…","পাঠানো হচ্ছে…"):tr("Submit application →","আবেদন পাঠান →")}</button></form>}
- {(a||error)&&<Btn disabled={busy} onClick={()=>load()}>{tr("Refresh status","অবস্থা দেখুন")}</Btn>}
+ {(a||error)&&<div className="agent-line"><Btn disabled={busy} onClick={()=>load()}>{tr("Refresh status","অবস্থা দেখুন")}</Btn>{expanded&&a&&<a className="thread-jump" href="#application-chat">{tr("Messages","বার্তা")} ↓</a>}</div>}
  {open&&a&&<Desk id={a.id} bn={bn} tab="account" applicationStatus={a.status}/>}
  </div></details>
  {d?.agent&&<Sales bn={bn}/>}

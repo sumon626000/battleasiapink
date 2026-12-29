@@ -52,21 +52,38 @@ function Revenue({data,bn}){
 }
 function Proof({o,busy,send,view,payer}){
  const [error,fail]=R.useState(""),[image,set]=R.useState("")
+ const [draft,selectProof]=R.useState("")
+ const serial=R.useRef(0)
  async function preview(){
   try{set((await view()).image)}catch(e){fail(e.message)}
  }
  function upload(e){
   const file=e.target.files[0]
   if(!file)return
-  if(file.size>1048576)return fail("Maximum 1 MB.")
+  const token=++serial.current
+  e.target.value=""
+  selectProof("")
+  if(!file.size||file.size>1048576||!["image/jpeg","image/png","image/webp"].includes(file.type))return fail("Choose a JPG, PNG or WebP image up to 1 MB.")
   fail("")
   const reader=new FileReader()
-  reader.onload=()=>send("proof",{image:reader.result.split(",")[1]})
+  reader.onload=()=>{
+   const img=new Image()
+   img.onload=()=>{
+    if(token!==serial.current)return
+    if(Math.min(img.width,img.height)<80||Math.max(img.width,img.height)>2048)return fail("Each side must be 80–2048 pixels.")
+    selectProof(reader.result)
+   }
+   img.onerror=()=>{if(token===serial.current)fail("Cannot open this image.")}
+   img.src=reader.result
+  }
   reader.onerror=()=>fail("Cannot read image.")
   reader.readAsDataURL(file)
  }
- return <div>{o.hasProof?<Btn onClick={()=>image?set(""):preview()}>{image?"Hide proof":"View proof"}</Btn>:payer&&["reserved","paid","disputed"].includes(o.status)&&<label>Test proof · JPG, PNG, WebP · 80–2048 px · 1 MB max · no personal data
+ const canUpload=payer&&["reserved","paid","disputed"].includes(o.status)
+ if(!o.hasProof&&!canUpload)return null
+ return <div className="proof-field">{o.hasProof?<Btn onClick={()=>image?set(""):preview()}>{image?"Hide proof":"View proof"}</Btn>:<label><strong>Test payment proof</strong><small>JPG, PNG or WebP · 80–2048 px · Up to 1 MB. Hide personal details.</small>
  <input type="file" disabled={busy} accept="image/png,image/webp,image/jpeg" onChange={upload}/></label>}
+ {!o.hasProof&&draft&&<div className="ad-actions"><img src={draft} alt="Proof preview" style={{maxWidth:"100%",maxHeight:180,objectFit:"contain",width:"100%"}}/><Btn disabled={busy} onClick={()=>selectProof("")}>Remove</Btn><Btn className="aa-btn aa-btn--primary" disabled={busy} onClick={()=>send("proof",{image:draft.split(",")[1]})}>{busy?"Uploading…":"Upload proof"}</Btn></div>}
  {image&&<img style={{width:"100%",maxWidth:540,display:"block"}} src={"data:image/jpeg;base64,"+image} alt="Order payment proof"/>}
  {error&&<p role="alert">{error}</p>}</div>
 }

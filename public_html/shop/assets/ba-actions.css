@@ -1,0 +1,81 @@
+/* BattleAsia shared action palette. Layered overrides take priority over
+   legacy page-level !important rules, including lazy-loaded routes. */
+@layer baActions {
+  :root {
+    --ba-soft:#f2eeff; --ba-surface:#fff; --ba-action-ink:#5728ba;
+    --ba-action-edge:#ae96ee; --ba-action-hover:#e7dfff;
+    --ba-off:#eeeaf6; --ba-off-ink:#61596e;
+    --ba-red:#a61f3c; --ba-blush:#fff0f3;
+    --ba-gradient:linear-gradient(110deg,#6935df,#9145e8);
+    --ba-gradient-hover:linear-gradient(110deg,#5927c8,#7933cf);
+  }
+  html[data-theme=dark] {
+    --ba-soft:#302644; --ba-surface:#211b30; --ba-action-ink:#d7beff;
+    --ba-action-edge:#9274c7; --ba-action-hover:#463465;
+    --ba-off:#352e43; --ba-off-ink:#c1b7d1;
+    --ba-red:#ffafbf; --ba-blush:#482234;
+  }
+  :where(.shop-toggle,.pa-quick,.pa-live-btn,.pa-filters button,.ml-tab,.ar-btn-ghost,.aa-btn--ghost,.btn-ghost,.oauth-btn,.ad-launch a,.quick-values button,
+      .c-tabs button,.pack-tabs button,.as-tabs button,.shop-why-btn,.ba-hub-btn--ghost) {
+    --act-fill:var(--ba-soft); --act-line:transparent;
+  }
+  :where(.ar-btn-outline,.bac-shop-actions>:not(:first-child),.aa-btn--outline,.as-btn--outline,.ml-btn--outline) {
+    --act-fill:var(--ba-surface); --act-line:var(--ba-action-edge);
+  }
+  :is(.admin-side-mode .is-on,.nav-group>a.active,.ml-tab.is-active,.ash-pill.is-active,.pa-actions .pa-quick:first-child,.pa-filters button[aria-pressed=true],.aa-pill[aria-pressed=true],.ar-btn-primary,.ar-btn-gold,.as-btn--primary,.aa-btn--primary,.aa-btn--gold,
+      .ml-btn--primary,.mjd-btn--primary,.nh-btn--primary,.spp-btn--primary,.btn-primary,
+      .signin-submit,.shop-cta-btn,.agent-application button[type=submit],.bac-shop-actions>:first-child,
+      .aa-btn:is([aria-pressed=true],[data-action=paid],[data-action=release]),
+      .ar-pill.is-active,.aa-pill.is-active,.ar-drawer-link.is-active,
+      .as-tabs button[aria-selected=true],.ad-tabs a[aria-current=page],
+      :is(.quick-values,.c-tabs,.pack-tabs) button[aria-pressed=true]) {
+    --act-fill:var(--ba-gradient); --act-hover:var(--ba-gradient-hover);
+    --act-ink:white; --act-line:transparent; --act-shadow:0 3px 9px #5526bd24;
+  }
+  html body :is(.btn-danger,.aa-btn--danger,.m16-btn-danger) {
+    --act-fill:var(--ba-blush); --act-ink:var(--ba-red); --act-line:currentColor;
+    --act-hover:var(--ba-blush);
+  }
+  .bac-shop-actions>:is(button,a):not(:first-child) {
+    --act-fill:#28155280; --act-line:#ffffff99; --act-ink:white; --act-hover:#281552;
+  }
+  .bac-shop-actions>:first-child {--act-line:#ffffffaa}
+  :is(.shop-toggle,.pa-quick,.pa-live-btn,.pa-filters button,.ml-tab,.admin-side-mode .is-on,.nav-group>a.active,.ml-tab.is-active,.ash-pill.is-active,.pa-actions .pa-quick:first-child,.pa-filters button[aria-pressed=true],.aa-pill[aria-pressed=true],.ar-btn-primary,.ar-btn-gold,.ar-btn-outline,.bac-shop-actions>:not(:first-child),.ar-btn-ghost,.as-btn--primary,.as-btn--outline,
+      .aa-btn--primary,.aa-btn--gold,.aa-btn--outline,.aa-btn--ghost,.aa-btn--danger,
+      .ml-btn--primary,.ml-btn--outline,.mjd-btn--primary,.nh-btn--primary,.spp-btn--primary,
+      .btn-primary,.btn-ghost,.btn-danger,.m16-btn-danger,.signin-submit,.shop-cta-btn,.shop-why-btn,
+      .agent-application button[type=submit],.bac-shop-actions>:first-child,.ba-hub-btn--ghost,.oauth-btn,.ad-launch a,
+      .quick-values button,.c-tabs button,.pack-tabs button,.as-tabs button,
+      .ar-pill.is-active,.aa-pill.is-active,.ar-drawer-link.is-active,.ad-tabs a[aria-current=page],
+      .aa-btn:is([aria-pressed=true],[data-action=paid],[data-action=release])) {
+    background:var(--act-fill)!important;
+    color:var(--act-ink,var(--ba-action-ink))!important;
+    border-color:var(--act-line)!important;
+    box-shadow:var(--act-shadow,none)!important;
+    text-shadow:none!important;
+    font-weight:700!important;
+    transition:translate 180ms ease,scale 180ms ease,box-shadow 180ms ease!important;
+    &:not(.admin-side-mode .is-on,.nav-group>a.active,.ml-tab,.ash-pill,.pa-quick,.pa-live-btn,.pa-filters button,.shop-toggle,.ar-btn-pill,.aa-btn--pill,.ar-pill,.aa-pill,.aa-btn--xs,.aa-btn--sm,.btn-sm,.as-btn--sm,.as-tabs button,.pack-tabs button,.quick-values button) {
+      border-radius:14px!important;
+      min-height:44px;
+    }
+    & > :is(span:not([class]),svg:not(.oauth-btn svg)) {color:inherit!important}
+    &:focus-visible {outline:3px solid var(--ba-action-edge)!important;outline-offset:3px!important}
+    &:is(:disabled,[aria-disabled=true]) {
+      background:var(--ba-off)!important;color:var(--ba-off-ink)!important;
+      border-color:transparent!important;box-shadow:none!important;opacity:1!important;transform:none!important;
+    }
+    &:not(:disabled,[aria-disabled=true]) {
+      @media (hover:hover) and (pointer:fine) {
+        &:hover {background:var(--act-hover,var(--ba-action-hover))!important}
+      }
+      @media (prefers-reduced-motion:no-preference) {
+        @media (hover:hover) and (pointer:fine) {
+          &:hover:not(.ar-pill,.aa-pill,.ar-drawer-link,[role=tab]) {transform:none!important;translate:0 -2px}
+        }
+        &:active {translate:none;scale:.98}
+      }
+    }
+    @media (prefers-reduced-motion:reduce) {transition:none!important;transform:none!important}
+  }
+}

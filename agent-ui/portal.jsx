@@ -19,19 +19,18 @@ export function AgentPortal({bn}){
  if(tab==="p2p"){
   const market=d?.markets.find(m=>m.country===d.country)
   return <main className="aa-page aa-page--wide p2p-page">
-   <div className="agent-line"><a href="/user/shop">← {tr("Buy BAC","BAC কিনুন")}</a><a href={agentLink("centre")}>{tr("Agent Centre","এজেন্ট সেন্টার")} →</a></div>
-   <h1 className="aa-h1">P2P <em>{tr("Marketplace","মার্কেটপ্লেস")}</em></h1>
+   <div className="exchange-title"><h1 className="aa-h1">P2P <em>{tr("Marketplace","মার্কেটপ্লেস")}</em></h1><a className="aa-btn aa-btn--outline" href={agentLink("centre")}><MarketIcon name="person"/>{tr("Agent Centre","এজেন্ট সেন্টার")} →</a></div>
    {!d&&!error&&<p role="status">{tr("Loading market…","বাজার লোড হচ্ছে…")}</p>}
    {error&&<div role="alert">{error} <Btn onClick={()=>retry(n=>n+1)}>{tr("Retry","আবার চেষ্টা করুন")}</Btn></div>}
    {d&&<>
     {!d.country&&<p className="p2p-guidance">{tr("Set your country in your player profile to see local agents and payment options.","স্থানীয় এজেন্ট ও পেমেন্ট পদ্ধতি দেখতে প্লেয়ার প্রোফাইলে দেশ সেট করুন।")}</p>}
-    <section className="p2p-context">{[
+    <section className="p2p-context" aria-label="Market details">{[
      [tr("Account market","অ্যাকাউন্টের দেশ"),market?.name||d.country||tr("Country not set","দেশ সেট হয়নি")],
      ...(market?[[tr("Currency","মুদ্রা"),market.currency],
      [tr("Languages","ভাষা"),market.languages?.split(",").join(", ")||"—"]]:[]),
      [tr("Your time zone","আপনার সময় অঞ্চল"),Intl.DateTimeFormat().resolvedOptions().timeZone]
-    ].map(([name,value])=><div key={name}><small>{name}</small><strong>{value}</strong></div>)}</section>
-    {d.sandbox?<Marketplace bn={bn}/>:d.manual?<ManualMarket a={d.agent} expanded/>:<div className="p2p-off"><NavGlyph tab="market"/><div><strong>{tr("Trading unavailable","লেনদেন বন্ধ")}</strong><p>{tr("New orders are not available for your account right now.","এই মুহূর্তে আপনার অ্যাকাউন্টে নতুন অর্ডার নেওয়া হচ্ছে না।")}</p></div></div>}
+    ].map(([name,value],i)=><div key={name} title={name}><MarketIcon name={["globe","coin","chat","clock"][i]}/><small>{name}</small><strong>{value}</strong></div>)}</section>
+    {d.sandbox?<Marketplace bn={bn} market={market}/>:d.manual?<ManualMarket a={d.agent} expanded/>:<div className="p2p-off"><NavGlyph tab="market"/><div><strong>{tr("Trading unavailable","লেনদেন বন্ধ")}</strong><p>{tr("New orders are not available for your account right now.","এই মুহূর্তে আপনার অ্যাকাউন্টে নতুন অর্ডার নেওয়া হচ্ছে না।")}</p></div></div>}
 
    </>}
   </main>
@@ -46,22 +45,44 @@ export function AgentPortal({bn}){
  {d&&(tab==="market"&&d.sandbox?<Marketplace bn={bn}/>:allowed&&tabs.some(([t])=>tab===t)?<Desk id={d.application.id} bn={bn} tab={tab}/>:<p>{tr("Agent access unavailable. Check your application in Shop.","শপে আবেদনের অবস্থা দেখুন।")}</p>)}
  </div></div></main>
 }
-function MarketCard({x,onPick,bn,side,children}){
- const tr=(a,b)=>bn?b:a
- return <article className="ad-card offer-tile">
- <div className="agent-line"><strong className="ad-business"><NavGlyph tab="market"/>{x.business}</strong><span className="ad-pill" data-online={!!Number(x.online)}>{Number(x.online)?tr("● Available","● চালু"):tr("Away","বিরতিতে")}</span></div>
- <details className="offer-profile"><summary>{tr("Agent profile","এজেন্ট প্রোফাইল")} · AG-{x.id}</summary>
- {x.avatar&&<img src={x.avatar} width="54" height="54" loading="lazy" alt="" onError={e=>e.currentTarget.hidden=true}/>}
- <strong>{x.business}</strong><p>{x.public_bio}</p><small>{x.opens===x.closes?tr("All day","সারাদিন"):x.opens+" – "+x.closes} · {x.work_zone}</small>
- <p>{tr("Order limit","অর্ডার সীমা")} · {x.order_cap} BAC</p></details>
- <small>{x.country} · {x.language} · {x.methods||"Trial"}</small>
- <div className="agent-line"><b className="market-stock"><img src="/assets/bac-coin.webp?v=13" alt="" width="20" height="20"/>{Number(x.stock).toLocaleString(bn?"bn-BD":"en-US",{maximumFractionDigits:4})} BAC</b><small>{tr("Daily limit","দৈনিক সীমা")} · {x.daily_limit} BAC</small></div>
- <AgentStars x={x}/>
- {children}<div className="offer-actions">
- {side==="buy"&&<Btn disabled={!x.online||!+x.can_sell||!+x.stock} className="aa-btn aa-btn--primary" onClick={()=>onPick("buy")}>{tr("Buy BAC","BAC কিনুন")}</Btn>}
- {side==="sell"&&<Btn className="aa-btn aa-btn--primary" disabled={!x.online||!+x.can_buy} onClick={()=>onPick("sell")}>{tr("Sell BAC","BAC বিক্রি করুন")}</Btn>}
+function MarketIcon({name}){
+ if(name==="coin")return <img className="trade-coin" alt="" width="19" height="19" src="/assets/bac-coin.webp?v=13"/>
+ const paths={
+  filter:"M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z",chevron:"M6 9l6 6 6-6",down:"M5 5l14 14M8 19h11V8",up:"M5 19L19 5M8 5h11v11",card:"M2 5h20v14H2zM2 10h20M6 15h3",notice:"M12 3L2 21h20ZM12 10v4M12 17v.2",orders:"M5 3h14v18H5zM9 8h6M9 12h6M9 16h3",person:"M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 6 0 0 1 16 0v2",
+  globe:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c-5 5-5 15 0 20 5-5 5-15 0-20",
+  chat:"M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5ZM8 10h8M8 14h5",
+  coin:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 8h6a2 2 0 0 1 0 4H9h5a2 2 0 0 1 0 4H8M10 6v12",
+  clock:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2",
+  star:"M12 2l3 6.3 7 1-5 5 1.2 7L12 18l-6.2 3.3L7 14.3l-5-5 7-1Z",
+  search:"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"
+ }
+ return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
+}
+function MarketCard({x,onPick,bn,side,children,saved,toggle,chat,rank}){
+ const tr=(a,b)=>bn?b:a,online=!!+x.online, buy=side==="buy"
+ const fmt=n=>Number(n).toLocaleString(bn?"bn-BD":"en-US")
+ const title=x.business||"AG-"+x.id
+ const initials=title.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join("").toUpperCase()
+ return <article className="ad-card offer-tile exchange-offer">
+ <div className="merchant-head">
+ <span className="merchant-icon">{initials}{x.avatar&&!x.avatar.includes("/mock/")&&<img src={x.avatar} alt="" onError={e=>e.currentTarget.hidden=true}/>}</span>
+ <div><strong>{title}</strong><small><span className="offer-presence" data-active={online}>{online?tr("Available","অনলাইন"):tr("Away","বিরতিতে")}</span> · {x.language}</small></div>
+ <button type="button" className="save-agent" aria-label={tr("Favorite","পছন্দের")+" "+title} aria-pressed={saved} onClick={toggle}><MarketIcon name="star"/></button>
  </div>
- </article>
+ <div className="merchant-methods">{(x.methods||"Trial").split(/[,;]+/).filter(Boolean).map((m,i)=><span key={i}>{m.trim()}</span>)}</div>
+ <div className="merchant-limit"><div><small>{buy?tr("Available BAC","মজুত BAC"):tr("Order limit","অর্ডার সীমা")}</small><strong><img width="20" height="20" src="/assets/bac-coin.webp?v=13" alt="BAC"/>{fmt(buy?x.stock:x.order_cap)}</strong></div>
+ <div><small>{tr("Daily limit","দৈনিক সীমা")}</small><strong>{fmt(x.daily_limit)} BAC</strong></div></div>
+ {+x.closed_count>0&&<small className="trade-stats">{fmt(x.trades)} {tr("completed","সম্পন্ন")} · {fmt(Math.round(x.trades*100/x.closed_count))}% {tr("completion","সফল")}</small>}
+ <div className="merchant-row"><details className="merchant-info"><summary><MarketIcon name="chevron"/>{tr("Agent profile","এজেন্ট প্রোফাইল")} <span>{rank>0?"#"+rank+" · ":""}{+x.review_count?"★ "+x.rating+" ("+fmt(x.review_count)+")":!+x.closed_count?tr("New agent","নতুন এজেন্ট"):tr("Unrated","রেটিং নেই")}</span></summary>
+ <small>AG-{x.id} · {x.country} · {x.opens===x.closes?tr("All day","সারাদিন"):x.opens+" – "+x.closes} · {x.work_zone}</small>
+ {x.public_bio&&<p>{x.public_bio}</p>}
+ {buy&&<p>{tr("Order limit","অর্ডার সীমা")} · {fmt(x.order_cap)} BAC</p>}
+ <AgentStars x={x}/></details>
+ {children}</div>
+ <div className="merchant-buttons">
+ {chat&&<Btn onClick={chat} aria-label={tr("Latest order chat","শেষ অর্ডারের চ্যাট")+" · "+title}><MarketIcon name="chat"/>{tr("Chat","চ্যাট")}</Btn>}
+ <Btn disabled={!online||(buy?!+x.can_sell||!+x.stock:!+x.can_buy)} className="aa-btn aa-btn--primary" onClick={()=>onPick(side)}>{!online?tr("Offline","অফলাইন"):buy?tr("Buy BAC","BAC কিনুন"):tr("Sell BAC","BAC বিক্রি করুন")}</Btn>
+ </div></article>
 }
 function Portfolio({data,tab,bn}){
  const tr=(a,b)=>bn?b:a
