@@ -9,12 +9,13 @@ const Btn=({children,...props})=><button type="button" className="aa-btn aa-btn-
 function Pager({list,change}){
  return list?.last_page>1?<div className="agent-line"><Btn disabled={!list.prev_page_url} onClick={()=>change(list.current_page-1)}>←</Btn>{list.current_page} / {list.last_page}<Btn disabled={!list.next_page_url} onClick={()=>change(list.current_page+1)}>→</Btn></div>:null
 }
-function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue="",applicationStatus=""}){
+function Desk({initialAmount="",quote,initialSide="buy",admin=false,customer=false,id,bn=false,refresh,tab="",queue="",applicationStatus=""}){
  const [data,set]=R.useState(null),[error,fail]=R.useState(""),[busy,lock]=R.useState(false),[page,go]=R.useState(1),[oid,select]=R.useState(0)
  const tr=(en,bd)=>bn?bd:en
  const dashboard=!!tab&&tab!=="account"
  const showOrders=tab!=="account"&&tab!=="home"
  const typed=R.useRef(0),seq=R.useRef(0),pin=R.useRef()
+ const [qty,setQty]=R.useState(initialAmount),[direction,setDirection]=R.useState(initialSide),[review,reviewing]=R.useState(false)
  async function load(){
   const n=++seq.current
   try{const d=await api(admin,"/desk?queue="+encodeURIComponent(queue)+"&tab="+encodeURIComponent(tab)+"&viewing="+Number((!!oid||!dashboard)&&!document.hidden&&document.hasFocus())+"&agent_id="+id+"&page="+page+(oid?"&order_id="+oid:""))
@@ -99,10 +100,14 @@ function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue="",ap
  {inc&&data.periods&&(!dashboard||["income","home"].includes(tab))&&<Revenue data={data} bn={bn}/>}</div>
  {showOrders&&<div className="ad-stack">
  {data.pinRequired&&((customer&&!oid)||(o?.status==="paid"&&!payer))&&<label>Wallet PIN<input ref={pin} type="password" autoComplete="off" inputMode="numeric" className="aa-input"/></label>}
- {customer&&!oid&&<form onSubmit={e=>{e.preventDefault();const f=e.currentTarget;send("create",{...fields(f),request_id:crypto.randomUUID()},f)}}>
- <label>Test order<select name="side" className="aa-input"><option value="buy">Buy BAC</option><option value="sell">Sell BAC</option></select></label>
- <label>Test BAC<input className="aa-input" type="number" required name="amount" min="1" max="400000"/></label>
- <Btn type="submit" disabled={busy}>Reserve</Btn></form>}
+ {customer&&!oid&&<form onSubmit={e=>{e.preventDefault();const f=e.currentTarget;if(!review){reviewing(true);return}reviewing(false);send("create",{...fields(f),request_id:crypto.randomUUID()},f)}}>
+ <label>{tr("Test order","টেস্ট অর্ডার")}<select value={direction} onChange={e=>{setDirection(e.target.value);reviewing(false)}} name="side" className="aa-input"><option disabled={!data.canBuy} value="buy">{tr("Buy BAC","BAC কিনুন")}</option><option disabled={!data.canSell} value="sell">{tr("Sell BAC","BAC বিক্রি করুন")}</option></select></label>
+ <label>{tr("Amount · Test BAC","পরিমাণ · টেস্ট BAC")}<input className="aa-input" type="number" required value={qty} onChange={e=>{setQty(e.target.value);reviewing(false)}} name="amount" min="1" max={data.cap||400000}/></label>
+ {qty>0&&<div className="ad-notice" aria-live="polite"><strong>{direction==="buy"?tr("Buy","কিনুন"):tr("Sell","বিক্রি")} · {qty} BAC</strong>
+ <div>{tr("Test fee","টেস্ট ফি")} · 0 BAC {quote?.rate>0&&<> · {tr("Total","মোট")} ≈ {(qty/quote.rate).toFixed(2)} {quote.currency}</>}</div>
+ <small>{quote?.agents?.data.find(x=>x.id===id)?.methods} · {tr("Simulation only. Reserve test BAC, then use the order chat. Never send real funds.","শুধু পরীক্ষা। টেস্ট BAC রিজার্ভ করে অর্ডার চ্যাট ব্যবহার করুন। টাকা পাঠাবেন না।")}</small></div>}
+ <Btn className="aa-btn aa-btn--primary" type="submit" disabled={busy||!(direction==="buy"?data.canBuy:data.canSell)}>{review?tr("Confirm reservation","নিশ্চিত করুন"):tr("Review order","অর্ডার দেখুন")}</Btn></form>}
+ <OrderChanges rows={orders.data}/>
  <div className="agent-line order-heading"><strong>{tab==="chat"?tr("Order chats","অর্ডার চ্যাট"):tr("Orders","অর্ডার")} · {orders.total}</strong>
  <small className="ad-pill" data-online={live}>{live?tr("● Connected","● সংযুক্ত"):tr("Auto refresh","স্বয়ংক্রিয় আপডেট")}</small>
  {!customer&&!oid&&orders.total>0&&<Btn onClick={download}>{tr("CSV · Page","CSV · পৃষ্ঠা")} {page}</Btn>}</div>
@@ -114,7 +119,7 @@ function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue="",ap
  <span data-state={x.status}>{x.settled_at?tr("Credited","জমা হয়েছে"):tab==="income"&&x.status==="completed"&&x.commission_units>0&&!x.requested_at?tr("Requestable","আবেদনযোগ্য"):x.status}{x.requested_at&&!x.settled_at?" · "+tr("Requested","অনুরোধ করা হয়েছে"):""} →</span></Btn>)}
  {!oid&&<Pager list={orders} change={p=>{select(0);go(p)}}/>}
  {oid>0&&<Btn onClick={()=>{set(null);select(0)}}>← Back</Btn>}
- {o&&<div className="ad-stack"><strong>#{oid} · {o.status} · {o.amount} BAC</strong>
+ {o&&<div className="ad-stack"><div className="order-strip"><strong>#{oid}</strong><span data-state={o.status}>{o.status}</span><b>{o.amount} BAC</b></div>
  {o.status==="reserved"&&<TrialClock until={o.expires_at}/>}
  <Proof key={oid} o={o} send={send} busy={busy} payer={!admin&&payer} view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewProof"})}/>
  <Btn onClick={()=>printReport("Trial receipt #"+oid,[o.created_at,o.side+" · "+o.amount+" BAC",o.status,o.resolution||""])}>Receipt · Print / PDF</Btn>
@@ -139,17 +144,18 @@ function Desk({admin=false,customer=false,id,bn=false,refresh,tab="",queue="",ap
  {admin&&["reserved","paid"].includes(o.status)&&action("dispute","Open dispute",true)}
  {admin&&o.status==="disputed"&&<>{action("release","Release",true)}{action("cancel","Refund",true)}</>}
  {admin&&o.status==="completed"&&o.requested_at&&!o.settled_at&&action("settle","Mark commission settled")}
- {customer&&o.status==="completed"&&!o.rating&&[1,2,3,4,5].map(n=><Btn key={n} disabled={busy} onClick={()=>send("rate",{rating:n})}>{n} ★</Btn>)}
+ <AgentFeedback o={o} busy={busy} send={send} role={admin?"admin":customer?"customer":"agent"}/>
  </div></div>}
  </div>}</>}
- {(!dashboard||!!o)&&data?.messages&&<div className="ad-stack ad-thread" key={oid}><strong>{oid?"Order #"+oid:tr("Application messages","আবেদনের বার্তা")}</strong>
- <ChatLog key={oid} last={data.messages.at(-1)?.id}>{!data.messages.length&&<small>{tr("No messages yet","এখনও কোনো বার্তা নেই")}</small>}{data.messages.map(m=><p key={m.id} data-self={m.role===(admin?"admin":customer?"customer":"agent")}><b>{Number(m.private)?"Private note":m.role}</b> · {m.created_at}{m.seen_at?" · Seen":""}<br/>{m.body}{!!Number(m.attached)&&<ChatImage view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewImage",message_id:m.id})}/>}</p>)}</ChatLog>
+ {(!dashboard||!!o)&&data?.messages&&<div className="ad-stack ad-thread" key={oid}><strong>{oid?tr("Order chat #","অর্ডার চ্যাট #")+oid:tr("Application messages","আবেদনের বার্তা")}</strong>
+ <ChatLog key={oid} last={data.messages.at(-1)?.id}>{!data.messages.length&&<small>{tr("No messages yet","এখনও কোনো বার্তা নেই")}</small>}{data.messages.map(m=><p key={m.id} data-self={m.role===(admin?"admin":customer?"customer":"agent")}><span className="msg-meta"><b>{Number(m.private)?"Private note":m.role===(admin?"admin":customer?"customer":"agent")?tr("You","আপনি"):m.role}</b><small>{m.created_at}{m.seen_at?tr(" · Seen"," · দেখা হয়েছে"):""}</small></span>{m.body&&<LocalText body={m.body}/>}{!!Number(m.attached)&&<ChatImage view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewImage",message_id:m.id})}/>}</p>)}</ChatLog>
  {data.typing&&<small role="status">Typing…</small>}
  {(admin||!Number(o?.chat_locked))&&<form className="chat-compose" onSubmit={postMessage}>
  <label>{tr("Message · Never share OTP or PIN","বার্তা · OTP বা PIN দেবেন না")}<textarea onChange={()=>{if(oid&&!admin&&Date.now()-typed.current>9000){typed.current=Date.now();api(false,"/desk",{agent_id:id,order_id:oid,action:"typing"}).catch(()=>{})}}} placeholder={tr("Write a message…","বার্তা লিখুন…")} className="aa-input" name="body" required maxLength="1000"/></label>
+ <OrderReplies bn={bn} busy={busy}/>
  {oid>0&&<ChatAttachment bn={bn}/>}
  {admin&&<label><input type="checkbox" name="private" value="1"/>Private note</label>}
- <Btn type="submit" disabled={busy}>{tr("Send","পাঠান")}</Btn></form>}</div>}</div>
+ <Btn type="submit" className="aa-btn aa-btn--primary" disabled={busy}>{tr("Send","পাঠান")} →</Btn></form>}</div>}</div>
  </div>
 }
 
@@ -190,9 +196,9 @@ function ChatAttachment({bn}){
   set(URL.createObjectURL(file))
  }
  return <div className="chat-file">
- <label>{tr("Attach image","ছবি যুক্ত করুন")} · JPG, PNG, WebP · 1 MB
+ <label className="attach-control">{tr("Attach image","ছবি যুক্ত করুন")} · JPG, PNG, WebP · 1 MB
  <input ref={field} type="file" name="file" accept="image/png,image/jpeg,image/webp" onChange={pick}/></label>
- {preview&&<div className="agent-line"><img src={preview} alt={tr("Attachment preview","ছবির প্রিভিউ")} onError={()=>{clear();fail(tr("Invalid image","ছবিটি সঠিক নয়"))}}/><Btn onClick={clear}>{tr("Remove","সরান")}</Btn></div>}
+ {preview&&<div className="agent-line"><img src={preview} alt={tr("Attachment preview","ছবির প্রিভিউ")} onError={()=>{clear();fail(tr("Invalid image","ছবিটি সঠিক নয়"))}}/><small role="status">{Math.ceil((field.current?.files[0]?.size||0)/1024)} KB</small><Btn onClick={clear}>{tr("Remove","সরান")}</Btn></div>}
  {error&&<small role="alert">{error}</small>}
  </div>
 }
@@ -216,4 +222,38 @@ function OrderDispute({id,tr,busy,send}){
    <button type="submit" disabled={busy||count<4}>{tr("Submit dispute","জমা দিন")}</button></div>
   </form>
  </details>
+}
+
+const orderPhrases=[
+ ["Hello, are you available?","হ্যালো, আপনি কি এখন আছেন?"],
+ ["Please confirm the payment method.","পেমেন্টের মাধ্যম নিশ্চিত করুন।"],
+ ["Please check your account.","আপনার অ্যাকাউন্ট চেক করুন।"],
+ ["Please attach the receipt here.","এখানে রসিদ সংযুক্ত করুন।"],
+ ["I need help with this order.","এই অর্ডারে সাহায্য দরকার।"]
+]
+function OrderReplies({bn=false,busy}){
+ return <details style={{gridColumn:"1/-1"}}><summary style={{cursor:"pointer",paddingBlock:12}}>{bn?"দ্রুত উত্তর":"Quick replies · EN / বাংলা"}</summary>
+ {orderPhrases.map(pair=><div key={pair[0]} className="ad-actions">{pair.map(text=><Btn key={text} disabled={busy} onClick={e=>{
+  const field=e.currentTarget.form.elements.body
+  field.setRangeText(text,field.selectionStart,field.selectionEnd,"end")
+  field.dispatchEvent(new Event("input",{bubbles:true}))
+  field.focus()
+ }}>{text}</Btn>)}</div>)}</details>
+}
+function LocalText({body}){
+ const [result,set]=R.useState(""),[pending,lock]=R.useState(false)
+ const pair=orderPhrases.find(p=>p.includes(body))
+ const bangla=/[\u0980-\u09ff]/.test(body)
+ async function translate(){
+  if(result)return set("")
+  if(pair)return set(pair.find(t=>t!==body))
+  let translator
+  lock(true)
+  try{
+   translator=await window.Translator.create({sourceLanguage:bangla?"bn":"en",targetLanguage:bangla?"en":"bn"})
+   set(await translator.translate(body))
+  }catch{set("Translation unavailable on this device.")}
+  finally{translator?.destroy();lock(false)}
+ }
+ return <span>{body}{(pair||window.Translator)&&<button type="button" style={{display:"block",background:"transparent",border:0,color:"inherit",textDecoration:"underline",cursor:"pointer",padding:"8px 0"}} disabled={pending} onClick={translate}>{pending?"…":result?"Hide translation":bangla?"English":"বাংলা"}</button>}{result&&<small lang={bangla?"en":"bn"}>{result}</small>}</span>
 }

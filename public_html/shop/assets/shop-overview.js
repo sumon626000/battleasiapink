@@ -1,6 +1,6 @@
 import { i as react, t as jsxRuntime } from "./react-BXM82Vr3.js";
 import { n as Link } from "./router-Dk8Vd9mm.js";
-import { _ as arenaUrl, j as request, u as useI18n } from "./index-BmIxVlxY.js";
+import { j as request, u as useI18n } from "./index-BmIxVlxY.js";
 
 const { useEffect, useState } = react();
 const { jsx, jsxs } = jsxRuntime();
@@ -103,7 +103,7 @@ export function BacWalletOverview({ balance, hidden, toggleBalance, bn }) {
                   null,
                   formatTime(row.createdAt, state.data.timezone),
                 ),
-                row.status && el("span", {className:"bac-activity-status"},
+                row.status && el("span", {className:"bac-activity-status","data-status":row.status},
                   label("m06.status." + row.status, row.status),
                 ),
               ),
@@ -165,7 +165,7 @@ export function BacWalletOverview({ balance, hidden, toggleBalance, bn }) {
               {
                 type: "button",
                 onClick: toggleBalance,
-                "aria-label": hidden ? "Show balance" : "Hide balance",
+                "aria-label": hidden ? (bn?"ব্যালান্স দেখান":"Show balance") : (bn?"ব্যালান্স লুকান":"Hide balance"),
               },
               shopIcon(hidden ? "hidden" : "eye"),
             ),
@@ -213,7 +213,7 @@ export function BacWalletOverview({ balance, hidden, toggleBalance, bn }) {
                   bn ? label("m06.glance.transfer", "Send BAC") : "Transfer",
                 ],
               }),
-              jsxs("a",{href:arenaUrl("/user/earn?tab=spin"),children:[shopIcon("spin"),bn?"স্পিন":"Spin"]}),
+              jsxs(Link, {to: "/user/shop?agent=p2p", children: [shopIcon("p2p"), "P2P"]}),
             ],
           }),
         ],
@@ -244,7 +244,7 @@ const el = react().createElement;
 const paths = {
   deposit: "M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4",
   withdraw: "M12 16V3m-5 5 5-5 5 5M4 17v4h16v-4",
-  spin: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v20M2 12h20M5 5l14 14M5 19 19 5",
+  p2p: "M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 4a3.5 3.5 0 0 1 0 7M22 21v-2a4 4 0 0 0-4-4",
   transfer: "M3 7h17l-4-4m5 14H4l4 4",
   eye: "M2 12Q12 -4 22 12Q12 28 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
   hidden: "M3 3l18 18M9 5Q16 3 22 12l-3 4M5 7l-3 5q6 9 14 6",

@@ -1,4 +1,4 @@
-import {AgentPortal} from "./agents.js?v=18";
+import {AgentPortal} from "./agents.js?v=27";
 import {
   BacWalletOverview,
   ShopStats,
@@ -96,6 +96,7 @@ function se({ currencies: e, defaultCode: t, onBuy: n }) {
       let e = Number(u);
       if (!u.trim() || !Number.isFinite(e) || e <= 0) {
         ie(false);
+        ae("");
         f(null);
         return;
       }
@@ -109,7 +110,7 @@ function se({ currencies: e, defaultCode: t, onBuy: n }) {
                 : { currency: o, bac: e },
               t.signal,
             )
-              .then(f)
+              .then(quote => {if (!t.signal.aborted) f(quote)})
               .catch((e) => {
                 t.signal.aborted ||
                   (f(null), ae(a(e) ? e.message : r(`m06.calc.fail`)));
@@ -220,7 +221,7 @@ function se({ currencies: e, defaultCode: t, onBuy: n }) {
       }),
       element(
         "div",
-        { className: "quick-values" },
+        { className: "quick-values", role:"group", "aria-label":r("m06.calc.title") },
         [100, 500, 1000, 5000].map((num) =>
           element(
             "button",
@@ -237,7 +238,8 @@ function se({ currencies: e, defaultCode: t, onBuy: n }) {
       (0, v.jsx)("div", {
         className: `m06-calc-out${re ? ` is-busy` : ``}`,
         "aria-live": `polite`,
-        children: d
+        "aria-busy": re,
+        children: re ? element("p",{className:"calc-updating"},document.documentElement.lang.startsWith("bn")?"হিসাব হচ্ছে…":"Calculating…") : d
           ? (0, v.jsxs)(v.Fragment, {
               children: [
                 (0, v.jsxs)(`div`, {
@@ -273,10 +275,10 @@ function se({ currencies: e, defaultCode: t, onBuy: n }) {
                   className: `aa-help m06-calc-rate`,
                   children: [
                     d.rate
-                      ? `1 ${d.currency} = ${m(d.rate.bacPerUnit)} BAC · 1 BAC = ${d.rate.unitsPerBac} ${d.currency}`
+                      ? `1 ${d.currency} = ${m(d.rate.bacPerUnit)} BAC`
                       : r(`m06.calc.noRate`),
                     ` · `,
-                    r(`m06.calc.feeNote`),
+                    r(`m06.calc.feeNote`), document.documentElement.lang.startsWith("bn")?" · প্যাকের ছাড় প্রযোজ্য নয়":" · Excludes pack discounts",
                   ],
                 }),
                 n && !re && d.grossBac > 0
@@ -647,7 +649,16 @@ function de() {
   (0, _.useEffect)(() => {
     if (!j) return;
     function e(e) {
-      e.key === `Escape` && Q();
+      if(e.key==="Tab"){
+        const box=document.querySelector(".sp-dlg")
+        if(!box)return
+        const items=[...box.querySelectorAll("button:enabled,input:enabled,select:enabled,a[href],textarea:enabled,summary")].filter(x=>x.getClientRects().length&&x.tabIndex>=0)
+        if(items.length&&(!box.contains(document.activeElement)||document.activeElement===(e.shiftKey?items[0]:items.at(-1))||(e.shiftKey&&document.activeElement.id==="sec-pay-title"))){
+          e.preventDefault()
+          items[e.shiftKey?items.length-1:0].focus()
+        }
+      }
+      e.key === "Escape" && Q();
     }
     return (
       window.addEventListener(`keydown`, e),
@@ -1184,11 +1195,11 @@ function de() {
                                   ],
                                 })
                               : null,
-                            (0, v.jsxs)(`span`, {
+                            y && !G.length ? null : (0, v.jsxs)(`span`, {
                               className: `aa-btn aa-btn--primary aa-btn--block sp-pack-cta`,
                               children: [
                                 G.length ? (0, v.jsx)(f, { name: `cart` }) : null,
-                                !y ? "…" : !G.length ? txt("Paused","সাময়িক বন্ধ") : e(`shop.select`),
+                                !y ? "…" : r ? e("m06.pack.limitHit") : e(`shop.select`),
                               ],
                             }),
                           ],
@@ -1238,7 +1249,7 @@ function de() {
                             name: M ? `card` : `shield`,
                           }),
                         }),
-                        element("span",null,element(te,{text:e(M?"shop.pay":"shop.buyDialogTitle")})),
+                        element("span",null,M?e("shop.pay"):txt("Deposit BAC","BAC জমা")),
                       ],
                     }),
                     (0, v.jsx)(`button`, {
@@ -1250,6 +1261,9 @@ function de() {
                     }),
                   ],
                 }),
+                element("div",{className:"deposit-step"},
+                  element("span",null,M?txt("2 of 2 · Payment details","২/২ · পেমেন্টের তথ্য"):txt("1 of 2 · Choose payment","১/২ · পেমেন্ট বাছুন")),
+                  element("strong",null,element("img",{src:"/assets/bac-coin.webp?v=13",alt:"",width:21,height:21}),Number(T.pkg?.amount??T.bac).toLocaleString(undefined,{maximumFractionDigits:4})," BAC")),
                 M
                   ? (0, v.jsxs)(`form`, {
                       className: `sp-proof`,

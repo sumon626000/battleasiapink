@@ -3,6 +3,8 @@ import {X as request,S as permission,$ as key} from "./index-CxPszaRQ.js"
 const R=react()
 const states={sandbox:['suspended'],pending:["review","rejected"],review:["contacted","rejected"],contacted:["verification","rejected"],verification:["approved","rejected"],approved:["suspended","frozen"],suspended:["approved","frozen"],frozen:["suspended"],rejected:[]}
 export function AgentReview(){
+ const [marketQuery,findMarket]=R.useState("")
+ const [notice,notify]=R.useState("")
  const [queue,changeQueue]=R.useState("")
  const [list,set]=R.useState(null),[busy,lock]=R.useState(false),[error,fail]=R.useState(""),[id,choose]=R.useState(0)
  const filter=R.useRef()
@@ -16,12 +18,13 @@ export function AgentReview(){
  }
  if(!permission("wallet.config"))return null
  async function run(page=1,path,body){
-  lock(true);fail("")
+  lock(true);fail("");notify("")
   try{
    if(body)await api(true,path,body)
    const args=fields(filter.current)
    set(await api(true,"?page="+page+"&"+new URLSearchParams(args)))
    changeQueue(args.queue)
+   if(body?.action==="add_market"){findMarket(body.country);notify("Market created. Applications and trading are off.")}else if(body?.action==="market"||body?.action==="pause_all")notify("Market settings saved.")
   }catch(e){fail(e.message||"Refresh and retry")}finally{lock(false)}
  }
  return <details className="agent-box agent-console" onToggle={e=>{if(e.target!==e.currentTarget)return;if(e.currentTarget.open)run();else choose(0)}}>
@@ -33,17 +36,31 @@ export function AgentReview(){
  <div className="ad-actions">{[["/wallet/channels","Payment methods"],["/wallet/currencies","Rates"],["/payments/wallet","Receiving wallets"],["/payments/deposit","Review deposits"]].map(([path,label])=><a className="aa-btn aa-btn--outline" href={path} key={path}>{label}</a>)}</div>
  <small>A rate and receiving wallet are required. Confirm the transaction in your merchant account before approval. Market switches below control agents only.</small>
  </details>
- <details className="admin-group"><summary>Agent markets {list&&<span>{list.markets.filter(m=>Number(m.enabled)).length} / {list.markets.length} active</span>}</summary>
+ <details className="admin-group"><summary>P2P · Countries & access {list&&<span>{list.markets.filter(m=>Number(m.enabled)).length} / {list.markets.length} active</span>}</summary>
+ <div className="p2p-admin">
+ <p>Enable a market to accept applications. Manual orders need a separate trading switch and an active wallet rate. Pausing a market turns off both switches. Existing orders remain accessible.</p>
+ {list&&<strong>Server trading · {list.manualEnabled?"Enabled":"Off"}</strong>}
+ <details><summary>Add a country</summary>
+ <form onSubmit={e=>{e.preventDefault();const args=fields(e.currentTarget);if(confirm("Create "+args.country+" with "+args.currency+"? This will not enable trading."))run(1,"/desk",{action:"add_market",...args})}}>
+ <label>Country<select name="country" required defaultValue=""><option value="">Select country</option>{Object.entries(list?.countryOptions||{}).filter(([code])=>!list.markets.some(m=>m.country===code)).map(([code,[name]])=><option key={code} value={code}>{name} ({code})</option>)}</select></label>
+ <label>Wallet currency<select required name="currency" defaultValue=""><option value="">Choose currency</option>{list?.currencyOptions?.map(c=><option key={c}>{c}</option>)}</select></label>
+ <label>Languages<input name="languages" placeholder="English, Hindi" required maxLength={255}/></label>
+ <Btn type="submit" disabled={busy}>Create paused market</Btn></form></details>
+ {notice&&<span role="status">{notice}</span>}
+ <input type="search" aria-label="Filter markets" placeholder="Search country, code or currency" value={marketQuery} onChange={e=>findMarket(e.target.value)}/>
+ {list&&!list.markets.some(m=>[m.country,m.name,m.currency].join(" ").toLowerCase().includes(marketQuery.trim().toLowerCase()))&&<small>No matching markets</small>}
+ </div>
  <div className="agent-line"><strong>Applications & new orders</strong>
  <Btn className="ad-pause" disabled={busy||!list?.markets.some(m=>Number(m.enabled))} onClick={()=>{if(confirm("Pause all agent markets? Existing orders remain available for resolution."))run(1,"/desk",{action:"pause_all"})}}>Pause all agent markets</Btn></div>
- <div className="ad-info">{list?.markets.map(m=><div className="ad-stack" key={m.country}><b>{m.name} · {m.currency}</b><small>{m.languages}</small><small>{Number(m.rate)>0?"1 "+m.currency+" = "+Number(m.rate)+" BAC":"No rate"}</small><small>{m.manual?.join(", ")||"No receiving method"}</small><Btn disabled={busy} onClick={()=>{if(confirm("Change access for "+m.name+"? Existing order support remains available."))run(list.current_page,"/desk",{action:"market",country:m.country,enabled:!Number(m.enabled)})}}>{+m.enabled?"Disable":"Enable"} · {m.country}</Btn><Btn disabled={busy} onClick={()=>{if(confirm("Change manual wallet trading for "+m.name+"?"))run(list.current_page,"/manual",{action:"market",country:m.country,enabled:!Number(m.manual_trading)})}}>{+m.manual_trading?"Pause":"Enable"} manual trades</Btn></div>)}</div>
+ <div className="ad-info">{list?.markets.filter(m=>[m.country,m.name,m.currency].join(" ").toLowerCase().includes(marketQuery.trim().toLowerCase())).map(m=><div className="ad-stack" key={m.country}><b>{m.name} · {m.currency}</b><small>{m.languages}</small><strong>{+m.enabled?"Applications open":"Paused"} · {+m.manual_trading&&+m.enabled&&list.manualEnabled?"Trading enabled":"Trading off"}</strong><small>{Number(m.rate)>0?"1 "+m.currency+" = "+Number(m.rate)+" BAC":"No rate"}</small><small>{m.manual?.join(", ")||"No receiving method"}</small><Btn disabled={busy} onClick={()=>{if(confirm("Change access for "+m.name+"? Existing order support remains available."))run(list.current_page,"/desk",{action:"market",country:m.country,enabled:!Number(m.enabled)})}}>{+m.enabled?"Disable":"Enable"} · {m.country}</Btn><Btn disabled={busy||(!+m.manual_trading&&(!+m.enabled||!list.manualEnabled||!(Number(m.rate)>0)))} onClick={()=>{if(confirm("Change manual wallet trading for "+m.name+"?"))run(list.current_page,"/manual",{action:"market",country:m.country,enabled:!Number(m.manual_trading)})}}>{+m.manual_trading?"Pause":"Enable"} manual trades</Btn></div>)}</div>
  </details>
- <strong>Application queue</strong>
+ <strong>Application & order queues</strong>
+ <small>Suspending or freezing closes unaccepted requests and sends held BAC to review. Check evidence under Manual disputes. Restore access through Suspended → Approved, then grant P2P again.</small>
  <form ref={filter} onSubmit={e=>{e.preventDefault();choose(0);run()}}>
- <label>Queue<select name="queue" className="aa-input"><option value="">All queues</option><option value="review">Needs review</option><option value="holds">On hold</option>{list?.trialEnabled&&<><option value="disputed">Disputes</option><option value="settlement">Settlement requests</option></>}</select></label>
+ <label>Queue<select name="queue" className="aa-input"><option value="">All queues</option><option value="review">Needs review</option><option value="cases">Manual disputes</option><option value="overdue">Past deadline</option><option value="holds">On hold</option>{list?.trialEnabled&&<><option value="disputed">Disputes</option><option value="settlement">Settlement requests</option></>}</select></label>
  <label>Agent ID<input className="aa-input" name="agent" type="number" min="1"/></label>
  <label>Status<select name="status" className="aa-input"><option value="">All statuses</option>{Object.keys(states).map(s=><option key={s}>{s}</option>)}</select></label>
- <label>Country<input className="aa-input" name="country" maxLength="2" placeholder="BD" onChange={e=>e.target.value=e.target.value.toUpperCase()}/></label>
+ <label>Country<select className="aa-input" name="country"><option value="">All countries</option>{list?.markets.map(m=><option key={m.country} value={m.country}>{m.name}</option>)}</select></label>
  <Btn type="submit" disabled={busy}>Refresh</Btn>
  <Btn disabled={busy} onClick={()=>{filter.current.reset();choose(0);run()}}>Clear filters</Btn></form>
  <details className="admin-group"><summary>Nominate an agent</summary>
@@ -67,6 +84,15 @@ export function AgentReview(){
  <label>Review reason<input name="reason" className="aa-input" required minLength="4" maxLength="250"/></label>
  {states[a.status].includes("approved")&&<label>KYC reference only<input name="verification_ref" className="aa-input" maxLength="80"/></label>}
  {states[a.status].map(s=><Btn type="submit" key={s} value={s} disabled={busy||(s==="approved"&&!Number(a.ready))}>{s}</Btn>)}</form>}
+ <details className="admin-group"><summary>P2P permissions · {+a.p2p_enabled?"Granted":"Off"}</summary>
+ <div className="p2p-admin"><p>Directions are from the agent’s perspective. Both approval and P2P permission are required. New agents start with a 100 BAC order cap.</p>
+ <form onSubmit={e=>{e.preventDefault();const values=fields(e.currentTarget);for(const k of ["p2p_enabled","can_buy","can_sell"])values[k]=!!values[k];if(confirm("Change permissions for "+a.business+"?"))run(list.current_page,"/desk",{...values,agent_id:a.id,version:a.version,action:"p2p_access"})}}>
+ {[["p2p_enabled","Allow P2P"],["can_buy","Agent buys BAC"],["can_sell","Agent sells BAC"]].map(([k,t])=><label key={k}><input type="checkbox" name={k} defaultChecked={!!+a[k]}/>{t}</label>)}
+ {[["order_cap","Max BAC per order"],["deposit_required","Required deposit (BAC)"],["deposit_verified","Verified deposit (BAC)"]].map(([k,t],i)=><label key={k}>{t}<input required name={k} type="number" min={i?0:1} max={i?1000000:400000} defaultValue={a[k]}/></label>)}
+ <label>Deposit reference<input name="deposit_reference" maxLength="80" defaultValue={a.deposit_reference||""}/></label>
+ <label>Reason<input required name="reason" minLength="4" maxLength="200"/></label>
+ <Btn disabled={busy} type="submit">Save P2P settings</Btn></form>
+ <small>Record verified external deposits only. No wallet funds are moved. Insufficient deposits block orders.</small></div></details>
  <details className="admin-group"><summary>Commission & order limits</summary><small>100 basis points = 1%</small>
  <form onSubmit={e=>{e.preventDefault();if(confirm("Save commission and limits for future orders?"))run(list.current_page,"/desk",{...fields(e.currentTarget),action:"settings",agent_id:a.id,version:a.version})}}>
  <label>Language<input name="language" className="aa-input" required defaultValue={a.language||""}/></label>
@@ -75,7 +101,7 @@ export function AgentReview(){
  {[["fixed_bac","Fixed BAC",1000],["tier_min","Tier threshold · 0 off",400000],["tier_bps","Tier rate (bps)",10000],["commission_bps","Commission (bps)",10000],["daily_limit","Daily BAC · 0 disables",1000000],["add_stock","Add trial stock",1000000]].map(([k,l,m])=><label key={k}>{l}<input className="aa-input" required name={k} type="number" min="0" max={m} defaultValue={a[k]||0}/></label>)}
  <label>Reason<input name="reason" className="aa-input" required minLength="4"/></label>
  <Btn type="submit" disabled={busy}>Save rules</Btn></form></details>
- <ManualOrders role="admin" id={id}/><Desk admin id={id} queue={queue} key={queue}/></>}
+ <ManualOrders role="admin" id={id} queue={queue} key={"manual"+queue}/><Desk admin id={id} queue={queue} key={queue}/></>}
  </section>)}
  <Pager list={list} change={p=>{choose(0);run(p)}}/>
  </div></details>
@@ -120,6 +146,7 @@ function AgentMonitor({summary:s}){
  const audit=(s.audit||[]).filter(e=>[e.action,e.entity_type,e.entity_id,e.actor_id??"System",e.created_at].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
  const o=s.orders
  const rows=[["Needs review",s.applications],["Approved",s.approved],["On hold",s.holds]]
+ if(s.manual)rows.push(["Manual orders",s.manual.total],["Held BAC",s.manual.held],["Manual disputes",s.manual.cases],["Past deadline",s.manual.overdue],["Commission due",s.manual.due])
  if(o)rows.push(["Trial disputes",o.disputes],["Trial volume",o.volume],["Requested BAC",o.requested/10000],["Settled BAC",o.paid/10000])
  function download(){
   const text=["Metric,Value",...rows.map(r=>r.join(","))].join("\n")

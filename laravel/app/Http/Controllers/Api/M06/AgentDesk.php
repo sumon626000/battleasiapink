@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Api\M06;
 
 use App\Models\User;
+use App\Support\M06\P2P;
 use App\Support\M06\AgentAccess;
 use App\Support\AdminAccess;
 use App\Support\Audit;
@@ -31,7 +32,8 @@ class AgentDesk
         abort_unless(isset(PersonalInfo::countries()[$country]) && (!$u->country || strtoupper($u->country)===$country),422,'Check account country.');
         DB::transaction(function() use($u,$d,$country){
             User::whereKey($u->id)->lockForUpdate()->firstOrFail();
-            abort_unless(DB::table('bac_agent_markets')->where('country',$country)->where('enabled',true)->lockForUpdate()->first(),422,'Market closed.');
+            $market=DB::table('bac_agent_markets')->where('country',$country)->lockForUpdate()->first();
+            abort_if($market && !$market->enabled,422,'Applications paused for this market.');
             $old=DB::table('bac_agents')->where('user_id',$u->id)->lockForUpdate()->first();
             abort_if($old && $old->status!=='rejected',409,'Already registered.');
             DB::table('bac_agents')->updateOrInsert(['user_id'=>$u->id],[
@@ -86,10 +88,33 @@ class AgentDesk
             $r->validate(['walletPin'=>'nullable|string|max:16']);
             if ($deny=\App\Support\M16\WalletPin::guard($r,$u)) return $deny;
         }
+        if ($admin && $action==='add_market') {
+            $d=$r->validate([
+                'country'=>'required|string|size:2|alpha:ascii',
+                'currency'=>'required|string|size:3|alpha:ascii',
+                'languages'=>['required','string','max:255','regex:/^[\pL\pM][\pL\pM .()-]*(?:, *[\pL\pM][\pL\pM .()-]*)*$/u'],
+            ]);
+            $country=strtoupper($d['country']);
+            $currency=strtoupper($d['currency']);
+            $name=PersonalInfo::countries()[$country][0]??null;
+            abort_unless($name && mb_strlen($name)<=50,422,'Select a supported country.');
+            $languages=implode(',',array_unique(array_map('trim',explode(',',$d['languages']))));
+            DB::transaction(function() use($uid,$country,$currency,$name,$languages){
+                abort_unless(DB::table('wallet_currencies')->where('code',$currency)->where('enabled',1)->lockForUpdate()->first(),422,'Enable this wallet currency first.');
+                $row=compact('country','name','currency','languages')+['enabled'=>false,'manual_trading'=>false];
+                try {
+                    DB::table('bac_agent_markets')->insert($row);
+                } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+                    abort(409,'Market already exists. Refresh the list.');
+                }
+                Audit::log($uid,'wallet.agent_market_added','agent_market',$country,[],$row);
+            });
+            return $this->ok(['saved'=>true]);
+        }
         if ($admin && $action==='pause_all') {
             DB::transaction(function() use($uid){
-                $prior=DB::table('bac_agent_markets')->lockForUpdate()->pluck('enabled','country')->all();
-                DB::table('bac_agent_markets')->update(['enabled'=>false]);
+                $prior=DB::table('bac_agent_markets')->lockForUpdate()->get(['country','enabled','manual_trading'])->keyBy('country')->toArray();
+                DB::table('bac_agent_markets')->update(['enabled'=>false,'manual_trading'=>false]);
                 Audit::log($uid,'wallet.agent_pause','agent_market','all',$prior,['enabled'=>false]);
             });
             return $this->ok(['saved'=>true]);
@@ -100,14 +125,26 @@ class AgentDesk
                 $q=DB::table('bac_agent_markets')->where('country',$d['country']);
                 $m=$q->lockForUpdate()->first();
                 abort_unless($m,404);
-                $q->update(['enabled'=>$d['enabled']]);
-                Audit::log($uid,'wallet.agent_market','agent_market',$d['country'],['enabled'=>$m->enabled],$d);
+                $q->update($d['enabled'] ? ['enabled'=>true] : ['enabled'=>false,'manual_trading'=>false]);
+                Audit::log($uid,'wallet.agent_market','agent_market',$d['country'],['enabled'=>$m->enabled,'manual_trading'=>$m->manual_trading],$d+['manual_trading'=>$d['enabled']?$m->manual_trading:false]);
             });
             return $this->ok(['saved'=>true]);
         }
         $market=strtoupper((string)$u->country);
         if (!$market && app()->environment('local') && self::trialPlayers()->where('id',$uid)->exists()) {
             $market=DB::table('bac_agents')->where('user_id',$uid)->where('status','sandbox')->value('country');
+        }
+        if (!$admin && $action==='preference') {
+            $v=$r->validate(['flag'=>'required|in:favorite,blocked,watch,report','value'=>'required|boolean','reason'=>'required_if:flag,report|nullable|string|max:300']);
+            abort_unless(DB::table('bac_agents')->where('id',$id)->where('country',$market)->where('user_id','<>',$uid)
+                ->whereIn('status',$sandbox?['approved','sandbox']:['approved'])->exists(),404);
+            if ($v['flag']==='report') {
+                abort_unless(Audit::log($uid,'wallet.agent_report','agent',(string)$id,[],['reason'=>$v['reason']]),503);
+            } else {
+                DB::table('bac_agent_preferences')->upsert([['customer_id'=>$uid,'agent_id'=>$id,$v['flag']=>$v['value']]],
+                    ['customer_id','agent_id'],[$v['flag']]);
+            }
+            return $this->ok(['saved'=>true]);
         }
         if (!$id) {
             abort_unless(!$admin && $sandbox && $action==='read' && !$oid,403);
@@ -120,22 +157,45 @@ class AgentDesk
                         $q->orWhere(fn($demo)=>$demo->where('a.status','sandbox')->whereIn('a.user_id',self::trialPlayers()));
                     }
                 })->where('a.daily_limit','>',0)->where('a.user_id','<>',$uid)
-                ->where('a.country',$market)
+                ->where('a.country',$market)->tap(fn($q)=>P2P::listed($q,'a.'))
+                ->when($r->boolean('watching'),fn($q)=>$q->whereIn('a.id',DB::table('bac_agent_preferences')->where('customer_id',$uid)->where('watch',1)->where('blocked',0)->select('agent_id')))
                 ->when($r->filled('language'),fn($q)=>$q->where('a.language',$r->input('language')))
                 ->when($r->filled('method'),fn($q)=>$q->where('a.methods','like','%'.mb_substr($r->string('method')->toString(),0,50).'%'))
-                ->when($r->boolean('online'),fn($q)=>$q->where('a.active_at','>=',now()->subMinute()))
+
                 ->select('a.methods','a.id','a.business','a.language','a.country','a.stock','a.daily_limit')
-                ->selectRaw('a.active_at >= ? as online',[now()->subMinute()])->selectSub(DB::table('bac_agent_orders')->selectRaw('AVG(rating)')->whereColumn('agent_id','a.id'),'rating')
+                ->addSelect(P2P::fields('a.'))->addSelect('u.avatar')->selectSub(DB::table('bac_agent_orders')->selectRaw('AVG(rating)')->whereColumn('agent_id','a.id'),'rating')
                 ->when($r->integer('minimum')>0,fn($q)=>$q->where('a.stock','>=',$r->integer('minimum')))
-                ->orderByDesc('online')->orderByDesc('rating')->orderBy('a.id')->paginate(20);
-            $ratings=DB::table('bac_agent_orders')->whereIn('agent_id',$agents->getCollection()->pluck('id'))
-                ->whereNotNull('rating')->select('agent_id','rating','updated_at')->orderByDesc('updated_at')->get()->groupBy('agent_id');
-            foreach ($agents as $card) {
-                $reviews=$ratings->get($card->id,collect());
-                $card->review_count=$reviews->count();
-                $card->reviews=$reviews->take(5)->values();
+                ->when(in_array($r->input('side'),['buy','sell'],true),function($q) use ($r,$uid){
+                    $buy=$r->input('side')==='buy';
+                    $n=max(1,$r->integer('amount'));
+                    $q->where($buy?'a.can_sell':'a.can_buy',1)->where('a.order_cap','>=',$n)
+                        ->whereRaw('a.daily_limit >= ? + (select coalesce(sum(amount),0) from bac_agent_orders where agent_id=a.id and created_at>=? and status<>?)',[$n,now()->startOfDay(),'cancelled'])
+                        ->when($buy,fn($q)=>$q->where('a.stock','>=',$n))
+                        ->when($r->filled('search'),fn($q)=>$q->where('a.business','like','%'.mb_substr($r->string('search')->toString(),0,60).'%'))
+                        ->when($r->boolean('favorites'),fn($q)=>$q->whereIn('a.id',DB::table('bac_agent_preferences')->where('customer_id',$uid)->where('favorite',1)->select('agent_id')))
+                        ->orderByDesc('a.available')->orderByRaw('case when a.language=? then 0 else 1 end',[$r->input('preferred')==='bn'?'Bangla':'English'])
+                        ->orderByRaw('(select count(*) from bac_agent_orders where agent_id=a.id and created_at>=? and status<>?)',[now()->startOfDay(),'cancelled']);
+                })->orderByDesc('rating')->orderBy('a.id');
+            if ($r->boolean('online')) {
+                $windows=(clone $agents)->reorder()->select('a.id','a.daily_limit',...P2P::fields('a.'))->get();
+                $agents->whereIn('a.id',$windows->filter(fn($row)=>P2P::open($row))->pluck('id'));
             }
-            return $this->ok(['agents'=>$agents,'previous'=>DB::table('bac_agent_orders')->where('customer_id',$uid)->distinct()->get(['agent_id']),'balance'=>DB::table('bac_agent_trials')->where('user_id',$uid)->value('balance') ?? 1000]);
+            $leaders=(clone $agents)->reorder()->select('a.id','a.business')
+                ->whereNotIn('a.id',DB::table('bac_agent_preferences')->where('customer_id',$uid)->where('blocked',1)->select('agent_id'))
+                ->joinSub(DB::table('bac_agent_orders')->where('status','completed')->groupBy('agent_id')
+                    ->selectRaw('agent_id,round(avg(rating),2) as rating,count(rating) as review_count,count(*) as trades')
+                    ->havingRaw('count(rating)>0'),'scores','scores.agent_id','=','a.id')
+                ->addSelect('scores.rating','scores.review_count','scores.trades')
+                ->orderByDesc('scores.rating')->orderByDesc('scores.review_count')->orderByDesc('scores.trades')->orderBy('a.id')->limit(5)->get();
+            $agents=$agents->paginate(20);
+            foreach ($agents as $card) P2P::card($card);
+            P2P::reputation($agents->getCollection(),'bac_agent_orders');
+            $currency=DB::table('bac_agent_markets')->where('country',$market)->where('enabled',1)->value('currency');
+            $rate=$currency && \App\Support\M06\Rates::currency($currency)?->enabled ? \App\Support\M06\Rates::current($currency)?->bac_per_unit : null;
+            return $this->ok(['leaders'=>$leaders,'currency'=>$currency,'rate'=>$rate,
+                'prefs'=>DB::table('bac_agent_preferences')->where('customer_id',$uid)->get()->keyBy('agent_id'),
+                'recent'=>DB::table('bac_agent_orders')->where('customer_id',$uid)->where('status','completed')->orderByDesc('id')->limit(30)->get(['agent_id','side','amount'])->unique('agent_id')->keyBy('agent_id'),
+                'agents'=>$agents,'previous'=>DB::table('bac_agent_orders')->where('customer_id',$uid)->distinct()->get(['agent_id']),'balance'=>DB::table('bac_agent_trials')->where('user_id',$uid)->value('balance') ?? 1000]);
         }
         return DB::transaction(function() use($r,$uid,$id,$oid,$action,$admin,$sandbox,$u,$market){
             $agents=DB::table('bac_agents')->where('id',$id);
@@ -161,6 +221,30 @@ class AgentDesk
             if ($action!=='read' && !in_array($action,['viewProof','viewImage'],true) && $action!=='create' && !$r->boolean('private')) {
                 self::notify($id,$oid);
                 if ($oid && $action!=='typing') self::notify($id,0);
+            }
+            if ($action==='p2p_access' || $action==='availability') {
+                $access=$action==='p2p_access';
+                abort_unless($access ? $admin : (!$admin && $owner && $ready),403);
+                $patch=$r->validate(['version'=>'required|integer']+($access ? [
+                    'p2p_enabled'=>'required|boolean','can_sell'=>'required|boolean','can_buy'=>'required|boolean',
+                    'order_cap'=>'required|integer|min:1|max:400000','deposit_required'=>'required|integer|min:0|max:1000000',
+                    'deposit_verified'=>'required|integer|min:0|max:1000000','deposit_reference'=>'nullable|string|max:80',
+                    'reason'=>'required|string|min:4|max:200',
+                ] : [
+                    'available'=>'required|boolean','holiday'=>'required|boolean','public_bio'=>'nullable|string|max:180',
+                    'opens'=>'required|date_format:H:i','closes'=>'required|date_format:H:i','work_zone'=>'required|timezone'
+                ]));
+                abort_if((int)$patch['version']!==(int)$a->version,409,'Refresh the profile before saving.');
+                if ($access) {
+                    abort_if($patch['p2p_enabled'] && (!$ready || (!$patch['can_buy'] && !$patch['can_sell'])),422,'Review eligibility and choose a trading direction.');
+                    abort_if($patch['deposit_verified']>0 && blank($patch['deposit_reference']??null),422,'Enter a deposit verification reference.');
+                }
+                $reason=$patch['reason']??'Availability settings';
+                unset($patch['reason']);
+                $patch['version']=$a->version+1;
+                $agents->update($patch+['updated_at'=>now()]);
+                Audit::log($uid,'agent.'.$action,'bac_agent',(string)$id,array_intersect_key((array)$a,$patch),$patch,$reason);
+                return $this->ok(['saved'=>true]);
             }
             if ($action==='settings') {
                 abort_unless($admin,403);
@@ -223,6 +307,11 @@ class AgentDesk
             }
             if ($action==='read') {
                 $out=['sandbox'=>$sandbox,'pinRequired'=>!$admin && \App\Support\M16\WalletPin::has($u)];
+                if ($customer && !$oid) {
+                    $out['canBuy']=P2P::open($a) && $a->can_sell && $a->stock>0;
+                    $out['canSell']=P2P::open($a) && $a->can_buy;
+                    $out['cap']=min($a->daily_limit,$a->order_cap);
+                }
                 if (app()->environment('local') && ($oid || !$customer)) $out['channel']=self::channel($id,$oid);
                 if ($owner && !$oid) {
                     $out['accessReady']=$ready;
@@ -234,7 +323,7 @@ class AgentDesk
                 }
                 if ($sandbox && $ready && $owner) $agents->update(['active_at'=>now()]);
                 if ($order) {
-                    $out['selected']=array_intersect_key((array)$order,array_flip(['id','chat_locked','amount','side','status','rating','resolution','requested_at','created_at','settled_at']));
+                    $out['selected']=array_intersect_key((array)$order,array_flip(['id','chat_locked','amount','side','status',...P2P::REVIEW_FIELDS,'resolution','requested_at','created_at','settled_at']));
                     $out['selected']['expires_at']=\Illuminate\Support\Carbon::parse($order->expires_at)->toIso8601String();
                     if (!$customer) $out['selected']['commission_units']=(int)$order->commission_units;
                     $out['selected']['hasProof']=(bool)$order->proof;
@@ -289,6 +378,8 @@ class AgentDesk
                 abort_unless(DB::table('bac_agent_markets')->where('country',$a->country)->where('enabled',true)->lockForUpdate()->first(),403);
                 abort_if(AgentAccess::restricted($uid),403,'Account review required.');
                 $qty=(int)$d['amount'];
+                abort_if(DB::table('bac_agent_preferences')->where('customer_id',$uid)->where('agent_id',$id)->where('blocked',1)->exists(),403,'Unblock this agent first.');
+                P2P::guard($a,$d['side'],$qty);
                 abort_if((clone $orders)->where('request_id',$d['request_id'])->exists(),409);
                 $used=DB::table('bac_agent_orders')->where('agent_id',$id)->where('created_at','>=',now()->startOfDay())->where('status','<>','cancelled')->sum('amount');
                 abort_if($used+$qty>$a->daily_limit,422,'Daily limit exceeded.');
@@ -309,6 +400,7 @@ class AgentDesk
                 return $this->ok(['id'=>$new]);
             }
             abort_unless($order,404);
+            abort_if($admin && $action==='publishReview' && (int)$order->customer_id===$uid,403);
             if ($action==='viewProof') {
                 abort_unless($order->proof,404);
                 return $this->ok(['image'=>decrypt($order->proof)]);
@@ -361,9 +453,8 @@ class AgentDesk
         if ($action==='requestSettlement') {
             abort_unless(!$admin && !$customer && $ready && $state==='completed' && !$o->requested_at && !$o->settled_at && $o->commission_units>0,409);
             $patch['requested_at']=now();
-        } elseif ($action==='rate') {
-            abort_unless($customer && $state==='completed' && !$o->rating,409);
-            $patch['rating']=$r->validate(['rating'=>'required|integer|min:1|max:5'])['rating'];
+        } elseif (in_array($action,['rate','replyReview','publishReview'],true)) {
+            $patch+=P2P::review($r,$o,$admin?'admin':($customer?'customer':'agent'),$action);
         } elseif ($action==='settle') {
             abort_unless($admin && $ready && $state==='completed' && !$o->settled_at,409);
             abort_unless($o->requested_at && $o->commission_units>0,409,'Await an agent request.');

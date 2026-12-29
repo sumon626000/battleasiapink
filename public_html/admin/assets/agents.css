@@ -119,3 +119,15 @@ html[data-theme=dark] .agent-box .agent-content button.ad-pause{color:#ffabb9}
 .agent-console .agent-line{flex-wrap:wrap}
 .agent-console .agent-content :is(input,select,button){max-width:100%;min-width:0}
 }
+
+.agent-console .p2p-admin{display:grid;gap:12px;background:#f6f4ff;color:#241942;border:1px solid #ded9f3;border-radius:16px;padding:16px;min-width:0}
+.p2p-admin p{margin:0;line-height:1.6}
+.p2p-admin summary{cursor:pointer;padding-block:12px;font-weight:700;color:#5531b2}
+.agent-console .p2p-admin form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));align-items:end;gap:12px}
+.p2p-admin :is(input,select){background:white;color:#211639;border:1px solid #aea4cb;border-radius:10px;width:100%;box-sizing:border-box;min-width:0;min-height:44px;padding:10px;font:inherit}
+.p2p-admin [role=status]{color:#126242;font-weight:600}
+
+.p2p-admin input[type=checkbox]{width:20px;min-height:20px;accent-color:#6435d1;vertical-align:middle;margin-right:8px}
+
+.agent-console .p2p-admin form button[type=submit]:enabled{background:#6134c7;color:#fff;min-height:46px;border-radius:12px;border:none;padding:10px 16px}
+.agent-console .p2p-admin form button[type=submit]:enabled:hover{background:#4d259f;color:#fff}

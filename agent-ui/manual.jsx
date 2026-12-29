@@ -99,12 +99,13 @@ function ManualThread({admin,id,order,role}){
  {!!data.files.length&&<details className="mc-files" open={admin&&order.status==="disputed"||undefined}><summary>Files & evidence ({data.files.length})</summary>{data.files.map(fileButton)}</details>}
  <div ref={box} className="ad-chat mc-log" role="log" data-last={data.messages.at(-1)?.id}>
  {!data.messages.length&&<small>Ask about this order. Do not share passwords, PINs, OTPs or ID documents.</small>}
- {data.messages.map(m=><p key={m.id} data-self={m.role===role}><b>{m.role===role?"You":m.role}</b>{m.body&&<span>{m.body}</span>}{m.attachment_type&&fileButton(m)}<small>{m.created_at}{m.role===role&&(m.seen?" · Seen":" · Sent")}</small></p>)}
+ {data.messages.map(m=><p key={m.id} data-self={m.role===role}><b>{m.role===role?"You":m.role}</b>{m.body&&<LocalText body={m.body}/>}{m.attachment_type&&fileButton(m)}<small>{m.created_at}{m.role===role&&(m.seen?" · Seen":" · Sent")}</small></p>)}
  </div>
  <small role="status">{!closed&&data.typing.length?data.typing.join(", ")+" typing…":""}</small>
  {error&&<p role="alert">{error}</p>}
  {!closed&&<form ref={form} onSubmit={e=>{e.preventDefault();sync(true)}}>
  <textarea className="aa-input" name="body" aria-label="Message" placeholder="Write a message…" maxLength={800} disabled={busy} onChange={e=>{typed.current=e.target.value.trim()?Date.now():0}}/>
+ <OrderReplies busy={busy}/>
  <div className="mc-tools">
  <label className="mc-picker">{file?"Replace file":"Attach file"}<input ref={picker} type="file" disabled={busy} accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e=>{
  const f=e.target.files[0];e.target.value="";if(!f)return
@@ -113,7 +114,7 @@ function ManualThread({admin,id,order,role}){
  }}/></label>
  {canProve&&<Btn className="mc-proof" aria-pressed={proof} disabled={busy} onClick={()=>{mark(!proof);if(!proof&&!file)picker.current?.click()}}>{proof?"✓ Payment proof":"Payment proof"}</Btn>}
  <Btn className="mc-send" type="submit" disabled={busy}>{busy?"Sending…":"Send"}</Btn></div>
- {file&&<div className="agent-line"><small>{file.name} · {Math.ceil(file.size/1024)} KB</small><Btn disabled={busy} onClick={()=>pick(null)}>Remove</Btn></div>}
+ {file&&<div className="agent-line selected-file"><small role="status">{file.name} · {Math.ceil(file.size/1024)} KB</small><Btn disabled={busy} onClick={()=>pick(null)}>Remove</Btn></div>}
  <small>{proof?"Attach your receipt. Use “I paid” separately to record payment.":"JPG, PNG, WebP or PDF · 1 MB max. Images 80–2048 px."}</small>
  </form>}
  {preview&&<dialog ref={dialog} className="mc-dialog" aria-label="Attachment preview" onClose={()=>view(null)}>
@@ -122,13 +123,14 @@ function ManualThread({admin,id,order,role}){
  <a href={preview.url} download={preview.name}>Download {preview.image?"photo":"PDF"}</a></dialog>}
  </section>
 }
-function ManualOrders({id,role}){
+function ManualOrders({id,role,queue="",initialSide="buy",initialAmount=""}){
+ const [review,confirmQuote]=R.useState(""),[direction,setDirection]=R.useState(initialSide)
  const admin=role==="admin",agent=role==="agent"
- const [data,set]=R.useState(),[error,fail]=R.useState(""),[busy,lock]=R.useState(false),[amount,update]=R.useState(""),[chat,open]=R.useState(0)
+ const [data,set]=R.useState(),[error,fail]=R.useState(""),[busy,lock]=R.useState(false),[amount,update]=R.useState(initialAmount),[chat,open]=R.useState(0)
  const pin=R.useRef(),seq=R.useRef(0),requestId=R.useRef()
  async function load(page=1){
   const n=++seq.current
-  try{const d=await api(admin,"/manual?agent_id="+id+"&page="+page);if(n===seq.current){set(d);fail("")}}
+  try{const d=await api(admin,"/manual?agent_id="+id+"&queue="+encodeURIComponent(queue)+"&page="+page);if(n===seq.current){set(d);fail("")}}
   catch(e){if(n===seq.current)fail(e.message)}
  }
  R.useEffect(()=>{load()},[id])
@@ -138,14 +140,19 @@ function ManualOrders({id,role}){
   if(!page)return
   const timer=setInterval(()=>{if(document.hidden||!panel.current?.getClientRects().length||busy)return
    const n=seq.current
-   api(admin,"/manual?agent_id="+id+"&page="+page).then(d=>{if(seq.current===n)set(d)}).catch(()=>{})
+   api(admin,"/manual?agent_id="+id+"&queue="+encodeURIComponent(queue)+"&page="+page).then(d=>{if(seq.current===n)set(d)}).catch(()=>{})
   },20000)
   return ()=>clearInterval(timer)
  },[id,data?.orders.current_page,busy])
  async function act(action,o,extra={}){
   if(busy)return
   if(!admin&&!pin.current?.value){pin.current?.focus();return fail("Enter your wallet PIN for this action.")}
-  if(admin&&action!=="settle"){extra.reason=prompt("Resolution reason (5–180 characters)");if(!extra.reason)return}
+  if(admin&&["cancel","release"].includes(action)){extra.reason=prompt("Resolution reason (5–180 characters)");if(!extra.reason)return}
+  if(action==="dispute"){
+   extra.reason=prompt("Describe the issue (5–300 characters). Add evidence in the order chat. Never include a PIN or password.")?.trim()
+   if(!extra.reason)return
+   if(extra.reason.length<5||extra.reason.length>300)return fail("Use 5–300 characters for the dispute.")
+  }
   if(action==="paid"){extra.reference=prompt("Payment reference (6–64 letters, digits or hyphens)");if(!extra.reference)return}
   const detail=o?"AG-"+o.id+" · "+o.amount+" BAC · "+o.price+" "+o.currency:extra.side+" "+extra.amount+" BAC · "+extra.price+" "+data.currency
   if(!confirm(detail+"\n"+(action==="release"?"Confirm receipt in your own account before releasing BAC.":action==="reserve"?"On acceptance the seller’s BAC will be held. Continue?":action+"?")))return
@@ -157,22 +164,33 @@ function ManualOrders({id,role}){
  }
  if(!data)return <p role="status">{error||"Loading orders…"}</p>
  const price=data.rate>0?(Number(amount)/data.rate).toFixed(2):null
+ const quoteKey=[id,direction,amount,price,data.currency,data.rate,data.methods].join("|")
  return <section ref={panel} className="ad-stack ad-manual">
  <div className="agent-line"><strong>{data.business} · Manual BAC orders</strong><Btn disabled={busy} onClick={()=>load(data.orders.current_page)}>Refresh</Btn></div>
- {data.stats&&<div className="agent-metrics">{Object.entries(data.stats).map(([k,v])=><div key={k}>{k}<strong>{v} BAC</strong></div>)}</div>}
+ {data.stats&&<><div className="agent-line"><strong>Commission overview · All completed orders</strong><Btn onClick={()=>printReport("Commission · "+data.business,Object.entries(data.stats).map(([key,value])=>key+" · "+value+" BAC"),false)}>Print / PDF</Btn></div><div className="agent-metrics">{Object.entries(data.stats).map(([k,v])=><div key={k}>{k}<strong>{v} BAC</strong></div>)}</div></>}
  {!admin&&<label>Wallet PIN · required for each transaction<input ref={pin} className="aa-input" type="password" inputMode="numeric" autoComplete="off"/></label>}
  {data.enabled&&<><small>{data.methods?data.methods+" · ":""}{price?"1 "+data.currency+" = "+data.rate+" BAC":"Rate unavailable"}</small>
- <form onSubmit={e=>{e.preventDefault();requestId.current??=crypto.randomUUID();act("reserve",null,{...fields(e.currentTarget),price,request_id:requestId.current})}} onChange={()=>requestId.current=null}>
- <label>Direction<select className="aa-input" name="side"><option value="buy">Buy BAC</option><option value="sell">Sell BAC</option></select></label>
+ <form onSubmit={e=>{e.preventDefault();if(review!==quoteKey){confirmQuote(quoteKey);return}confirmQuote("");requestId.current??=crypto.randomUUID();act("reserve",null,{...fields(e.currentTarget),price,request_id:requestId.current})}} onChange={()=>{requestId.current=null;confirmQuote("")}}>
+ <label>Direction<select className="aa-input" name="side" value={direction} onChange={e=>setDirection(e.target.value)}>{data.canBuy&&<option value="buy">Buy BAC</option>}{data.canSell&&<option value="sell">Sell BAC</option>}</select></label>
  <label>Amount in BAC<input name="amount" value={amount} onChange={e=>update(e.target.value)} className="aa-input" type="number" min="1" max="400000" required/></label>
- <Btn type="submit" disabled={busy||!(price>0)}>Request · {price} {data.currency}</Btn></form></>}
+ {review===quoteKey&&<div className="ad-notice"><strong>{direction==="buy"?"Buy":"Sell"} {amount} BAC · {price} {data.currency}</strong><p>Platform fee · 0 BAC. Payment provider fees may apply.</p><small>{data.methods} · Check the payment details in this order. {direction==="buy"?"Verify the recipient before paying.":"Check your account for cleared funds before releasing BAC."}</small></div>}
+ <Btn type="submit" disabled={busy||!(price>0)||!(direction==="buy"?data.canBuy:data.canSell)}>{review===quoteKey?"Confirm":"Review"} · {price} {data.currency}</Btn></form></>}
  {error&&<p role="alert">{error}</p>}
  {!data.orders.total&&<small>No manual orders yet.</small>}
+ <OrderChanges rows={data.orders.data}/>
+ {!!data.orders.data.length&&<ManualExport orders={data.orders.data}/>}
  {data.orders.data.map(o=>{
-  const action=(k,l)=><Btn disabled={busy} onClick={()=>act(k,o)}>{l}</Btn>
+  const timed=["requested","reserved","paid"].includes(o.status)
+  const overdue=timed&&Date.parse(o.expires_at)<=Date.now()
+  const action=(k,l)=><Btn disabled={busy||(overdue&&k!=="dispute")} onClick={()=>act(k,o)}>{l}</Btn>
   return <article className="ad-stack ad-notice" key={o.id}>
   <div className="agent-line"><strong>AG-{o.id} · {admin?"Customer "+o.side:o.seller?"Sell":"Buy"} · {o.amount} BAC</strong><b>{o.price} {o.currency}</b></div>
-  <small>{o.status} {["requested","reserved"].includes(o.status)&&" · Deadline "+new Date(o.expires_at).toLocaleString()} {o.payment_ref&&" · Ref "+o.payment_ref}</small>
+  <small>{o.status} {timed&&" · Deadline "+new Date(o.expires_at).toLocaleString()} {o.payment_ref&&" · Ref "+o.payment_ref}</small>
+  {timed&&<TrialClock until={o.expires_at}/>}
+  {o.status==="paid"&&<strong>Payment reported · BAC held until release or review</strong>}
+  {o.status==="disputed"&&<strong>Under review · BAC held. Add evidence in the order chat.</strong>}
+  {o.dispute_reason&&<div style={{overflowWrap:"anywhere"}}>Case · {o.dispute_reason}</div>}
+  {o.resolution_note&&<div style={{overflowWrap:"anywhere"}}>{o.status==="completed"?"Released to buyer":"Returned to seller"} · {o.resolution_note}</div>}
   <div className="mc-unread" role="status">{o.unread>0?o.unread+" unread · ":""}{o.proofs>0?o.proofs+" payment proof(s)":""}</div>
   {o.commission!=null&&<small>Commission · {o.commission} BAC {o.settled_at&&" · Paid"}</small>}
   {o.status==="reserved"&&<small>Seller BAC held. Confirm the receiving account in chat before paying. If payment was sent, never cancel. Open a dispute instead.</small>}
@@ -184,20 +202,58 @@ function ManualOrders({id,role}){
   {!admin&&["paid","reserved"].includes(o.status)&&action("dispute","Open dispute")}
   {admin&&o.status==="disputed"&&<>{action("cancel","Refund seller")}{action("release","Release to buyer")}</>}
   {admin&&o.status==="completed"&&!o.settled_at&&o.commission>0&&action("settle","Pay commission")}
-  <Btn aria-expanded={chat===o.id} onClick={()=>open(chat===o.id?0:o.id)}>{chat===o.id?"Close chat":"Order chat"}</Btn></div>
+  <Btn aria-expanded={chat===o.id} onClick={()=>open(chat===o.id?0:o.id)}>{chat===o.id?"Close chat":o.status==="disputed"?"Chat & evidence":"Order chat"}</Btn></div>
+  {["completed","cancelled"].includes(o.status)&&<Btn onClick={()=>printReport("Order #"+o.id,[data.business,o.status,"Customer side · "+o.side,o.amount+" BAC",o.price+" "+o.currency],false)}>Receipt · Print / PDF</Btn>}
+  <AgentFeedback role={role} o={o} busy={busy} send={(action,extra)=>act(action,o,extra)}/>
   {chat===o.id&&<ManualThread key={o.id} admin={admin} id={id} order={o} role={role}/>}
   </article>
  })}
  <Pager list={data.orders} change={load}/></section>
 }
-function ManualMarket({a}){
+function ManualMarket({a,expanded=false}){
+ const [side,change]=R.useState("buy"),[qty,setQty]=R.useState(""),[fav,only]=R.useState(false),[note,notify]=R.useState("")
+ const seed=R.useRef({})
+ const path="/manual?side="+side+"&amount="+encodeURIComponent(qty)
+ function pick(x,amount=""){seed.current={initialSide:side,initialAmount:amount};choose(x)}
+ async function save(x,flag){
+  const reason=flag==="report"?window.prompt("Describe the issue for admin without personal information")?.trim():undefined
+  if(flag==="report"&&!reason)return
+  try{
+   await api(false,"/desk",{action:"preference",flag,reason,value:!+data.prefs[x.id]?.[flag],agent_id:x.id})
+   if(flag==="blocked")choose(0)
+   notify(flag==="report"?"Report recorded":"")
+   set(await api(false,path))
+  }catch(e){fail(e.message)}
+ }
+
+ const [query,search]=R.useState("")
  const [data,set]=R.useState(),[id,choose]=R.useState(0),[error,fail]=R.useState("")
- R.useEffect(()=>{api(false,"/manual").then(set).catch(e=>fail(e.message))},[])
- return <details className="agent-box"><summary>{a?"Agent dashboard · Manual BAC trading":"Manual BAC trading"}</summary><div className="agent-content">
+ R.useEffect(()=>{
+  let active=true
+  const t=setTimeout(()=>api(false,path).then(d=>{if(active)set(d)}).catch(e=>{if(active)fail(e.message)}),250)
+  return ()=>{active=false;clearTimeout(t)}
+ },[path])
+ R.useEffect(()=>{
+  if(!data||!Object.values(data.prefs).some(p=>+p.watch&&!+p.blocked))return
+  const t=setInterval(()=>{if(!document.hidden)api(false,path).then(set).catch(()=>{})},30000)
+  return ()=>clearInterval(t)
+ },[data,path])
+ const offers=(data?.offers||[]).filter(x=>+x[side==="buy"?"can_sell":"can_buy"]&&x.order_cap>=Number(qty)&&(!fav||+data.prefs[x.id]?.favorite)&&[x.business,x.language,x.methods].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
+ return <details className="agent-box" open={expanded||undefined}><summary>{a?"Agent dashboard · Manual BAC trading":"Manual BAC trading"}</summary><div className="agent-content">
  {error&&<p role="alert">{error}</p>}
  {a&&<Btn onClick={()=>choose(a.id)}>My agent desk</Btn>}
- {data?.offers.map(x=><Btn key={x.id} onClick={()=>choose(x.id)}>{x.business} · {x.language} · {x.methods}</Btn>)}
- {data?.history.map(n=><Btn key={n} onClick={()=>choose(n)}>Order history · Agent #{n}</Btn>)}
- {data&&!a&&!data.offers.length&&!data.history.length&&<small>No active agents for this country.</small>}
- {id>0&&<ManualOrders key={id} id={id} role={a?.id===id?"agent":"customer"}/>}</div></details>
+ {data&&<>
+ <div className="c-tabs">{["buy","sell"].map(v=><Btn key={v} aria-pressed={side===v} onClick={()=>{change(v);choose(0)}}>{v==="buy"?"Buy BAC":"Sell BAC"}</Btn>)}</div>
+ <div role="status">{note}{data.offers.filter(x=>x.online&&+data.prefs[x.id]?.watch&&!+data.prefs[x.id]?.blocked).map(x=><span key={x.id}> · {x.business} online</span>)}</div>
+ <label>Amount · BAC<input type="number" min="1" value={qty} onChange={e=>setQty(e.target.value)} className="aa-input"/></label>
+ <label><input type="checkbox" checked={fav} onChange={()=>only(!fav)}/> Favorites</label>
+ <label>Find an agent<input className="aa-input" type="search" placeholder="Name, language or payment method" value={query} onChange={e=>search(e.target.value)}/></label>
+ <AgentRanks cards={offers} prefs={data.prefs}/>
+ <div className="manual-offers">{offers.map(x=>+data.prefs[x.id]?.blocked?<Btn key={x.id} onClick={()=>save(x,"blocked")}>Unblock {x.business}</Btn>:<article key={x.id} className="ad-card"><Btn disabled={!x.online} aria-pressed={x.id===id} onClick={()=>pick(x.id,qty)}>
+ <NavGlyph tab="market"/><span>{x.avatar&&<img alt="" width="40" height="40" loading="lazy" src={x.avatar} onError={e=>e.currentTarget.hidden=true}/>}<strong>{x.business} · AG-{x.id}</strong><small>{x.online?"Available":"Away"} · {x.opens===x.closes?"All day":x.opens+" – "+x.closes} · {x.work_zone} · Max {x.order_cap} BAC</small><small>{x.public_bio}</small><small>{[x.language,x.methods].filter(Boolean).join(" · ")}</small></span>→</Btn><AgentStars x={x}/><div className="c-tools">{["favorite","watch","blocked","report"].map((flag,i)=><Btn key={flag} aria-pressed={!!+data.prefs[x.id]?.[flag]} onClick={()=>save(x,flag)}>{["★ Save","Online alert","Block","Report"][i]}</Btn>)}
+ {x.online&&data.recent[x.id]?.side===side&&<Btn onClick={()=>pick(x.id,data.recent[x.id].amount)}>Repeat · {data.recent[x.id].amount} BAC</Btn>}</div></article>)}</div>
+ {!offers.length&&<p role="status">No matching agents. Try another search.</p>}</>}
+ {data?.history.map(n=><Btn key={n} onClick={()=>pick(n)}>Order history · Agent #{n}</Btn>)}
+
+ {id>0&&<ManualOrders {...seed.current} key={[id,seed.current.initialSide,seed.current.initialAmount].join("-")} id={id} role={a?.id===id?"agent":"customer"}/>}</div></details>
 }

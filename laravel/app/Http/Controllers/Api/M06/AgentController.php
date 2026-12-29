@@ -20,6 +20,15 @@ class AgentController
             ->first(['id', 'business', 'country', 'status', 'code']);
 
         $result = ['manual'=>config('agent.manual') || DB::table('agent_manual_orders')->where('customer_id',$u->id)->orWhere('agent_id',$a?->id)->exists(),'markets'=>DB::table('bac_agent_markets')->where('enabled',true)->get(),'country'=>strtoupper((string)$u->country),'sandbox'=>app()->environment(['local','testing']),'agent'=>null, 'application'=>$a ? ['id'=>$a->id,'status'=>$a->status] : null];
+        if (!$a || $a->status==='rejected') {
+            $result['applicationCountries']=array_diff_key(\App\Support\M16\PersonalInfo::countries(),array_flip(DB::table('bac_agent_markets')->where('enabled',false)->pluck('country')->all()));
+        }
+        if (app()->environment('local') && !$result['country'] && $a?->status==='sandbox') $result['country']=$a->country;
+        if ($a && ($a->status==='approved' || (app()->environment('local') && $a->status==='sandbox'))) {
+            $result['profile']=DB::table('bac_agents')->where('id',$a->id)->first(array_merge(['id','business','version','daily_limit'],\App\Support\M06\P2P::fields()));
+            $result['profile']->stock=$a->status==='sandbox'?DB::table('bac_agents')->where('id',$a->id)->value('stock'):$u->balance;
+            $result['profile']->trial=$a->status==='sandbox';
+        }
         if (!$u->isAdminRole() && $a && $a->status === 'approved' && $u->email_verified && $u->phone_verified_at
             && $u->two_factor_enabled_at && AgentAccess::ready($u->id,$a->country)) {
             $result['agent'] = $a;
@@ -66,7 +75,7 @@ class AgentController
         if ($deny = AdminAccess::deny($r,'wallet.config')) return $deny;
         $r->validate(['page'=>'sometimes|integer|min:1|max:10000','country'=>'nullable|string|size:2',
             'status'=>'nullable|string|max:16','agent'=>'nullable|integer|min:1',
-            'queue'=>'nullable|in:disputed,settlement,holds,review']);
+            'queue'=>'nullable|in:disputed,settlement,holds,review,cases,overdue']);
         $trial=app()->environment(['local','testing']);
         $summary=[
             'applications'=>DB::table('bac_agents')->whereIn('status',['pending','review','contacted','verification'])->count(),
@@ -89,12 +98,19 @@ class AgentController
                 ->filter(fn($ch)=>filled(\App\Support\M06\Channels::destination($ch)?->wallet_address))
                 ->pluck('channel_name')->values();
         }
-        $summary['audit']=DB::table('audit_logs')->whereIn('entity_type',['bac_agent','agent_market','bac_agent_order'])
+        $summary['manual']=DB::table('agent_manual_orders')->selectRaw("COUNT(*) as total,
+            COUNT(CASE WHEN status='disputed' THEN 1 END) as cases,
+            COUNT(CASE WHEN status in ('paid','reserved','requested') AND expires_at<=? THEN 1 END) as overdue,
+            COALESCE(SUM(CASE WHEN status in ('paid','reserved','disputed') THEN amount ELSE 0 END),0) as held,
+            COALESCE(SUM(CASE WHEN status='completed' AND settled_at is null THEN commission ELSE 0 END),0) as due",[now()])->first();
+        $summary['audit']=DB::table('audit_logs')->whereIn('entity_type',['bac_agent','agent_market','bac_agent_order','agent_manual_order','agent'])
             ->latest('id')->limit(12)->get(['id','actor_id','action','entity_type','entity_id','created_at']);
         $rows = DB::table('bac_agents as a')->join('users as u','u.id','=','a.user_id')
             ->when($r->filled('agent'),fn($q)=>$q->where('a.id',$r->integer('agent')))
             ->when($r->input('queue')==='review',fn($q)=>$q->whereIn('a.status',['pending','review','contacted','verification']))
             ->when($r->input('queue')==='holds',fn($q)=>$q->whereIn('a.user_id',DB::table('fraud_holds')->where('status','open')->select('user_id')))
+            ->when($r->input('queue')==='cases',fn($q)=>$q->whereIn('a.id',DB::table('agent_manual_orders')->where('status','disputed')->select('agent_id')))
+            ->when($r->input('queue')==='overdue',fn($q)=>$q->whereIn('a.id',DB::table('agent_manual_orders')->whereIn('status',['requested','reserved','paid'])->where('expires_at','<=',now())->select('agent_id')))
             ->when($trial && $r->input('queue')==='disputed',fn($q)=>$q->whereIn('a.id',DB::table('bac_agent_orders')->where('status','disputed')->select('agent_id')))
             ->when($trial && $r->input('queue')==='settlement',fn($q)=>$q->whereIn('a.id',DB::table('bac_agent_orders')->whereNotNull('requested_at')->whereNull('settled_at')->select('agent_id')))
             ->when($r->filled('status'),fn($q)=>$q->where('a.status',$r->string('status')->toString()))
@@ -120,7 +136,10 @@ class AgentController
             $row->ready = (bool)$row->ready;
             $row->application = $row->application ? decrypt($row->application) : null;
         }
-        return response()->json(['status'=>true,'data'=>array_merge($rows->toArray(),['summary'=>$summary,'trialEnabled'=>$trial,'markets'=>$markets])])->header('Cache-Control', 'private, no-store');
+        return response()->json(['status'=>true,'data'=>array_merge($rows->toArray(),['summary'=>$summary,'trialEnabled'=>$trial,'markets'=>$markets,
+            'countryOptions'=>\App\Support\M16\PersonalInfo::countries(),
+            'currencyOptions'=>DB::table('wallet_currencies')->where('enabled',1)->orderBy('code')->pluck('code'),
+            'manualEnabled'=>(bool)config('agent.manual')])])->header('Cache-Control', 'private, no-store');
     }
 
     public function review(Request $r, int $id)
@@ -146,6 +165,15 @@ class AgentController
                 'approved'=>['suspended','frozen'],'suspended'=>['approved','frozen'],'frozen'=>['suspended']];
             abort_unless(in_array($to,$allowed[$a->status] ?? [],true),409,'Refresh the application status.');
             $patch = ['version'=>$a->version+1,'status'=>$to,'reason'=>$data['reason'],'reviewed_by'=>$actor,'updated_at'=>now()];
+            if ($to!=='approved') {
+                $patch['p2p_enabled']=false;
+                $patch['available']=false;
+                $active=DB::table('agent_manual_orders')->where('agent_id',$id);
+                (clone $active)->where('status','requested')->update(['status'=>'cancelled','updated_at'=>now()]);
+                (clone $active)->whereIn('status',['paid','reserved'])->update([
+                    'status'=>'disputed','dispute_reason'=>'Agent access paused. Staff review required.','updated_at'=>now()
+                ]);
+            }
             if ($to === 'approved') {
                 $u = User::findOrFail($a->user_id);
                 abort_unless(DB::table('bac_agent_markets')->where('country',$a->country)->where('enabled',true)->exists(),422,'Market closed.');
