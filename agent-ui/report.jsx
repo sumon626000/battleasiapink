@@ -55,7 +55,7 @@ function Proof({o,busy,send,view,payer}){
  const [draft,selectProof]=R.useState("")
  const serial=R.useRef(0)
  async function preview(){
-  try{set((await view()).image)}catch(e){fail(e.message)}
+  try{fail("");set((await view()).image)}catch(e){fail(e.message)}
  }
  function upload(e){
   const file=e.target.files[0]
@@ -81,30 +81,55 @@ function Proof({o,busy,send,view,payer}){
  }
  const canUpload=payer&&["reserved","paid","disputed"].includes(o.status)
  if(!o.hasProof&&!canUpload)return null
- return <div className="proof-field">{o.hasProof?<Btn onClick={()=>image?set(""):preview()}>{image?"Hide proof":"View proof"}</Btn>:<label><strong>Test payment proof</strong><small>JPG, PNG or WebP · 80–2048 px · Up to 1 MB. Hide personal details.</small>
+ return <div className="proof-field">{o.hasProof?<Btn onClick={()=>image?set(""):preview()}>{image?"Hide proof":"View proof"}</Btn>:<label><strong>Test payment proof</strong><small>Use a demo receipt only. Uploading does not mark this order paid.</small><small>JPG, PNG or WebP · 80–2048 px · Up to 1 MB. Hide personal details.</small>
  <input type="file" disabled={busy} accept="image/png,image/webp,image/jpeg" onChange={upload}/></label>}
- {!o.hasProof&&draft&&<div className="ad-actions"><img src={draft} alt="Proof preview" style={{maxWidth:"100%",maxHeight:180,objectFit:"contain",width:"100%"}}/><Btn disabled={busy} onClick={()=>selectProof("")}>Remove</Btn><Btn className="aa-btn aa-btn--primary" disabled={busy} onClick={()=>send("proof",{image:draft.split(",")[1]})}>{busy?"Uploading…":"Upload proof"}</Btn></div>}
+ {!o.hasProof&&draft&&<div className="ad-actions"><img src={draft} alt="Proof preview" style={{maxWidth:"100%",maxHeight:180,objectFit:"contain",width:"100%"}}/><Btn disabled={busy} onClick={()=>selectProof("")}>Remove</Btn><Btn className="aa-btn aa-btn--primary" disabled={busy} onClick={()=>{if(confirm("Share this test receipt with the other party and reviewers? It cannot be replaced."))send("proof",{image:draft.split(",")[1]})}}>{busy?"Uploading…":"Upload proof"}</Btn></div>}
  {image&&<img style={{width:"100%",maxWidth:540,display:"block"}} src={"data:image/jpeg;base64,"+image} alt="Order payment proof"/>}
  {error&&<p role="alert">{error}</p>}</div>
 }
 
-function AgentFeedback({o,role,send,busy}){
+function RatingStar({lit}){
+ return <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill={lit?"currentColor":"none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z"/></svg>
+}
+function RatingMarks({score}){
+ return <span className="review-marks" role="img" aria-label={score+"/5"}>{[1,2,3,4,5].map(n=><RatingStar key={n} lit={n<=score}/>)}</span>
+}
+function ReviewForm({busy,send,bn}){
+ const [score,rate]=R.useState(0),[comment,write]=R.useState("")
+ const tr=(en,bd)=>bn?bd:en
+ const labels=bn?["তারকা বাছুন","খুব খারাপ","খারাপ","মোটামুটি","ভালো","চমৎকার"]:["Choose a rating","Very poor","Poor","Fair","Good","Excellent"]
+ return <form className="trade-review" onSubmit={e=>{
+  e.preventDefault()
+  if(score&&!busy)send("rate",{rating:score,review_text:comment.trim()})
+ }}>
+ <fieldset disabled={busy}><legend>{tr("Rate this order","অর্ডারের রেটিং দিন")}</legend>
+ <div className="trade-stars">{[1,2,3,4,5].map(n=><label key={n}>
+ <input type="radio" name="rating" value={n} required checked={score===n} onChange={()=>rate(n)} aria-label={n+"/5 · "+labels[n]}/>
+ <span aria-hidden="true" data-lit={n<=score}><RatingStar lit={n<=score}/></span></label>)}</div>
+ <small role="status">{score?score+"/5 · ":""}{labels[score]}</small></fieldset>
+ <label><span className="review-caption">{tr("Review (optional)","মন্তব্য (ঐচ্ছিক)")}<small>{comment.length}/300</small></span>
+ <textarea className="aa-input" rows={3} value={comment} disabled={busy} onChange={e=>write(e.target.value)} maxLength={300} placeholder={tr("How was your experience?","আপনার অভিজ্ঞতা কেমন ছিল?")}/></label>
+ <small>{tr("Reviews may be public. Omit contact and payment details.","মন্তব্য প্রকাশ হতে পারে। যোগাযোগ বা পেমেন্টের তথ্য দেবেন না।")}</small>
+ <Btn className="aa-btn aa-btn--primary" type="submit" disabled={!score||busy}>{tr("Submit rating","রেটিং দিন")}</Btn>
+ <small>{tr("You can rate this order only once.","একটি অর্ডারে একবারই রেটিং দিতে পারবেন।")}</small></form>
+}
+function AgentFeedback({o,role,send,busy,bn=false}){
  if(o.status!=="completed")return null
- if(!+o.rating)return role==="customer"?<details className="rep-box"><summary>☆ Rate this order</summary>
- <form onSubmit={e=>{e.preventDefault();send("rate",fields(e.currentTarget))}}>
- <label>Rating<select required name="rating" className="aa-input" defaultValue=""><option disabled value="">Choose stars</option>{[5,4,3,2,1].map(n=><option key={n} value={n}>{"★".repeat(n)} · {n}/5</option>)}</select></label>
- <label>Public review · optional<textarea className="aa-input" name="review_text" placeholder="Leave out contact and payment details" maxLength={300}/></label>
- <Btn className="aa-btn aa-btn--primary" type="submit" disabled={busy}>Submit once</Btn></form></details>:null
- return <div className="rep-box"><strong>★ {o.rating}/5 · Verified order</strong>
- {(o.review_text||o.agent_reply)&&<><small>{+o.text_public?" · Published":" · Not public"}</small><p>{o.review_text}</p>
- {o.agent_reply&&<p>Agent · {o.agent_reply}</p>}
+ if(!+o.rating)return role==="customer"?<ReviewForm key={o.id} busy={busy} send={send} bn={bn}/>:null
+ return <div className="rep-box trade-reviews"><div className="review-caption"><RatingMarks score={o.rating}/><strong>{bn?"যাচাইকৃত অর্ডার":"Verified order"}</strong></div>
+ {(o.review_text||o.agent_reply)&&<><small>{+o.text_public?bn?"প্রকাশিত":"Published":bn?"প্রকাশিত হয়নি":"Not public"}</small><p dir="auto">{o.review_text}</p>
+ {o.agent_reply&&<blockquote><b>{bn?"এজেন্ট":"Agent"}</b><p dir="auto">{o.agent_reply}</p></blockquote>}
  {role==="admin"&&<Btn disabled={busy} onClick={()=>send("publishReview",{text_public:!+o.text_public})}>{+o.text_public?"Hide text":"Publish text"}</Btn>}</>}
  {role==="agent"&&!o.agent_reply&&<form onSubmit={e=>{e.preventDefault();send("replyReview",fields(e.currentTarget))}}>
  <label>Public reply · subject to review<textarea className="aa-input" name="agent_reply" required maxLength={300}/></label><Btn type="submit" disabled={busy}>Reply</Btn></form>}</div>
 }
-function AgentStars({x}){
- return x.review_count?<details className="rep-box"><summary>★ {Number(x.rating).toFixed(2)} · {x.review_count} verified ratings</summary>
- {x.reviews.map((r,i)=><div key={i}><strong>{"★".repeat(r.rating)}</strong> · {r.updated_at.slice(0,10)}{r.review_text&&<p>{r.review_text}</p>}{r.agent_reply&&<p>Agent · {r.agent_reply}</p>}</div>)}</details>:<small>No verified ratings yet</small>
+function AgentStars({x,inline=false,bn=false}){
+ if(!+x.review_count)return <small>{bn?"এখনও যাচাইকৃত রেটিং নেই":"No verified ratings yet"}</small>
+ const list=<div className="trade-reviews">{x.reviews.map((r,i)=><article key={i}>
+ <div className="review-caption"><RatingMarks score={r.rating}/><small>{r.updated_at.slice(0,10)}</small></div>
+ {r.review_text&&<p dir="auto">{r.review_text}</p>}{r.agent_reply&&<blockquote><b>{bn?"এজেন্ট":"Agent"}</b><p dir="auto">{r.agent_reply}</p></blockquote>}
+ </article>)}</div>
+ return inline?list:<details className="rep-box"><summary>★ {Number(x.rating).toFixed(2)} · {x.review_count} verified ratings</summary>{list}</details>
 }
 function AgentRanks({cards,prefs}){
  const leaders=cards.filter(x=>x.review_count&&!+prefs[x.id]?.blocked).sort((a,b)=>b.rating-a.rating||b.review_count-a.review_count||b.trades-a.trades||a.id-b.id).slice(0,5)

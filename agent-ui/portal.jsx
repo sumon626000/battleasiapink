@@ -77,7 +77,7 @@ function MarketCard({x,onPick,bn,side,children,saved,toggle,chat,rank}){
  <small>AG-{x.id} · {x.country} · {x.opens===x.closes?tr("All day","সারাদিন"):x.opens+" – "+x.closes} · {x.work_zone}</small>
  {x.public_bio&&<p>{x.public_bio}</p>}
  {buy&&<p>{tr("Order limit","অর্ডার সীমা")} · {fmt(x.order_cap)} BAC</p>}
- <AgentStars x={x}/></details>
+ <AgentStars x={x} inline bn={bn}/></details>
  {children}</div>
  <div className="merchant-buttons">
  {chat&&<Btn onClick={chat} aria-label={tr("Latest order chat","শেষ অর্ডারের চ্যাট")+" · "+title}><MarketIcon name="chat"/>{tr("Chat","চ্যাট")}</Btn>}

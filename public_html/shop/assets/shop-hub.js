@@ -1,6 +1,8 @@
-import {AgentPortal} from "./agents.js?v=33";
+import {AgentPortal} from "./agents.js?v=41";
 import {
+  useBacSummary,
   BacWalletOverview,
+  BacRecentActivity,
   ShopStats,
   packArt,
   shopIcon,
@@ -324,6 +326,14 @@ function ue(e, t) {
     : ``;
 }
 function de() {
+  const [wideShop, setWideShop] = _.useState(() => window.matchMedia("(min-width: 900px)").matches);
+  _.useEffect(() => {
+    const query = window.matchMedia("(min-width: 900px)");
+    const sync = () => setWideShop(query.matches);
+    query.addEventListener("change", sync);
+    sync();
+    return () => query.removeEventListener("change", sync);
+  }, []);
   const [agentCode,setAgentCode]=_.useState('');
   let { t: e } = ee(),
     shell = useShell(),
@@ -363,6 +373,7 @@ function de() {
     [Re, ze] = (0, _.useState)(!1),
     [Be, Ve] = (0, _.useState)(0),
     [He, Ue] = (0, _.useState)(() => Number(r?.balance) || 0),
+    walletSummary = useBacSummary(shell?.balance ?? He),
     [U, W] = (0, _.useState)(null),
     [We, Ge] = (0, _.useState)(!1),
     G = (0, _.useMemo)(() => y?.channels.deposit || [], [y]),
@@ -709,19 +720,18 @@ function de() {
           }),
         ],
       }),
+      element("div", { className: "shop-wallet-row" },
       element(BacWalletOverview, {
+        summary: walletSummary.data,
         balance: shell?.balance ?? He,
         hidden: shell?.balanceHidden,
         toggleBalance: shell?.toggleBalance,
         bn,
       }),
+      wideShop && element(BacRecentActivity, { state: walletSummary }),
+      ),
 
-      element(ShopStats, {
-        orders: history,
-        packs: x,
-        channels: y ? G : null,
-        bn,
-      }),
+
       (0, v.jsxs)(`div`, {
         className: `aa-stack sp-alerts`,
         children: [
@@ -838,13 +848,7 @@ function de() {
         id: `bac-packages`,
         className: `aa-section sp-catalog`,
         children: [
-          (0, v.jsx)(`div`, {
-            className: `aa-section-head`,
-            children: (0, v.jsx)(`h2`, {
-              className: `aa-h2 aa-h2--swoosh`,
-              children: txt("Choose your pack", "প্যাক বাছুন"),
-            }),
-          }),
+          element(ShopStats, { orders: history, packs: x, bn }),
       y
         ? element(
             "section",
@@ -1225,6 +1229,7 @@ function de() {
             }),
           )
         : null,
+      !wideShop && element(BacRecentActivity, { state: walletSummary }),
       j && T
         ? (0, v.jsx)(`div`, {
             className: `aa-modal-back`,

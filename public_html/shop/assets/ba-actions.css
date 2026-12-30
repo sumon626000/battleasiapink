@@ -3,7 +3,7 @@
 @layer baActions {
   :root {
     --ba-soft:#f2eeff; --ba-surface:#fff; --ba-action-ink:#5728ba;
-    --ba-action-edge:#ae96ee; --ba-action-hover:#e7dfff;
+    --ba-action-edge:#ae96ee; --ba-secondary-hover:#e7dfff;
     --ba-off:#eeeaf6; --ba-off-ink:#61596e;
     --ba-red:#a61f3c; --ba-blush:#fff0f3;
     --ba-gradient:linear-gradient(110deg,#6935df,#9145e8);
@@ -11,7 +11,7 @@
   }
   html[data-theme=dark] {
     --ba-soft:#302644; --ba-surface:#211b30; --ba-action-ink:#d7beff;
-    --ba-action-edge:#9274c7; --ba-action-hover:#463465;
+    --ba-action-edge:#9274c7; --ba-secondary-hover:#463465;
     --ba-off:#352e43; --ba-off-ink:#c1b7d1;
     --ba-red:#ffafbf; --ba-blush:#482234;
   }
@@ -67,7 +67,7 @@
     }
     &:not(:disabled,[aria-disabled=true]) {
       @media (hover:hover) and (pointer:fine) {
-        &:hover {background:var(--act-hover,var(--ba-action-hover))!important}
+        &:hover {background:var(--act-hover,var(--ba-secondary-hover))!important}
       }
       @media (prefers-reduced-motion:no-preference) {
         @media (hover:hover) and (pointer:fine) {
@@ -77,5 +77,82 @@
       }
     }
     @media (prefers-reduced-motion:reduce) {transition:none!important;transform:none!important}
+  }
+}
+
+/* Mobile drawer rows only. Keep the dock, account and footer controls independent. */
+@layer baActions {
+  html body :is(.ar-drawer-panel,.ash-dw,.m-drawer--dash .ld-panel) {
+    --row-icon:#7041cc;
+    --row-divider:#ebe6f6;
+    --row-arrow:#82769c;
+    --row-selected:#eee7ff;
+    --row-label:#221a39;
+    --row-current:#5826ba;
+  }
+  html[data-theme=dark] body :is(.ar-drawer-panel,.ash-dw,.m-drawer--dash .ld-panel) {
+    --row-icon:#bea2ff;
+    --row-divider:#362e47;
+    --row-arrow:#a196b8;
+    --row-selected:#34274e;
+    --row-label:#f4efff;
+    --row-current:#d6bfff;
+  }
+  html body :is(.ar-drawer-panel .ar-drawer-link,.ash-dw .ash-dw-row,.m-drawer--dash .ld-nav a,
+      .ar-drawer-panel .ar-apk-bar,.ar-drawer-panel .ar-drawer-support,.ash-dw .ash-dw-apk,.ash-dw .ash-dw-search) {
+    min-height:52px!important;height:auto!important;padding:11px 12px!important;
+    gap:15px!important;font-size:15px!important;font-weight:600!important;line-height:1.4!important;
+    background:transparent!important;color:var(--row-label)!important;
+    border:0!important;border-radius:0!important;box-shadow:none!important;
+    transform:none!important;translate:none!important;
+    transition:background-color .15s ease,color .15s ease!important;
+    &:not(:last-child,.ash-dw-search,.ash-dw-apk,.ar-drawer-support,.ar-apk-bar):not(:has(+ .ash-dw-sep)) {
+      border-bottom:1px solid var(--row-divider)!important;
+    }
+    & > :is(svg:first-child,.ash-dw-ico,.ld-nav-ico,.ash-dw-apk-ico),
+    & :is(.ash-dw-ico,.ld-nav-ico,.ash-dw-apk-ico) svg {
+      width:22px!important;height:22px!important;color:var(--row-icon)!important;flex:none;
+    }
+    & :is(.ar-drawer-chev,.ash-dw-go) {width:16px!important;height:16px!important;color:var(--row-arrow)!important;opacity:1!important}
+    &:is(.is-active,[aria-current=page],:active,:focus-visible) {
+      background:var(--row-selected)!important;color:var(--row-current)!important;
+      border-radius:11px!important;border-bottom-color:transparent!important;
+    }
+    @media (hover:hover) {
+      &:hover {background:var(--row-selected)!important;color:var(--row-current)!important;border-radius:11px!important}
+    }
+    @media (prefers-reduced-motion:reduce) {transition:none!important}
+  }
+  html body .m-drawer--dash .ld-nav a::after {border-color:var(--row-arrow)!important;opacity:1!important}
+}
+
+@layer baActions {
+  /* Keep one separator per row, even when trailing links are hidden. */
+  html body :is(.ar-drawer-panel .ar-drawer-nav,.ash-dw .ash-dw-nav,.m-drawer--dash .ld-panel .ld-nav) {
+    border-bottom:0!important;
+  }
+  html body .ar-drawer-panel .ar-drawer-nav .ar-drawer-link.is-active {
+    --act-shadow:none;box-shadow:none!important;
+  }
+  html body .ar-drawer-panel .ar-drawer-nav .ar-live-pill {
+    display:inline-flex!important;align-items:center;gap:5px;margin-inline-start:auto;
+    padding:4px 9px!important;border-radius:999px;background:#ffebef!important;
+    color:#a31c3c!important;font-size:11px;line-height:1.3;font-weight:700;
+    box-shadow:none!important;
+  }
+  html[data-theme=dark] body .ar-drawer-panel .ar-drawer-nav .ar-live-pill {
+    background:#482032!important;color:#ffb6c5!important;
+  }
+  html body .ar-drawer-panel :is(.ar-apk-bar,.ar-drawer-support)>svg:first-child {
+    width:22px!important;height:22px!important;margin:0!important;transform:none!important;
+  }
+  html body .ar-drawer-panel .ar-drawer-socials {
+    display:flex;justify-content:center;align-items:center;gap:12px;
+  }
+  html body .ar-drawer-panel .ar-drawer-socials a {
+    display:grid!important;place-items:center;width:44px;height:44px;padding:0;margin:0;
+  }
+  html body .ar-drawer-panel .ar-drawer-socials a :is(svg,img) {
+    width:21px!important;height:21px!important;object-fit:contain;
   }
 }

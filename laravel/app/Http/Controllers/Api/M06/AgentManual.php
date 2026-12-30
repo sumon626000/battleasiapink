@@ -6,6 +6,7 @@ use App\Support\{AdminAccess, Audit, Ledger};
 use App\Support\M06\{AgentAccess, Rates};
 use App\Support\M06\ManualChat;
 use App\Support\M06\P2P;
+use App\Support\M06\OrderPayout;
 use App\Support\M16\WalletPin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -68,12 +69,14 @@ final class AgentManual
                 $recent=DB::table('agent_manual_orders')->where('customer_id',$uid)->where('status','completed')->orderByDesc('id')->limit(30)->get(['agent_id','amount','side'])->unique('agent_id')->keyBy('agent_id');
                 $usage=DB::table('agent_manual_orders')->whereIn('agent_id',collect($offers)->pluck('id'))->where('created_at','>=',now()->startOfDay())->where('status','<>','cancelled')
                     ->selectRaw('agent_id,sum(amount) as used,count(*) as volume')->groupBy('agent_id')->get()->keyBy('agent_id');
+                $allowed = DB::table('bac_agent_markets')->where('country',$country)->value('payout_methods');
                 foreach($offers as $offer) {
+                    $offer->methods = implode(', ', OrderPayout::methods($offer,$allowed));
                     $row=$usage->get($offer->id);
                     $offer->order_cap=max(0,min(config('agent.order_max'),$offer->order_cap,$offer->daily_limit-($row->used??0)));
                     $offer->online=$offer->online && $offer->order_cap>0;
                 }
-                $offers=collect($offers)->sortBy(fn($x)=>[!$x->online,$usage->get($x->id)?->volume??0,$x->id])->values();
+                $offers=collect($offers)->filter(fn($x)=>$x->methods !== "")->sortBy(fn($x)=>[!$x->online,$usage->get($x->id)?->volume??0,$x->id])->values();
                 P2P::reputation($offers,'agent_manual_orders');
                 return compact('offers','history','prefs','recent');
             }
@@ -111,10 +114,15 @@ final class AgentManual
                 abort_unless($admin || $owner || (clone $orders)->exists() || (config('agent.manual') && $a->status==='approved' && strtoupper((string)$u->country)===$a->country),403);
                 if ($admin && $r->input('queue')==='cases') $orders->where('status','disputed');
                 if ($admin && $r->input('queue')==='overdue') $orders->whereIn('status',['requested','reserved','paid'])->where('expires_at','<=',now());
-                $list=(clone $orders)->latest('id')->paginate(10,['id','amount','price','currency','side','status','expires_at','seller_id','buyer_id','payment_ref','commission','settled_at','dispute_reason','resolution_note',...P2P::REVIEW_FIELDS]);
+                if ($role==='customer' && $r->integer('focus')>0) $orders->where('id',$r->integer('focus'));
+                $list=(clone $orders)->latest('id')->paginate(10,['id','payout_method','payout_snapshot','amount','price','currency','side','status','expires_at','seller_id','buyer_id','payment_ref','commission','settled_at','dispute_reason','resolution_note',...P2P::REVIEW_FIELDS]);
                 ManualChat::counts($list,$role);
                 foreach ($list as $row) {
                     $row->seller=(int)$row->seller_id===$uid;
+                    if (!$admin && $row->payout_snapshot && in_array($row->status,['reserved','paid','disputed'],true)) {
+                        $row->destination = decrypt($row->payout_snapshot);
+                    }
+                    unset($row->payout_snapshot);
                     unset($row->seller_id,$row->buyer_id);
                     if (!$admin && !$owner) unset($row->commission,$row->settled_at);
                     $row->expires_at=\Illuminate\Support\Carbon::parse($row->expires_at)->toIso8601String();
@@ -124,7 +132,7 @@ final class AgentManual
                 $rate=$currency && Rates::currency($currency)?->enabled ? Rates::current($currency)?->bac_per_unit : null;
                 $earned=(clone $orders)->where('status','completed');
                 $stats=($owner || $admin) && !($admin && in_array($r->input('queue'),['cases','overdue'],true)) ? ['volume'=>(clone $earned)->sum('amount'),'earned'=>(clone $earned)->sum('commission'),'unpaid'=>(clone $earned)->whereNull('settled_at')->sum('commission'),'paid'=>(clone $earned)->whereNotNull('settled_at')->sum('commission')]:null;
-                return ['stats'=>$stats,'currency'=>$currency,'rate'=>$rate,'orders'=>$list,'business'=>$a->business,'methods'=>$a->methods,'canBuy'=>(bool)$a->can_sell,'canSell'=>(bool)$a->can_buy,'enabled'=>P2P::open($a) && config('agent.manual') && !$owner && !$admin && $a->status==='approved' && DB::table('bac_agent_markets')->where('country',$a->country)->where('enabled',1)->where('manual_trading',1)->exists()];
+                return ['stats'=>$stats,'currency'=>$currency,'rate'=>$rate,'orders'=>$list,'business'=>$a->business,'payoutMethods'=>OrderPayout::methods($a,DB::table('bac_agent_markets')->where('country',$a->country)->value('payout_methods')),'canBuy'=>(bool)$a->can_sell,'canSell'=>(bool)$a->can_buy,'enabled'=>P2P::open($a) && config('agent.manual') && !$owner && !$admin && $a->status==='approved' && DB::table('bac_agent_markets')->where('country',$a->country)->where('enabled',1)->where('manual_trading',1)->exists()];
             }
             if ($action==='reserve') {
                 abort_unless(config('agent.manual') && !$owner && !$admin && !$u->isAdminRole() && !in_array(config('agent.treasury'),[$uid,$a->user_id]) && $a->status==='approved',403);
@@ -150,13 +158,18 @@ final class AgentManual
                 }
                 abort_if(DB::table('agent_manual_orders')->where('request_id',$d['request_id'])->exists(),409);
                 $buy=$d['side']==='buy';
+                $method=$r->validate(['method'=>'required|string|max:40'])['method'];
+                OrderPayout::check($a,$method);
+                $snapshot=$buy ? null : OrderPayout::snapshot($uid,$a->country,$method,$r->integer('account_id'));
                 $seller=$buy?$a->user_id:$uid;
                 $bps=$a->tier_min && $qty>=$a->tier_min?$a->tier_bps:$a->commission_bps;
                 $id=DB::table('agent_manual_orders')->insertGetId([
                     'customer_id'=>$uid,'agent_id'=>$a->id,'seller_id'=>$seller,'buyer_id'=>$buy?$uid:$a->user_id,
                     'request_id'=>$d['request_id'],'side'=>$d['side'],'amount'=>$qty,'price'=>$price,'currency'=>$market->currency,
                     'commission'=>min($qty,round($qty*$bps/10000+$a->fixed_bac,2)),
-                    'status'=>'requested','expires_at'=>now()->addMinutes(15),'created_at'=>now(),'updated_at'=>now()]);
+                    'payout_method'=>$method,'payout_snapshot'=>$snapshot,
+                    'status'=>$buy?'requested':'reserved','expires_at'=>now()->addMinutes($buy?15:30),'created_at'=>now(),'updated_at'=>now()]);
+                if (!$buy) self::move($seller,-$qty,$id,'reserve');
                 Audit::log($uid,'agent.request','agent_manual_order',(string)$id,[],['amount'=>$qty]);
                 return ['id'=>$id];
             }
@@ -181,6 +194,11 @@ final class AgentManual
                 abort_unless(DB::table('bac_agent_markets')->where('country',$a->country)->value('currency')===$o->currency,409);
                 abort_unless(config('agent.manual') && $owner && $state==='requested' && now()->lt($o->expires_at)
                     && DB::table('bac_agent_markets')->where('country',$a->country)->where('manual_trading',1)->where('enabled',1)->lockForUpdate()->first(),409);
+                if ($o->payout_method) {
+                    abort_unless($seller && $o->side==='buy',409);
+                    OrderPayout::check($a,$o->payout_method);
+                    $patch['payout_snapshot']=OrderPayout::snapshot($uid,$a->country,$o->payout_method,$r->integer('account_id'));
+                }
                 self::move($o->seller_id,-$o->amount,$o->id,'reserve');
                 $patch['status']='reserved';
                 $patch['expires_at']=now()->addMinutes(30);
@@ -201,6 +219,7 @@ final class AgentManual
                     $patch['reviewer']=$uid;
                     $patch['resolution_note']=$r->validate(['reason'=>'required|string|min:5|max:180'])['reason'];
                 } elseif ($release) {
+                    abort_unless($r->boolean('receipt_confirmed'),422,'Check your account and confirm receipt first.');
                     abort_unless($seller && $state==='paid' && now()->lt($o->expires_at),409);
                 } else {
                     abort_unless($state==='requested' || ($state==='reserved' && !$seller && now()->lt($o->expires_at)),409);

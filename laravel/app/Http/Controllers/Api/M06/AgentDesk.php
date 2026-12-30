@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Api\M06;
 
 use App\Models\User;
 use App\Support\M06\P2P;
+use App\Support\M06\OrderPayout;
 use App\Support\M06\AgentAccess;
 use App\Support\AdminAccess;
 use App\Support\Audit;
@@ -54,6 +55,18 @@ class AgentDesk
         return $this->desk($r,false);
     }
 
+    // Only pre-provisioned demo users may access the isolated trial ledger on a hosted preview.
+    public static function previewUsers(): array {
+        $path=storage_path('app/p2p-preview.json');
+        return is_file($path) ? (json_decode(file_get_contents($path),true) ?: []) : [];
+    }
+
+    public static function preview(object $u): bool {
+        return $u->role_type==='player' && $u->email_verified && $u->status==1 && !$u->locked_at
+            && str_ends_with((string)$u->email,'@battleasia.demo')
+            && (self::previewUsers()[$u->id] ?? null)===$u->email;
+    }
+
     private static function trialPlayers() {
         return DB::table('users')->where('role_type','player')->where('email','like','%@battleasia.demo')
             ->where('status',1)->whereNull('locked_at')->where('email_verified',1)
@@ -83,7 +96,20 @@ class AgentDesk
         $id=$r->integer('agent_id');
         $oid=$r->integer('order_id');
         $action=$r->isMethod('post') ? $r->validate(['action'=>'required|string'])['action'] : 'read';
-        $sandbox=app()->environment(['local','testing']);
+        $preview=!$admin && self::preview($u);
+        $sandbox=app()->environment(['local','testing']) || $preview;
+        if (!$admin && $action==='read' && $r->has('inbox')) {
+            $manual=$r->input('inbox')==='manual';
+            abort_unless($manual || $sandbox,403);
+            $q=DB::table(($manual?'agent_manual_orders':'bac_agent_orders').' as o')
+                ->leftJoin('bac_agents as a','a.id','=','o.agent_id')->where('o.customer_id',$uid);
+            $states=['requested','reserved','paid','disputed'];
+            $active=(clone $q)->whereIn('o.status',$states)->count();
+            if ($r->boolean('history')) $q->whereNotIn('o.status',$states);
+            else $q->whereIn('o.status',$states);
+            $orders=$q->orderByDesc('o.id')->paginate(8,['o.id','o.agent_id','o.side','o.amount','o.status','a.business']);
+            return $this->ok(compact('active','orders'));
+        }
         if (!$admin && $sandbox && in_array($action,['create','release','requestSettlement'],true)) {
             $r->validate(['walletPin'=>'nullable|string|max:16']);
             if ($deny=\App\Support\M16\WalletPin::guard($r,$u)) return $deny;
@@ -108,6 +134,22 @@ class AgentDesk
                     abort(409,'Market already exists. Refresh the list.');
                 }
                 Audit::log($uid,'wallet.agent_market_added','agent_market',$country,[],$row);
+            });
+            return $this->ok(['saved'=>true]);
+        }
+        if ($admin && $action === 'payout_methods') {
+            $data = $r->validate([
+                'country' => 'required|string|size:2',
+                'methods' => 'present|array|max:12',
+                'methods.*' => ['required','string','max:40','distinct:ignore_case','regex:/^[\pL\pN][\pL\pM\pN .&()+_-]*$/u'],
+            ]);
+            DB::transaction(function () use ($uid, $data) {
+                $query = DB::table('bac_agent_markets')->where('country', $data['country']);
+                $before = $query->lockForUpdate()->first();
+                abort_unless($before, 404);
+                $next = ['payout_methods' => implode(',', $data['methods'])];
+                $query->update($next);
+                Audit::log($uid, 'wallet.payout_methods', 'agent_market', $before->country, ['payout_methods'=>$before->payout_methods], $next);
             });
             return $this->ok(['saved'=>true]);
         }
@@ -150,7 +192,11 @@ class AgentDesk
             abort_unless(!$admin && $sandbox && $action==='read' && !$oid,403);
             $agents=DB::table('bac_agents as a')->join('users as u','u.id','=','a.user_id')
                 ->whereIn('a.country',DB::table('bac_agent_markets')->where('enabled',true)->select('country'))
-                ->where(function($q){
+                ->where(function($q) use ($preview){
+                    if ($preview) {
+                        $q->where('a.status','sandbox')->whereIn('a.user_id',array_keys(self::previewUsers()))->whereIn('a.user_id',self::trialPlayers());
+                        return;
+                    }
                     $q->where(fn($active)=>$active->whereIn('a.user_id',AgentAccess::eligible())
                         ->where('a.status','approved')->whereRaw('UPPER(u.country)=a.country'));
                     if (app()->environment('local')) {
@@ -202,14 +248,17 @@ class AgentDesk
                 'recent'=>DB::table('bac_agent_orders')->where('customer_id',$uid)->where('status','completed')->orderByDesc('id')->limit(30)->get(['agent_id','side','amount'])->unique('agent_id')->keyBy('agent_id'),
                 'agents'=>$agents,'previous'=>DB::table('bac_agent_orders')->where('customer_id',$uid)->groupBy('agent_id')->selectRaw('agent_id,MAX(id) as latest,COUNT(*) as order_count')->orderByDesc('latest')->get(),'balance'=>DB::table('bac_agent_trials')->where('user_id',$uid)->value('balance') ?? 1000]);
         }
-        return DB::transaction(function() use($r,$uid,$id,$oid,$action,$admin,$sandbox,$u,$market){
+        return DB::transaction(function() use($r,$uid,$id,$oid,$action,$admin,$sandbox,$u,$market,$preview){
             $agents=DB::table('bac_agents')->where('id',$id);
             $a=$agents->lockForUpdate()->first();
             abort_unless($a,404);
             $owner=(int)$a->user_id===$uid;
             abort_if($admin && $owner,403);
             $ready=$a->status==='approved' && AgentAccess::ready($a->user_id,$a->country);
-            if ($a->status==='sandbox' && app()->environment('local')) {
+            if ($preview && $action!=='preference') {
+                abort_unless($a->status==='sandbox' && isset(self::previewUsers()[$a->user_id]),403);
+            }
+            if ($a->status==='sandbox' && ($preview || app()->environment('local'))) {
                 $ready=self::trialPlayers()->where('id',$a->user_id)->exists();
             }
             $customer=!$admin && !$owner;
@@ -313,6 +362,7 @@ class AgentDesk
             if ($action==='read') {
                 $out=['sandbox'=>$sandbox,'pinRequired'=>!$admin && \App\Support\M16\WalletPin::has($u)];
                 if ($customer && !$oid) {
+                    $out['payoutMethods']=OrderPayout::methods($a,DB::table('bac_agent_markets')->where('country',$a->country)->value('payout_methods'));
                     $out['canBuy']=P2P::open($a) && $a->can_sell && $a->stock>0;
                     $out['canSell']=P2P::open($a) && $a->can_buy;
                     $out['cap']=min($a->daily_limit,$a->order_cap);
@@ -328,15 +378,15 @@ class AgentDesk
                 }
                 if ($sandbox && $ready && $owner) $agents->update(['active_at'=>now()]);
                 if ($order) {
-                    $out['selected']=array_intersect_key((array)$order,array_flip(['id','chat_locked','amount','side','status',...P2P::REVIEW_FIELDS,'resolution','requested_at','created_at','settled_at']));
+                    $out['selected']=array_intersect_key((array)$order,array_flip(['id','trial_method','chat_locked','amount','side','status',...P2P::REVIEW_FIELDS,'resolution','requested_at','created_at','settled_at']));
                     $out['selected']['expires_at']=\Illuminate\Support\Carbon::parse($order->expires_at)->toIso8601String();
                     if (!$customer) $out['selected']['commission_units']=(int)$order->commission_units;
                     $out['selected']['hasProof']=(bool)$order->proof;
                 }
                 if (isset($chat)) {
                     if ($oid && !$admin) $out['typing']=!$order->chat_locked && \Illuminate\Support\Facades\Cache::has($typing.$other);
-                    if ((!$oid || !$admin) && $r->boolean('viewing')) {
-                        (clone $chat)->where('role',$other)->where('private',false)->whereNull('seen_at')->update(['seen_at'=>now()]);
+                    if ((!$oid || !$admin) && $r->boolean('viewing') && $r->integer('through')>0) {
+                        (clone $chat)->where('id','<=',$r->integer('through'))->where('role',$other)->where('private',false)->whereNull('seen_at')->update(['seen_at'=>now()]);
                     }
                     $messages=$chat->select('id','role','body','private','created_at','seen_at')->selectRaw('image IS NOT NULL AS attached')->orderByDesc('id')->limit(100)->get()->reverse()->values();
                     foreach ($messages as $msg) $msg->body=decrypt($msg->body);
@@ -361,7 +411,7 @@ class AgentDesk
                         $out['today']=now()->toDateString();
                         $out['income']=(clone $orders)->where('status','completed')->selectRaw('COUNT(*) as total, SUM(amount) as volume, SUM(commission_units) as units, SUM(IF(settled_at IS NULL,commission_units,0)) as unpaid')->first();
                     }
-                    $columns=['id','side','amount','status','rating','expires_at','resolution','created_at'];
+                    $columns=['id','trial_method','side','amount','status','rating','expires_at','resolution','created_at'];
                     if (!$customer) $columns=array_merge($columns,['commission_units','settled_at','requested_at']);
                     if ($admin && $r->input('queue')==='disputed') $orders->where('status','disputed');
                     if ($admin && $r->input('queue')==='settlement') $orders->whereNotNull('requested_at')->whereNull('settled_at');
@@ -398,7 +448,10 @@ class AgentDesk
                 abort_unless($source->where($field,'>=',$qty)->decrement($field,$qty),422,'Insufficient test balance.');
                 $bps=$a->tier_min && $qty >= $a->tier_min ? $a->tier_bps : $a->commission_bps;
                 $commission=min($qty*10000,$qty*$bps+$a->fixed_bac*10000);
-                $new=DB::table('bac_agent_orders')->insertGetId(['agent_id'=>$id,'customer_id'=>$uid,'side'=>$d['side'],
+                $method=$r->validate(['method'=>'required|string|max:40'])['method'];
+                OrderPayout::check($a,$method);
+                if ($d['side']==='sell') OrderPayout::snapshot($uid,$a->country,$method,$r->integer('account_id'));
+                $new=DB::table('bac_agent_orders')->insertGetId(['trial_method'=>$method,'agent_id'=>$id,'customer_id'=>$uid,'side'=>$d['side'],
                     'request_id'=>$d['request_id'],'amount'=>$qty,'commission_units'=>$commission,
                     'status'=>'reserved','expires_at'=>now()->addMinutes(15),'created_at'=>now(),'updated_at'=>now()]);
                 self::notify($id,0);
@@ -436,7 +489,7 @@ class AgentDesk
     }
 
     public static function expireTrials(): void {
-        if (!app()->environment(['local','testing'])) return;
+        if (!app()->environment(['local','testing']) && !self::previewUsers()) return;
         $due=DB::table('bac_agent_orders')->where('status','reserved')->where('expires_at','<=',now())->limit(200)->get();
         foreach ($due as $row) {
             DB::transaction(function() use ($row){

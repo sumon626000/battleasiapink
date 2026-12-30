@@ -18,6 +18,7 @@ Route::prefix('v2/wallet')->middleware('throttle:120,1')->group(function () {
 
 // Player (owner-scoped)
 Route::prefix('v2/wallet')->middleware(['jwt.auth', 'throttle:120,1'])->group(function () {
+    Route::match(['get', 'post'], '/payout-accounts', \App\Http\Controllers\Api\M06\PayoutAccounts::class)->middleware('throttle:30,1');
     Route::get('/summary', [WalletHubController::class, 'summary']);
     Route::get('/timeline', [WalletHubController::class, 'timeline']);
     Route::get('/receipts/{kind}/{id}', [WalletHubController::class, 'receipt'])->whereIn('kind', ['deposit', 'withdrawal', 'transfer', 'order', 'balance', 'market'])->whereNumber('id');

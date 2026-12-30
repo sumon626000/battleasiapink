@@ -19,12 +19,12 @@ class AgentController
         $a = DB::table('bac_agents')->where('user_id', $u->id)
             ->first(['id', 'business', 'country', 'status', 'code']);
 
-        $result = ['manual'=>config('agent.manual') || DB::table('agent_manual_orders')->where('customer_id',$u->id)->orWhere('agent_id',$a?->id)->exists(),'markets'=>DB::table('bac_agent_markets')->where('enabled',true)->get(),'country'=>strtoupper((string)$u->country),'sandbox'=>app()->environment(['local','testing']),'agent'=>null, 'application'=>$a ? ['id'=>$a->id,'status'=>$a->status] : null];
+        $result = ['manual'=>config('agent.manual') || DB::table('agent_manual_orders')->where('customer_id',$u->id)->orWhere('agent_id',$a?->id)->exists(),'markets'=>DB::table('bac_agent_markets')->where('enabled',true)->get(),'country'=>strtoupper((string)$u->country),'sandbox'=>app()->environment(['local','testing']) || AgentDesk::preview($u),'agent'=>null, 'application'=>$a ? ['id'=>$a->id,'status'=>$a->status] : null];
         if (!$a || $a->status==='rejected') {
             $result['applicationCountries']=array_diff_key(\App\Support\M16\PersonalInfo::countries(),array_flip(DB::table('bac_agent_markets')->where('enabled',false)->pluck('country')->all()));
         }
         if (app()->environment('local') && !$result['country'] && $a?->status==='sandbox') $result['country']=$a->country;
-        if ($a && ($a->status==='approved' || (app()->environment('local') && $a->status==='sandbox'))) {
+        if ($a && ($a->status==='approved' || ((app()->environment('local') || AgentDesk::preview($u)) && $a->status==='sandbox'))) {
             $result['profile']=DB::table('bac_agents')->where('id',$a->id)->first(array_merge(['id','business','version','daily_limit'],\App\Support\M06\P2P::fields()));
             $result['profile']->stock=$a->status==='sandbox'?DB::table('bac_agents')->where('id',$a->id)->value('stock'):$u->balance;
             $result['profile']->trial=$a->status==='sandbox';

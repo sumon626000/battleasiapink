@@ -130,3 +130,55 @@ html[data-theme=dark] .agent-box{--surface:#241e33;--ink:#f6f2ff;--line:#514466;
 .agent-box .ad-manual .mc-unread{color:var(--accent);font-weight:700;font-size:14px}
 @media(max-width:520px){.agent-box .ad-manual article:has(.mc-panel){padding:8px}.agent-box .mc-panel{border:0;padding:4px}.agent-box .mc-panel .mc-tools button.mc-send{flex-basis:100%}}
 .mc-unread:empty{display:none}
+
+.agent-box .ad-chat p .chat-stamp,.chat-stamp>span,.chat-send-label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.agent-box .ad-chat p .chat-stamp{justify-content:flex-end;color:inherit;font-size:12px;line-height:1.4;margin-top:7px;letter-spacing:0;font-variant-numeric:tabular-nums}
+.chat-stamp time{opacity:.88}
+.chat-stamp>span{font-weight:600;gap:3px}
+.chat-stamp [data-read=true] svg{color:#81ffde}
+.agent-box .ad-chat p[data-self=false]{border:1px solid var(--shop-edge,#8563db40);background:var(--shop-panel,#fff);color:var(--shop-ink,#241944)}
+.agent-box .ad-chat p[data-self=true]{background:#5631b0;color:white}
+.agent-box .ad-chat p{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.chat-send-label{justify-content:center;gap:8px;color:inherit}
+.agent-box button:has(.chat-send-label){min-height:44px;padding-inline:20px;background:#6337cc;color:white;border:0;border-radius:14px}
+.agent-box button:has(.chat-send-label):enabled:hover{background:#49229e;color:white}
+@media(max-width:540px){.agent-box button:has(.chat-send-label){width:100%}}
+
+.agent-box .proof-field:has(input),.agent-box .selected-file{display:grid;gap:10px;min-width:0;padding:14px;border:1px dashed var(--shop-edge,#a899db);border-radius:14px;background:var(--shop-soft,#f4f0ff);overflow-wrap:anywhere}
+.agent-box .proof-field label{display:grid;gap:6px;min-width:0}
+.agent-box :is(.proof-field,.chat-file) input[type=file]{width:100%;min-width:0;max-width:100%;font:inherit;font-size:14px;color:inherit;box-sizing:border-box}
+.agent-box :is(.proof-field,.chat-file) input::file-selector-button{font:inherit;font-weight:600;border:0;border-radius:10px;background:#6035c6;color:white;padding:0 14px;min-height:44px;margin-right:8px;cursor:pointer}
+.agent-box .order-dispute form small{line-height:1.5}
+.agent-box .order-dispute button[type=submit]:enabled{background:#6035c6;color:white}
+.agent-box .order-dispute button:disabled{opacity:.65;cursor:not-allowed}
+
+.trade-review,.trade-reviews{display:grid;gap:10px;min-width:0;padding:14px;border:1px solid var(--shop-edge,#ddd6fe);border-radius:16px;background:var(--shop-panel,#fff);color:var(--shop-ink,#241944)}
+.trade-review fieldset{border:0;padding:0;margin:0;min-width:0}
+.trade-review legend{font-weight:700;padding:0}
+.trade-review .trade-stars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-block:12px 8px;max-width:320px;margin-inline:auto}
+.trade-review .trade-stars label{position:relative;display:grid;margin:0;cursor:pointer;min-width:0}
+.trade-review .trade-stars input[type=radio]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.trade-stars span{display:grid;place-items:center;height:46px;border-radius:13px;background:var(--shop-soft,#f4f0ff);color:var(--shop-accent,#6531be)}
+.trade-stars span[data-lit=true]{background:#fff1d2;color:#9b5300}
+html[data-theme=dark] .trade-stars span[data-lit=true]{background:#ffd3621a;color:#ffce65}
+.trade-stars input:checked+span{box-shadow:inset 0 0 0 1.5px currentColor}
+.trade-stars input:focus-visible+span{outline:2px solid var(--shop-accent,#6531be);outline-offset:1px}
+.trade-stars label:hover span{box-shadow:inset 0 0 0 1px currentColor}
+.trade-review fieldset legend{font-size:17px;text-align:center;margin:auto}
+.trade-review fieldset small,.trade-review>small:last-child{display:block;text-align:center}
+.trade-review fieldset small{font-weight:700;color:var(--shop-accent,#6531be)}
+.trade-review small{line-height:1.45;font-size:13px}
+.trade-review .review-caption,.trade-reviews .review-caption{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:14px}
+.review-caption small{font-weight:500;font-variant-numeric:tabular-nums}
+.review-marks{display:inline-flex;gap:2px;color:#975200}
+html[data-theme=dark] .review-marks{color:#ffce65}
+.review-marks svg{width:16px;height:16px}
+.trade-reviews{overflow-wrap:anywhere}
+.agent-box form.trade-review textarea.aa-input{width:100%;min-height:94px!important;height:94px!important;max-height:320px!important;box-sizing:border-box;margin-top:8px;padding:12px;font-size:16px;line-height:1.45;resize:vertical}
+.agent-box form.trade-review textarea:focus{outline:2px solid var(--shop-accent,#6531be);outline-offset:1px}
+.agent-box form.trade-review button:disabled{background:var(--shop-soft,#f4f0ff)!important;color:var(--shop-muted,#554c69)!important;opacity:1;box-shadow:none;cursor:not-allowed}
+.trade-reviews article{overflow-wrap:anywhere}
+.trade-reviews article+article{border-top:1px solid var(--shop-edge,#ddd6fe);padding-top:10px}
+.trade-reviews article strong{color:var(--shop-accent,#6531be)}
+.trade-reviews article p{margin:4px 0;white-space:pre-wrap}
+.trade-reviews blockquote{margin:6px 0;padding:8px 12px;border-inline-start:3px solid var(--shop-accent,#6531be);background:var(--shop-soft,#f4f0ff)}

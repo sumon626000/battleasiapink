@@ -3,7 +3,7 @@
 @layer baActions {
   :root {
     --ba-soft:#f2eeff; --ba-surface:#fff; --ba-action-ink:#5728ba;
-    --ba-action-edge:#ae96ee; --ba-action-hover:#e7dfff;
+    --ba-action-edge:#ae96ee; --ba-secondary-hover:#e7dfff;
     --ba-off:#eeeaf6; --ba-off-ink:#61596e;
     --ba-red:#a61f3c; --ba-blush:#fff0f3;
     --ba-gradient:linear-gradient(110deg,#6935df,#9145e8);
@@ -11,7 +11,7 @@
   }
   html[data-theme=dark] {
     --ba-soft:#302644; --ba-surface:#211b30; --ba-action-ink:#d7beff;
-    --ba-action-edge:#9274c7; --ba-action-hover:#463465;
+    --ba-action-edge:#9274c7; --ba-secondary-hover:#463465;
     --ba-off:#352e43; --ba-off-ink:#c1b7d1;
     --ba-red:#ffafbf; --ba-blush:#482234;
   }
@@ -67,7 +67,7 @@
     }
     &:not(:disabled,[aria-disabled=true]) {
       @media (hover:hover) and (pointer:fine) {
-        &:hover {background:var(--act-hover,var(--ba-action-hover))!important}
+        &:hover {background:var(--act-hover,var(--ba-secondary-hover))!important}
       }
       @media (prefers-reduced-motion:no-preference) {
         @media (hover:hover) and (pointer:fine) {

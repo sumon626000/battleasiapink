@@ -37,33 +37,103 @@ function helpUrl(row) {
   return url.href;
 }
 
-export function BacWalletOverview({ balance, hidden, toggleBalance, bn }) {
+export function BacWalletOverview({ summary, balance, hidden, toggleBalance, bn }) {
   const { t } = useI18n();
   const label = (key, fallback) => {
     const translated = t(key);
     return translated === key ? fallback : translated;
   };
-  const [state, setState] = useState({ data: null, error: false });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    request("/api/v2/wallet/summary?recent=3", { signal: controller.signal })
-      .then((result) => {
-        const data = result.data ?? result;
-        if (!controller.signal.aborted) setState({ data, error: false });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted)
-          setState((current) => ({ ...current, error: true }));
-      });
-    return () => controller.abort();
-  }, [balance]);
-
   const formatter = new Intl.NumberFormat(undefined, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  const amount = balance ?? state.data?.balance;
+  const amount = balance;
+  return jsxs("section", {
+    className: "bac-shop-overview",
+    "aria-label": label("m06.glance.title", "BAC wallet overview"),
+    children: [
+      jsxs("div", {
+        className: "bac-shop-exact",
+        children: [
+          el(
+            "div",
+            { className: "balance-title" },
+            el("h2", null, bn ? "ব্যবহারযোগ্য ব্যালান্স" : "Available balance"),
+            el(
+              "button",
+              {
+                type: "button",
+                onClick: toggleBalance,
+                "aria-label": hidden ? (bn?"ব্যালান্স দেখান":"Show balance") : (bn?"ব্যালান্স লুকান":"Hide balance"),
+              },
+              shopIcon(hidden ? "hidden" : "eye"),
+            ),
+          ),
+          jsxs("div", {
+            className: "bac-shop-balance-value",
+            children: [
+              jsx("img", {
+                src: "/assets/bac-coin.webp?v=13",
+                width: 34,
+                height: 34,
+                alt: "",
+              }),
+              jsx("span", {
+                children: hidden
+                  ? "••••••"
+                  : amount == null
+                    ? "—"
+                    : formatter.format(amount),
+              }),
+              jsx("small", { children: "BAC" }),
+            ],
+          }),
+          summary && !hidden && el("div", {className:"wallet-breakdown"},
+            el("span",null,bn?"P2P লক · ":"P2P locked · ",formatter.format(summary.lockedBac)," BAC"),
+            el("span",null,bn?"মোট · ":"Total · ",formatter.format(summary.totalBac)," BAC")),
+          jsxs("div", {
+            className: "bac-shop-actions",
+            children: [
+              jsx("a", {
+                href: "#bac-packages",
+                children: [
+                  shopIcon("deposit"),
+                  bn ? label("m06.glance.deposit", "Buy BAC") : "Deposit",
+                ],
+              }),
+              jsx(Link, {
+                to: "/user/wallet?withdraw=1",
+                children: [
+                  shopIcon("withdraw"),
+                  bn ? label("m06.glance.withdraw", "Withdraw") : "Withdraw",
+                ],
+              }),
+              jsx(Link, {
+                to: "/user/transfer",
+                children: [
+                  shopIcon("transfer"),
+                  bn ? label("m06.glance.transfer", "Send BAC") : "Transfer",
+                ],
+              }),
+              jsxs(Link, {to: "/user/shop?agent=p2p", children: [shopIcon("p2p"), "P2P"]}),
+            ],
+          }),
+        ],
+      }),
+    ],
+  });
+}
+
+export function BacRecentActivity({ state }) {
+  const { t } = useI18n();
+  const label = (key, fallback) => {
+    const translated = t(key);
+    return translated === key ? fallback : translated;
+  };
+  const formatter = new Intl.NumberFormat(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
   const rows = state.data?.recent ?? [];
 
   const activity = rows.length
@@ -151,73 +221,7 @@ export function BacWalletOverview({ balance, hidden, toggleBalance, bn }) {
 
   return jsxs("section", {
     className: "bac-shop-overview",
-    "aria-label": label("m06.glance.title", "BAC wallet overview"),
     children: [
-      jsxs("div", {
-        className: "bac-shop-exact",
-        children: [
-          el(
-            "div",
-            { className: "balance-title" },
-            el("h2", null, bn ? "বর্তমান ব্যালান্স" : "Current balance"),
-            el(
-              "button",
-              {
-                type: "button",
-                onClick: toggleBalance,
-                "aria-label": hidden ? (bn?"ব্যালান্স দেখান":"Show balance") : (bn?"ব্যালান্স লুকান":"Hide balance"),
-              },
-              shopIcon(hidden ? "hidden" : "eye"),
-            ),
-          ),
-          jsxs("div", {
-            className: "bac-shop-balance-value",
-            children: [
-              jsx("img", {
-                src: "/assets/bac-coin.webp?v=13",
-                width: 34,
-                height: 34,
-                alt: "",
-              }),
-              jsx("span", {
-                children: hidden
-                  ? "••••••"
-                  : amount == null
-                    ? "—"
-                    : formatter.format(amount),
-              }),
-              jsx("small", { children: "BAC" }),
-            ],
-          }),
-          jsxs("div", {
-            className: "bac-shop-actions",
-            children: [
-              jsx("a", {
-                href: "#bac-packages",
-                children: [
-                  shopIcon("deposit"),
-                  bn ? label("m06.glance.deposit", "Buy BAC") : "Deposit",
-                ],
-              }),
-              jsx(Link, {
-                to: "/user/wallet?withdraw=1",
-                children: [
-                  shopIcon("withdraw"),
-                  bn ? label("m06.glance.withdraw", "Withdraw") : "Withdraw",
-                ],
-              }),
-              jsx(Link, {
-                to: "/user/transfer",
-                children: [
-                  shopIcon("transfer"),
-                  bn ? label("m06.glance.transfer", "Send BAC") : "Transfer",
-                ],
-              }),
-              jsxs(Link, {to: "/user/shop?agent=p2p", children: [shopIcon("p2p"), "P2P"]}),
-            ],
-          }),
-        ],
-      }),
       jsxs("div", {
         className: "bac-shop-activity",
         children: [
@@ -310,7 +314,7 @@ export function packArt(amount, coin, custom) {
         ),
   );
 }
-export function ShopStats({ packs, channels, orders, bn }) {
+export function ShopStats({ packs, orders, bn }) {
   const [filter, choose] = useState("all");
   const [opened, show] = useState(false);
   const done = (row) =>
@@ -325,8 +329,6 @@ export function ShopStats({ packs, channels, orders, bn }) {
     ? ["সব", "অপেক্ষায়", "সম্পন্ন", "বাতিল"]
     : ["All", "Pending", "Completed", "Rejected"];
   const stats = [
-    ["order", packs?.length, bn ? "প্যাক" : "Packs"],
-    ["card", channels?.length, bn ? "পেমেন্ট মাধ্যম" : "Payment methods"],
     [
       "clock",
       orders?.filter((r) => r.status === "pending").length,
@@ -336,11 +338,16 @@ export function ShopStats({ packs, channels, orders, bn }) {
   ];
   return el(
     "section",
-    { className: "shop-summary" },
+    { className: "pack-heading" },
+    el("div", { className: "pack-title-row" },
+      el("h2", { className: "aa-h2" }, bn ? "প্যাক বাছুন" : "Choose your pack", el("span", null, packs?.length ?? "—")),
+      el("button", {className:"shop-toggle", type:"button", "aria-expanded":opened, onClick:()=>show(!opened)}, bn ? "ডিপোজিট অর্ডার" : "Deposit orders", shopIcon("chevron")),
+    ),
+    opened && stats.some(([,count])=>count>0) &&
     el(
       "div",
       { className: "shop-totals" },
-      stats.filter(([icon,count]) => icon === "order" || (icon !== "card" && count > 0)).map(([icon, count, title]) =>
+      stats.filter(([,count]) => count > 0).map(([icon, count, title]) =>
         el(
           "div",
           { key: icon },
@@ -348,17 +355,7 @@ export function ShopStats({ packs, channels, orders, bn }) {
           el("div", null, el("b", null, count ?? "—"), el("span", null, title)),
         ),
       ),
-      el(
-        "button",
-        {
-          className: "shop-toggle",
-          type: "button",
-          "aria-expanded": opened,
-          onClick: () => show(!opened),
-        },
-        bn ? "ডিপোজিট অর্ডার" : "Deposit orders",
-        shopIcon("chevron"),
-      ),
+
     ),
     opened
       ? el(
@@ -410,4 +407,24 @@ export function ShopStats({ packs, channels, orders, bn }) {
         )
       : null,
   );
+}
+
+export function useBacSummary(balance) {
+  const [state, setState] = useState({ data: null, error: false });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    request("/api/v2/wallet/summary?recent=3", { signal: controller.signal })
+      .then((result) => {
+        const data = result.data ?? result;
+        if (!controller.signal.aborted) setState({ data, error: false });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setState((current) => ({ ...current, error: true }));
+      });
+    return () => controller.abort();
+  }, [balance]);
+
+  return state;
 }

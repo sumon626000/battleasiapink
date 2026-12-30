@@ -14,13 +14,16 @@ function Desk({initialOrder=0,initialAmount="",quote,initialSide="buy",admin=fal
  const tr=(en,bd)=>bn?bd:en
  const dashboard=!!tab&&tab!=="account"
  const showOrders=tab!=="account"&&tab!=="home"
+ const logRef=R.useRef(null)
  const typed=R.useRef(0),seq=R.useRef(0),pin=R.useRef()
  const [qty,setQty]=R.useState(initialAmount),[direction,setDirection]=R.useState(initialSide),[review,reviewing]=R.useState(false)
  async function load(){
   const n=++seq.current
-  try{const d=await api(admin,"/desk?queue="+encodeURIComponent(queue)+"&tab="+encodeURIComponent(tab)+"&viewing="+Number((!!oid||!dashboard)&&!document.hidden&&document.hasFocus())+"&agent_id="+id+"&page="+page+(oid?"&order_id="+oid:""))
+  const log=logRef.current, bottom=log?.getBoundingClientRect().bottom
+  const viewed=log&&bottom>0&&bottom<=innerHeight&&log.scrollHeight-log.clientHeight-log.scrollTop<24&&document.hasFocus()&&!document.hidden
+  try{const d=await api(admin,"/desk?queue="+encodeURIComponent(queue)+"&tab="+encodeURIComponent(tab)+"&viewing="+Number(!!viewed)+"&through="+(viewed?log.dataset.last||0:0)+"&agent_id="+id+"&page="+page+(oid?"&order_id="+oid:""))
    if(n===seq.current){set(d);fail(previous=>previous.startsWith("Refresh failed")?"":previous)}
-  }catch(e){if(n===seq.current){set(null);fail("Refresh failed · "+e.message)}}
+  }catch(e){if(n===seq.current){fail("Refresh failed · "+e.message)}}
  }
  R.useEffect(()=>{
   load()
@@ -59,6 +62,7 @@ function Desk({initialOrder=0,initialAmount="",quote,initialSide="buy",admin=fal
   delete body.file
   if(!body.body?.trim())return fail(tr("Enter a message.","বার্তা লিখুন।"))
   if(file?.size){
+   if(!form.querySelector(".chat-file img")?.naturalWidth)return fail(tr("Wait for a valid preview.","ছবির প্রিভিউয়ের জন্য অপেক্ষা করুন।"))
    if(file.size>1048576)return fail("Maximum image size is 1 MB.")
    try{
     const reader=new FileReader()
@@ -98,15 +102,19 @@ function Desk({initialOrder=0,initialAmount="",quote,initialSide="buy",admin=fal
  {dashboard&&inc&&["home","income"].includes(tab)&&<section className="ad-stack"><Portfolio data={data} tab={tab} bn={bn}/></section>}
  {!dashboard&&inc&&<div className="agent-metrics">{[["Available",data.stock],["Reserved",data.reserved],["Disputed",data.disputes],["Volume",inc.volume||0],["Commission",inc.units/10000],["Unsettled",inc.unpaid/10000]].map(([k,v])=><div key={k}>{k}<strong>{v}</strong></div>)}</div>}
  {inc&&data.periods&&(!dashboard||["income","home"].includes(tab))&&<Revenue data={data} bn={bn}/>}</div>
- {showOrders&&<div className="ad-stack">
+ {showOrders&&<div className={customer&&!oid?"ad-stack trade-workspace":"ad-stack"}>
  {data.pinRequired&&((customer&&!oid)||(o?.status==="paid"&&!payer))&&<label>Wallet PIN<input ref={pin} type="password" autoComplete="off" inputMode="numeric" className="aa-input"/></label>}
- {customer&&!oid&&<form onSubmit={e=>{e.preventDefault();const f=e.currentTarget;if(!review){reviewing(true);return}reviewing(false);send("create",{...fields(f),request_id:crypto.randomUUID()},f)}}>
- <label>{tr("Test order","টেস্ট অর্ডার")}<select value={direction} onChange={e=>{setDirection(e.target.value);reviewing(false)}} name="side" className="aa-input"><option disabled={!data.canBuy} value="buy">{tr("Buy BAC","BAC কিনুন")}</option><option disabled={!data.canSell} value="sell">{tr("Sell BAC","BAC বিক্রি করুন")}</option></select></label>
- <label>{tr("Amount · Test BAC","পরিমাণ · টেস্ট BAC")}<input className="aa-input" type="number" required value={qty} onChange={e=>{setQty(e.target.value);reviewing(false)}} name="amount" min="1" max={data.cap||400000}/></label>
+ {customer&&!oid&&<form className="trade-ticket" onChange={()=>reviewing(false)} onSubmit={e=>{e.preventDefault();const f=e.currentTarget;if(!review){reviewing(true);return}reviewing(false);send("create",{...fields(f),request_id:crypto.randomUUID()},f)}}>
+ <h2>{tr("Test order","টেস্ট অর্ডার")}</h2>
+ <input type="hidden" name="side" value={direction}/>
+ <div className="trade-side">{["buy","sell"].map(side=><button type="button" key={side} disabled={busy||!(side==="buy"?data.canBuy:data.canSell)} aria-pressed={direction===side} onClick={()=>{setDirection(side);reviewing(false)}}>{side==="buy"?tr("Buy BAC","BAC কিনুন"):tr("Sell BAC","BAC বিক্রি করুন")}</button>)}</div>
+ <Destination key={direction} sell={direction==="sell"} methods={data.payoutMethods} bn={bn} reset={()=>reviewing(false)}/>
+ <label>{tr("Amount · Test BAC","পরিমাণ · টেস্ট BAC")}<input className="aa-input" type="number" required placeholder="0" inputMode="numeric" value={qty} onChange={e=>{setQty(e.target.value);reviewing(false)}} name="amount" min="1" max={data.cap||400000}/></label>
  {qty>0&&<div className="ad-notice" aria-live="polite"><strong>{direction==="buy"?tr("Buy","কিনুন"):tr("Sell","বিক্রি")} · {qty} BAC</strong>
  <div>{tr("Test fee","টেস্ট ফি")} · 0 BAC {quote?.rate>0&&<> · {tr("Total","মোট")} ≈ {(qty/quote.rate).toFixed(2)} {quote.currency}</>}</div>
  <small>{quote?.agents?.data.find(x=>x.id===id)?.methods} · {tr("Simulation only. Reserve test BAC, then use the order chat. Never send real funds.","শুধু পরীক্ষা। টেস্ট BAC রিজার্ভ করে অর্ডার চ্যাট ব্যবহার করুন। টাকা পাঠাবেন না।")}</small></div>}
  <Btn className="aa-btn aa-btn--primary" type="submit" disabled={busy||!(direction==="buy"?data.canBuy:data.canSell)}>{review?tr("Confirm reservation","নিশ্চিত করুন"):tr("Review order","অর্ডার দেখুন")}</Btn></form>}
+ <div className={customer&&!oid?"trade-history":"ad-pass"}>
  <OrderChanges rows={orders.data}/>
  <div className="agent-line order-heading">{oid>0?<Btn onClick={()=>{set(null);select(0)}}>← {tr("Orders","অর্ডার")}</Btn>:<strong>{tab==="chat"?tr("Order chats","অর্ডার চ্যাট"):tr("Orders","অর্ডার")} · {orders.total}</strong>}
  <small className="ad-pill" data-online={live}>{live?tr("● Connected","● সংযুক্ত"):tr("Auto refresh","স্বয়ংক্রিয় আপডেট")}</small>
@@ -114,12 +122,13 @@ function Desk({initialOrder=0,initialAmount="",quote,initialSide="buy",admin=fal
  {!orders.total&&<div className="ad-notice desk-empty"><strong>{tab==="chat"?tr("No conversations yet","এখনও কোনো চ্যাট নেই"):tr("No orders yet","এখনও কোনো অর্ডার নেই")}</strong>
  <span>{tab==="chat"?tr("Each order has its own chat. New conversations appear here.","প্রতিটি অর্ডারের চ্যাট এখানে দেখা যাবে।"):tr("New orders appear here automatically.","নতুন অর্ডার এখানে নিজে থেকেই দেখা যাবে।")}</span></div>}
  {!oid&&orders.data.map(x=><Btn key={x.id} className="ad-order" onClick={()=>{set(null);select(x.id)}}>
- <span>#{x.id} · {x.side}{+x.unread>0&&<b className="order-new">{x.unread} {tr("new","নতুন")}</b>}</span>
+ <span>#{x.id} · {customer?(x.side==="buy"?tr("Buy","ক্রয়"):tr("Sell","বিক্রয়")):x.side}{+x.unread>0&&<b className="order-new">{x.unread} {tr("new","নতুন")}</b>}</span>
  <strong>{tab==="chat"?(x.last_chat||tr("Start chat","চ্যাট শুরু করুন")):tab==="income"?(x.status==="completed"?x.commission_units/10000:0)+" BAC":x.amount+" BAC"}</strong>
  <span data-state={x.status}>{x.settled_at?tr("Credited","জমা হয়েছে"):tab==="income"&&x.status==="completed"&&x.commission_units>0&&!x.requested_at?tr("Requestable","আবেদনযোগ্য"):x.status}{x.requested_at&&!x.settled_at?" · "+tr("Requested","অনুরোধ করা হয়েছে"):""} →</span></Btn>)}
  {!oid&&<Pager list={orders} change={p=>{select(0);go(p)}}/>}
-
+ </div>
  {o&&<div className="ad-stack" key={"order-"+oid}><div className="order-strip"><strong>#{oid}</strong><span data-state={o.status}>{o.status}</span><b>{o.amount} BAC</b></div>
+ {o.trial_method&&<small>{o.trial_method} · {tr("Simulation only","শুধু পরীক্ষা")}</small>}
  {o.status==="reserved"&&<TrialClock until={o.expires_at}/>}
  <Proof key={"proof-"+oid} o={o} send={send} busy={busy} payer={!admin&&payer} view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewProof"})}/>
  <Btn onClick={()=>printReport("Trial receipt #"+oid,[o.created_at,o.side+" · "+o.amount+" BAC",o.status,o.resolution||""])}>Receipt · Print / PDF</Btn>
@@ -144,18 +153,18 @@ function Desk({initialOrder=0,initialAmount="",quote,initialSide="buy",admin=fal
  {admin&&["reserved","paid"].includes(o.status)&&action("dispute","Open dispute",true)}
  {admin&&o.status==="disputed"&&<>{action("release","Release",true)}{action("cancel","Refund",true)}</>}
  {admin&&o.status==="completed"&&o.requested_at&&!o.settled_at&&action("settle","Mark commission settled")}
- <AgentFeedback o={o} busy={busy} send={send} role={admin?"admin":customer?"customer":"agent"}/>
+ <AgentFeedback bn={bn} o={o} busy={busy} send={send} role={admin?"admin":customer?"customer":"agent"}/>
  </div></div>}
  </div>}</>}
  {(!dashboard||!!o)&&data?.messages&&<div id={tab==="account"?"application-chat":undefined} className="ad-stack ad-thread" key={oid}><strong>{oid?tr("Order chat #","অর্ডার চ্যাট #")+oid:tr("Application messages","আবেদনের বার্তা")}</strong>
- <ChatLog key={oid} last={data.messages.at(-1)?.id}>{!data.messages.length&&<small>{tr("No messages yet","এখনও কোনো বার্তা নেই")}</small>}{data.messages.map(m=><p key={m.id} data-self={m.role===(admin?"admin":customer?"customer":"agent")}><span className="msg-meta"><b>{Number(m.private)?"Private note":m.role===(admin?"admin":customer?"customer":"agent")?tr("You","আপনি"):m.role}</b><small>{m.created_at}{m.seen_at?tr(" · Seen"," · দেখা হয়েছে"):""}</small></span>{m.body&&<LocalText body={m.body}/>}{!!Number(m.attached)&&<ChatImage view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewImage",message_id:m.id})}/>}</p>)}</ChatLog>
+ <ChatLog logRef={logRef} key={oid} last={data.messages.at(-1)?.id}>{!data.messages.length&&<small>{tr("No messages yet","এখনও কোনো বার্তা নেই")}</small>}{data.messages.map(m=><p key={m.id} data-self={m.role===(admin?"admin":customer?"customer":"agent")}><span className="msg-meta"><b>{Number(m.private)?"Private note":m.role===(admin?"admin":customer?"customer":"agent")?tr("You","আপনি"):m.role}</b></span>{m.body&&<LocalText body={m.body}/>}{!!Number(m.attached)&&<ChatImage view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewImage",message_id:m.id})}/>}<ChatStamp m={m} mine={m.role===(admin?"admin":customer?"customer":"agent")} bn={bn}/></p>)}</ChatLog>
  {data.typing&&<small role="status">Typing…</small>}
  {(admin||!Number(o?.chat_locked))&&<form className="chat-compose" onSubmit={postMessage}>
  <label>{tr("Message · Never share OTP or PIN","বার্তা · OTP বা PIN দেবেন না")}<textarea onChange={()=>{if(oid&&!admin&&Date.now()-typed.current>9000){typed.current=Date.now();api(false,"/desk",{agent_id:id,order_id:oid,action:"typing"}).catch(()=>{})}}} placeholder={tr("Write a message…","বার্তা লিখুন…")} className="aa-input" name="body" required maxLength="1000"/></label>
  <OrderReplies bn={bn} busy={busy}/>
  {oid>0&&<ChatAttachment bn={bn}/>}
  {admin&&<label><input type="checkbox" name="private" value="1"/>Private note</label>}
- <Btn type="submit" className="aa-btn aa-btn--primary" disabled={busy}>{tr("Send","পাঠান")} →</Btn></form>}</div>}</div>
+ <Btn type="submit" className="aa-btn aa-btn--primary" disabled={busy}><SendLabel busy={busy} bn={bn}/></Btn></form>}</div>}</div>
  </div>
 }
 
@@ -164,10 +173,10 @@ function ChatImage({view}){
  return <span><Btn onClick={async()=>{try{set(src?"":(await view()).image)}catch{fail(true)}}}>{src?"Hide":"View image"}</Btn>{err&&"Image unavailable"}{src&&<img alt="Order attachment" style={{display:"block",maxWidth:"100%",maxHeight:360}} src={"data:image/jpeg;base64,"+src}/>}</span>
 }
 
-function ChatLog({last,children}){
- const box=R.useRef(null),follow=R.useRef(true)
+function ChatLog({last,children,logRef:box}){
+ const follow=R.useRef(true)
  R.useLayoutEffect(()=>{if(follow.current)box.current.scrollTop=box.current.scrollHeight},[last])
- return <div ref={box} role="log" tabIndex={0} className="ad-chat" onScroll={({currentTarget:t})=>{follow.current=t.scrollHeight-t.scrollTop-t.clientHeight<48}}>{children}</div>
+ return <div ref={box} data-last={last} role="log" tabIndex={0} className="ad-chat" onScroll={({currentTarget:t})=>{follow.current=t.scrollHeight-t.scrollTop-t.clientHeight<48}}>{children}</div>
 }
 
 function ChatAttachment({bn}){
@@ -198,13 +207,15 @@ function ChatAttachment({bn}){
  return <div className="chat-file">
  <label className="attach-control">{tr("Attach image","ছবি যুক্ত করুন")} · JPG, PNG, WebP · 1 MB
  <input ref={field} type="file" name="file" accept="image/png,image/jpeg,image/webp" onChange={pick}/></label>
- {preview&&<div className="agent-line"><img src={preview} alt={tr("Attachment preview","ছবির প্রিভিউ")} onError={()=>{clear();fail(tr("Invalid image","ছবিটি সঠিক নয়"))}}/><small role="status">{Math.ceil((field.current?.files[0]?.size||0)/1024)} KB</small><Btn onClick={clear}>{tr("Remove","সরান")}</Btn></div>}
+ {preview&&<div className="agent-line"><img src={preview} onLoad={e=>{const img=e.currentTarget;if(Math.min(img.naturalWidth,img.naturalHeight)<80||Math.max(img.naturalWidth,img.naturalHeight)>2048){clear();fail(tr("Each side must be 80–2048 pixels.","প্রতি পাশ ৮০–২০৪৮ পিক্সেল হতে হবে।"))}}} alt={tr("Attachment preview","ছবির প্রিভিউ")} onError={()=>{clear();fail(tr("Invalid image","ছবিটি সঠিক নয়"))}}/><small role="status">{Math.ceil((field.current?.files[0]?.size||0)/1024)} KB</small><Btn onClick={clear}>{tr("Remove","সরান")}</Btn></div>}
  {error&&<small role="alert">{error}</small>}
  </div>
 }
 
 
-function OrderDispute({id,tr,busy,send}){
+function OrderDispute({id,tr,busy,send,manual=false}){
+ const min=manual?5:4,max=manual?300:200
+ const key="case-"+id
  const [reason,setReason]=R.useState("")
  const box=R.useRef(null)
  const count=reason.trim().length
@@ -212,14 +223,15 @@ function OrderDispute({id,tr,busy,send}){
   <summary>{tr("Open dispute","অভিযোগ করুন")} · #{id}</summary>
   <form onSubmit={event=>{
    event.preventDefault()
-   if(!busy&&count>=4&&confirm(tr("Submit dispute for order","এই অর্ডারে অভিযোগ জমা দেবেন")+" #"+id+"?"))send("dispute",{reason:reason.trim()})
+   if(!busy&&count>=min&&(manual||confirm(tr("Submit dispute for order","এই অর্ডারে অভিযোগ জমা দেবেন")+" #"+id+"?")))send("dispute",{reason:reason.trim()})
   }}>
-   <label htmlFor="order-reason">{tr("What went wrong?","কী সমস্যা হয়েছে?")}</label>
-   <small id="reason-note">{tr("Both parties can read this. Never include passwords, PINs or OTPs.","উভয় পক্ষই দেখতে পারবেন। পাসওয়ার্ড, PIN বা OTP লিখবেন না।")}</small>
-   <textarea id="order-reason" rows="3" required minLength={4} maxLength={200} aria-describedby="reason-note reason-size" disabled={busy} value={reason} onChange={e=>setReason(e.target.value)}/>
-   <small id="reason-size">{tr("Minimum 4 characters","অন্তত ৪ অক্ষর")} · {reason.length}/200</small>
+   <label htmlFor={key}>{tr("What went wrong?","কী সমস্যা হয়েছে?")}</label>
+   <small id={key+"-note"}>{tr("Both parties can read this. Never include passwords, PINs or OTPs.","উভয় পক্ষই দেখতে পারবেন। পাসওয়ার্ড, PIN বা OTP লিখবেন না।")}</small>
+   <small>{tr("BAC stays locked during review. Add evidence in order chat.","পর্যালোচনার সময় BAC লক থাকবে। অর্ডার চ্যাটে প্রমাণ দিন।")}</small>
+   <textarea id={key} rows="3" required minLength={min} maxLength={max} aria-describedby={key+"-note "+key+"-size"} disabled={busy} value={reason} onChange={e=>setReason(e.target.value)}/>
+   <small id={key+"-size"}>{manual?"Minimum 5 characters":tr("Minimum 4 characters","অন্তত ৪ অক্ষর")} · {reason.length}/{max}</small>
    <div className="ad-actions"><button type="button" disabled={busy} onClick={()=>{setReason("");box.current.open=false;box.current.querySelector("summary").focus()}}>{tr("Cancel","বাতিল")}</button>
-   <button type="submit" disabled={busy||count<4}>{tr("Submit dispute","জমা দিন")}</button></div>
+   <button type="submit" disabled={busy||count<min}>{tr("Submit dispute","জমা দিন")}</button></div>
   </form>
  </details>
 }
@@ -256,4 +268,14 @@ function LocalText({body}){
   finally{translator?.destroy();lock(false)}
  }
  return <span>{body}{(pair||window.Translator)&&<button type="button" style={{display:"block",background:"transparent",border:0,color:"inherit",textDecoration:"underline",cursor:"pointer",padding:"8px 0"}} disabled={pending} onClick={translate}>{pending?"…":result?"Hide translation":bangla?"English":"বাংলা"}</button>}{result&&<small lang={bangla?"en":"bn"}>{result}</small>}</span>
+}
+
+function ChatStamp({m,mine,bn}){
+ const seen=!!(m.seen_at||m.seen)
+ const stamp=String(m.created_at||"").replace("T"," ").slice(0,16)
+ return <span className="chat-stamp"><time>{stamp}</time>
+ {mine&&!Number(m.private)&&<span data-read={seen}><svg aria-hidden="true" width="18" height="14" viewBox="0 0 22 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 8l4 4L15 2"/>{seen&&<path d="M9 10l2 2L21 2"/>}</svg>{seen?(bn?"দেখা হয়েছে":"Seen"):(bn?"পাঠানো হয়েছে":"Sent")}</span>}</span>
+}
+function SendLabel({busy,bn}){
+ return <span className="chat-send-label">{busy?(bn?"পাঠানো হচ্ছে…":"Sending…"):(bn?"পাঠান":"Send")}<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M22 2 9 15M22 2l-7 20-6-7-7-6Z"/></svg></span>
 }

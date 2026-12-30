@@ -51,9 +51,10 @@ function Marketplace({bn,market}){
  return <div className={id?"agent-box ad-portal p2p-order":"agent-box ad-portal p2p-browse"}>
  {id>0&&<><Btn onClick={()=>choose(0)}>← {tr("All agents","সব এজেন্ট")}</Btn><Desk customer initialOrder={last.current?.order||0} initialAmount={last.current?.amount||amount} quote={data} initialSide={last.current?.side||side} id={id} key={id} bn={bn} refresh={()=>load(data.agents.current_page,ref.current.value)}/></>}
  <div className="ad-stack" hidden={!!id} style={id?{display:"none"}:{}}>
+ <PayoutAccounts bn={bn}/>
  <section className="exchange-filters"><div className="trade-bar"><div className="c-tabs"><Btn aria-pressed={side==="buy"} onClick={()=>setSide("buy")}><MarketIcon name="down"/>{tr("Buy BAC","BAC কিনুন")}</Btn><Btn aria-pressed={side==="sell"} onClick={()=>setSide("sell")}><MarketIcon name="up"/>{tr("Sell BAC","BAC বিক্রি করুন")}</Btn></div>
  <span className="trade-rate">{data?.rate>0?"1 "+data.currency+" = "+Number(data.rate)+" BAC":loading?"…":tr("Rate unavailable","রেট নেই")}</span>
- {data&&<details className="trade-orders"><summary><MarketIcon name="orders"/>{tr("My orders","আমার অর্ডার")} · {data.previous.reduce((n,x)=>n+Number(x.order_count||1),0)}</summary><div>{!data.previous.length&&tr("No orders yet","অর্ডার নেই")}{data.previous.map(x=><Btn key={x.agent_id} onClick={()=>{last.current=null;choose(x.agent_id)}}>{data.agents.data.find(a=>+a.id===+x.agent_id)?.business||"AG-"+x.agent_id} · {x.order_count||1}</Btn>)}</div></details>}</div>
+ {data&&<OrderInbox bn={bn} onPick={x=>{last.current={order:+x.id};choose(+x.agent_id)}}/>}</div>
  <small className="exchange-warning"><MarketIcon name="notice"/>{tr("Sandbox · Test BAC only. Do not transfer money.","শুধু টেস্ট BAC। টাকা পাঠাবেন না।")}</small>
  {note&&<p role="status">{note}</p>}
  <button type="button" className="trade-filter-toggle" aria-expanded={filters} aria-controls="market-query" onClick={()=>showFilters(!filters)}><MarketIcon name="filter"/>{tr("Filters","ফিল্টার")}{active>0?" · "+active:""}<MarketIcon name="chevron"/></button>

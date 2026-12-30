@@ -125,7 +125,9 @@ try{
  $player->balance=500;$player->phone_verified_at=now();$player->two_factor_enabled_at=now();$player->kyc_status='approved';$player->saveQuietly();
  App\Models\KycRecord::updateOrCreate(['user_id'=>$player->id],['status'=>'approved','date_of_birth'=>'1995-01-01','reviewer'=>$admin->id]);
  $u->balance=500;$u->saveQuietly();
- $buy=['price'=>100,'amount'=>100,'side'=>'buy','request_id'=>(string)Illuminate\Support\Str::uuid()];
+ DB::table('bac_agents')->where('id',$id)->update(['methods'=>'bKash']);
+ foreach([$player,$u] as $person)$accounts[$person->id]=DB::table('p2p_payout_accounts')->insertGetId(['country'=>'BD','user_id'=>$person->id,'method'=>'bKash','details'=>encrypt(['holder'=>'Test','account'=>'TEST'.$person->id])]);
+ $buy=['method'=>'bKash','price'=>100,'amount'=>100,'side'=>'buy','request_id'=>(string)Illuminate\Support\Str::uuid()];
  blocked(fn()=>$act($player,'reserve',$buy),403,'manual disabled by default');
  config(['agent.manual'=>true,'agent.treasury'=>$fund->id]);
  blocked(fn()=>$act($player,'reserve',$buy),422,'market opt-in required');
@@ -136,7 +138,7 @@ try{
  blocked(fn()=>$act($player,'reserve',$buy),422,'customer daily cap');
  config(['agent.daily_max'=>3000]);
  $trade=$act($player,'reserve',$buy)->getData()->data->id;
- $item=['order_id'=>$trade];
+ $item=['order_id'=>$trade,'account_id'=>$accounts[$u->id],'receipt_confirmed'=>true];
  blocked(fn()=>$act($player,'reserve',$buy),409,'duplicate manual request');
  blocked(fn()=>$act($player,'accept',$item),409,'only agent accepts');
  $act($player,'message',$item+['body'=>'Private receipt']);
@@ -199,9 +201,8 @@ try{
  $reviewDoc('settle',$item);
  blocked(fn()=>$reviewDoc('settle',$item),409,'no double commission');
  check($fund->fresh()->balance==48 && $u->fresh()->balance==402,'commission funded');
- $sell=['side'=>'sell','request_id'=>(string)Illuminate\Support\Str::uuid()]+$buy;
+ $sell=['account_id'=>$accounts[$player->id],'side'=>'sell','request_id'=>(string)Illuminate\Support\Str::uuid()]+$buy;
  $item=['order_id'=>$act($player,'reserve',$sell)->getData()->data->id];
- $act($u,'accept',$item);
  blocked(fn()=>$act($player,'attachment',$item+$file),404,'same participants cannot mix order files');
  blocked(fn()=>$act($player,'message',$item+['proof'=>true,'image'=>$doc]),403,'sell side proof restricted to buyer');
  blocked(fn()=>$act($player,'reserve',['amount'=>1,'price'=>1,'request_id'=>(string)Illuminate\Support\Str::uuid()]+$buy),422,'combined daily cap');
@@ -216,7 +217,9 @@ try{
  DB::rollBack();
  config(['agent.manual'=>false,'agent.treasury'=>0]);
  $player->refresh();$player->country='BD';$u->refresh();
- $create=['action'=>'create','amount'=>100,'side'=>'buy','request_id'=>(string)Illuminate\Support\Str::uuid()];
+ DB::table('bac_agents')->where('id',$id)->update(['methods'=>'bKash']);
+ foreach([$player,$u] as $person)$accounts[$person->id]=DB::table('p2p_payout_accounts')->insertGetId(['country'=>'BD','user_id'=>$person->id,'method'=>'bKash','details'=>encrypt(['holder'=>'Test','account'=>'TEST'.$person->id])]);
+ $create=['method'=>'bKash','action'=>'create','amount'=>100,'side'=>'buy','request_id'=>(string)Illuminate\Support\Str::uuid()];
  $player->country='IN';
  blocked(fn()=>$shop($player,$create),403,'foreign country blocked');
  $player->country='BD';
@@ -235,7 +238,9 @@ try{
  blocked(fn()=>$shop($admin,$view),403,'unrelated player endpoint denied');
  check(!isset($read($u)->orders->data[0]->proof),'no image in list');
  $shop($player,['action'=>'message','order_id'=>$oid,'body'=>'Test chat','image'=>$image]);
- $read($u,['order_id'=>$oid,'viewing'=>1]);
+ $visible=$read($u,['order_id'=>$oid,'viewing'=>1])->messages[0];
+ check(empty($visible->seen_at),'no read receipt before display');
+ $read($u,['order_id'=>$oid,'viewing'=>1,'through'=>$visible->id]);
  check(!empty($read($player,['order_id'=>$oid])->messages[0]->seen_at),'read receipt');
  $photo=$read($player,['order_id'=>$oid])->messages[0];
  check($photo->attached && !isset($photo->image),'attachment stays out of message list');
@@ -268,7 +273,7 @@ try{
  check($read($u)->income->unpaid==0,'trial settlement');
  check($read($u)->commissionPaid==20000,'commission wallet credited');
  blocked(fn()=>$adm(['action'=>'settle','order_id'=>$oid]),409,'repeat credit denied');
- $create['side']='sell';
+ $create['side']='sell';$create['account_id']=$accounts[$player->id];
  $create['request_id']=(string)Illuminate\Support\Str::uuid();
  $oid=$shop($player,$create)->getData()->data->id;
  $shop($player,['action'=>'dispute','order_id'=>$oid,'reason'=>'Trial dispute']);
@@ -284,7 +289,7 @@ try{
  $desk::expireTrials();
  $desk::expireTrials();
  check(DB::table('bac_agent_trials')->where('user_id',$player->id)->value('balance')==1100,'expiry refunded once');
- $adm(['action'=>'settings','language'=>'Bangla','methods'=>'Local trial','commission_bps'=>50,'tier_min'=>50,'tier_bps'=>300,'fixed_bac'=>2,'daily_limit'=>500,'version'=>8,'reason'=>'Test tiers']);
+ $adm(['action'=>'settings','language'=>'Bangla','methods'=>'Local trial, bKash','commission_bps'=>50,'tier_min'=>50,'tier_bps'=>300,'fixed_bac'=>2,'daily_limit'=>500,'version'=>8,'reason'=>'Test tiers']);
  $create['request_id']=(string)Illuminate\Support\Str::uuid();
  $oid=$shop($player,$create)->getData()->data->id;
  check(DB::table('bac_agent_orders')->find($oid)->commission_units==50000,'fixed plus tier');

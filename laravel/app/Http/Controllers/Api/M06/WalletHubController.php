@@ -127,11 +127,20 @@ class WalletHubController extends Controller
     public function summary(Request $request): JsonResponse
     {
         $user = $request->attributes->get('authUser');
+        // Escrow is debited on acceptance. Requested and sandbox orders are not wallet holds.
+        $wallet = $user->newQuery()->whereKey($user->id)->select('balance')
+            ->selectSub(\Illuminate\Support\Facades\DB::table('agent_manual_orders')
+                ->where('seller_id', $user->id)->whereIn('status', ['reserved','paid','disputed'])
+                ->selectRaw('COALESCE(SUM(amount),0)'), 'locked')
+            ->firstOrFail();
         $open = WithdrawalHistory::where('user_id', $user->id)->whereIn('status', ['pending', 'processing', 'on_hold'])->orderByDesc('id')->first();
         $recent = Timeline::query(['userId' => (int) $user->id, 'perPage' => (int) $request->query('recent', 5), 'showDemo' => true]);
 
         return $this->ok([
-            'balance' => (float) $user->fresh()->balance,
+            'balance' => (float) $wallet->balance,
+            'availableBac' => (float) $wallet->balance,
+            'lockedBac' => (float) $wallet->locked,
+            'totalBac' => round($wallet->balance + $wallet->locked, 2),
             'pendingDeposits' => DepositHistory::where('user_id', $user->id)->where('status', 'pending')->count(),
             'pendingDepositBac' => (float) DepositHistory::where('user_id', $user->id)->where('status', 'pending')->sum('coin_amount'),
             'openWithdrawal' => $open ? \App\Support\M06\Present::withdrawal($open) : null,
