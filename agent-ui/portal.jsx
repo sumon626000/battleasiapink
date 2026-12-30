@@ -17,20 +17,20 @@ export function AgentPortal({bn}){
  const tabs=[["home",tr("Overview","সারাংশ")],["orders",tr("Orders","অর্ডার")],["chat",tr("Chat","চ্যাট")],["income",tr("Earnings","আয়")],["market",tr("Market","বাজার")]]
  if(tab==="centre")return <main className="aa-page aa-page--wide agent-centre"><div className="agent-line"><a href="/user/shop">← {tr("Back to shop","শপে ফিরুন")}</a></div><h1 className="aa-h1">{tr("Agent Centre","এজেন্ট সেন্টার")}</h1><AgentPanel bn={bn} expanded/></main>
  if(tab==="p2p"){
-  const market=d?.markets.find(m=>m.country===d.country)
+  const market=d?.markets.find(m=>m.country===(d.country||d.previewCountry))
   return <main className="aa-page aa-page--wide p2p-page">
    <div className="exchange-title"><h1 className="aa-h1">P2P <em>{tr("Marketplace","মার্কেটপ্লেস")}</em></h1><a className="aa-btn aa-btn--outline" href={agentLink("centre")}><MarketIcon name="person"/>{tr("Agent Centre","এজেন্ট সেন্টার")} →</a></div>
    {!d&&!error&&<p role="status">{tr("Loading market…","বাজার লোড হচ্ছে…")}</p>}
    {error&&<div role="alert">{error} <Btn onClick={()=>retry(n=>n+1)}>{tr("Retry","আবার চেষ্টা করুন")}</Btn></div>}
    {d&&<>
-    {!d.country&&<p className="p2p-guidance">{tr("Set your country in your player profile to see local agents and payment options.","স্থানীয় এজেন্ট ও পেমেন্ট পদ্ধতি দেখতে প্লেয়ার প্রোফাইলে দেশ সেট করুন।")}</p>}
+    {!d.country&&!d.previewCountry&&<p className="p2p-guidance">{tr("Set your country in your player profile to see local agents and payment options.","স্থানীয় এজেন্ট ও পেমেন্ট পদ্ধতি দেখতে প্লেয়ার প্রোফাইলে দেশ সেট করুন।")}</p>}
     <section className="p2p-context" aria-label="Market details">{[
-     [tr("Account market","অ্যাকাউন্টের দেশ"),market?.name||d.country||tr("Country not set","দেশ সেট হয়নি")],
+     [d.previewCountry?"Demo market":tr("Account market","অ্যাকাউন্টের দেশ"),market?.name||d.country||tr("Country not set","দেশ সেট হয়নি")],
      ...(market?[[tr("Currency","মুদ্রা"),market.currency],
      [tr("Languages","ভাষা"),market.languages?.split(",").join(", ")||"—"]]:[]),
      [tr("Your time zone","আপনার সময় অঞ্চল"),Intl.DateTimeFormat().resolvedOptions().timeZone]
     ].map(([name,value],i)=><div key={name} title={name}><MarketIcon name={["globe","coin","chat","clock"][i]}/><small>{name}</small><strong>{value}</strong></div>)}</section>
-    {d.sandbox?<Marketplace bn={bn} market={market}/>:d.manual?<ManualMarket a={d.agent} expanded/>:<div className="p2p-off"><NavGlyph tab="market"/><div><strong>{tr("Trading unavailable","লেনদেন বন্ধ")}</strong><p>{tr("New orders are not available for your account right now.","এই মুহূর্তে আপনার অ্যাকাউন্টে নতুন অর্ডার নেওয়া হচ্ছে না।")}</p></div></div>}
+    {d.sandbox?<Marketplace seller={d.sellerAllowed} bn={bn} market={market}/>:d.manual?<ManualMarket seller={d.sellerAllowed} a={d.agent} expanded/>:<div className="p2p-off"><NavGlyph tab="market"/><div><strong>{tr("Trading unavailable","লেনদেন বন্ধ")}</strong><p>{tr("New orders are not available for your account right now.","এই মুহূর্তে আপনার অ্যাকাউন্টে নতুন অর্ডার নেওয়া হচ্ছে না।")}</p></div></div>}
 
    </>}
   </main>
@@ -42,7 +42,7 @@ export function AgentPortal({bn}){
  {!d&&!error&&<p role="status">{tr("Loading…","লোড হচ্ছে…")}</p>}
  {allowed&&<nav className="ad-tabs" aria-label={tr("Agent","এজেন্ট")}>{tabs.map(([v,label])=><a key={v} href={agentLink(v)} aria-current={tab===v?"page":undefined}><NavGlyph tab={v}/>{label}</a>)}</nav>}
  <div className="agent-content">
- {d&&(tab==="market"&&d.sandbox?<Marketplace bn={bn}/>:allowed&&tabs.some(([t])=>tab===t)?<Desk id={d.application.id} bn={bn} tab={tab}/>:<p>{tr("Agent access unavailable. Check your application in Shop.","শপে আবেদনের অবস্থা দেখুন।")}</p>)}
+ {d&&(tab==="market"&&d.sandbox?<Marketplace seller={d.sellerAllowed} bn={bn}/>:allowed&&tabs.some(([t])=>tab===t)?<Desk id={d.application.id} bn={bn} tab={tab}/>:<p>{tr("Agent access unavailable. Check your application in Shop.","শপে আবেদনের অবস্থা দেখুন।")}</p>)}
  </div></div></main>
 }
 function MarketIcon({name}){

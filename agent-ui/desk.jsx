@@ -107,7 +107,7 @@ function Desk({initialOrder=0,initialAmount="",quote,initialSide="buy",admin=fal
  {customer&&!oid&&<form className="trade-ticket" onChange={()=>reviewing(false)} onSubmit={e=>{e.preventDefault();const f=e.currentTarget;if(!review){reviewing(true);return}reviewing(false);send("create",{...fields(f),request_id:crypto.randomUUID()},f)}}>
  <h2>{tr("Test order","টেস্ট অর্ডার")}</h2>
  <input type="hidden" name="side" value={direction}/>
- <div className="trade-side">{["buy","sell"].map(side=><button type="button" key={side} disabled={busy||!(side==="buy"?data.canBuy:data.canSell)} aria-pressed={direction===side} onClick={()=>{setDirection(side);reviewing(false)}}>{side==="buy"?tr("Buy BAC","BAC কিনুন"):tr("Sell BAC","BAC বিক্রি করুন")}</button>)}</div>
+ <div className="trade-side">{(data.canSell?["buy","sell"]:["buy"]).map(side=><button type="button" key={side} disabled={busy||!(side==="buy"?data.canBuy:data.canSell)} aria-pressed={direction===side} onClick={()=>{setDirection(side);reviewing(false)}}>{side==="buy"?tr("Buy BAC","BAC কিনুন"):tr("Sell BAC","BAC বিক্রি করুন")}</button>)}</div>
  <Destination key={direction} sell={direction==="sell"} methods={data.payoutMethods} bn={bn} reset={()=>reviewing(false)}/>
  <label>{tr("Amount · Test BAC","পরিমাণ · টেস্ট BAC")}<input className="aa-input" type="number" required placeholder="0" inputMode="numeric" value={qty} onChange={e=>{setQty(e.target.value);reviewing(false)}} name="amount" min="1" max={data.cap||400000}/></label>
  {qty>0&&<div className="ad-notice" aria-live="polite"><strong>{direction==="buy"?tr("Buy","কিনুন"):tr("Sell","বিক্রি")} · {qty} BAC</strong>

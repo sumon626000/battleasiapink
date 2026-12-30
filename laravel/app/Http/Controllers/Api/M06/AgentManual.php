@@ -132,13 +132,14 @@ final class AgentManual
                 $rate=$currency && Rates::currency($currency)?->enabled ? Rates::current($currency)?->bac_per_unit : null;
                 $earned=(clone $orders)->where('status','completed');
                 $stats=($owner || $admin) && !($admin && in_array($r->input('queue'),['cases','overdue'],true)) ? ['volume'=>(clone $earned)->sum('amount'),'earned'=>(clone $earned)->sum('commission'),'unpaid'=>(clone $earned)->whereNull('settled_at')->sum('commission'),'paid'=>(clone $earned)->whereNotNull('settled_at')->sum('commission')]:null;
-                return ['stats'=>$stats,'currency'=>$currency,'rate'=>$rate,'orders'=>$list,'business'=>$a->business,'payoutMethods'=>OrderPayout::methods($a,DB::table('bac_agent_markets')->where('country',$a->country)->value('payout_methods')),'canBuy'=>(bool)$a->can_sell,'canSell'=>(bool)$a->can_buy,'enabled'=>P2P::open($a) && config('agent.manual') && !$owner && !$admin && $a->status==='approved' && DB::table('bac_agent_markets')->where('country',$a->country)->where('enabled',1)->where('manual_trading',1)->exists()];
+                return ['stats'=>$stats,'currency'=>$currency,'rate'=>$rate,'orders'=>$list,'business'=>$a->business,'payoutMethods'=>OrderPayout::methods($a,DB::table('bac_agent_markets')->where('country',$a->country)->value('payout_methods')),'canBuy'=>(bool)$a->can_sell,'canSell'=>!$admin && AgentDesk::seller($u) && (bool)$a->can_buy,'enabled'=>P2P::open($a) && config('agent.manual') && !$owner && !$admin && $a->status==='approved' && DB::table('bac_agent_markets')->where('country',$a->country)->where('enabled',1)->where('manual_trading',1)->exists()];
             }
             if ($action==='reserve') {
                 abort_unless(config('agent.manual') && !$owner && !$admin && !$u->isAdminRole() && !in_array(config('agent.treasury'),[$uid,$a->user_id]) && $a->status==='approved',403);
                 $d=$r->validate(['amount'=>'required|integer|min:1|max:400000','side'=>'required|in:buy,sell','request_id'=>'required|uuid','price'=>'required|numeric|min:0.01']);
                 $qty=(int)$d['amount'];
                 abort_if(DB::table('bac_agent_preferences')->where('customer_id',$uid)->where('agent_id',$a->id)->where('blocked',1)->exists(),403,'Unblock this agent first.');
+                abort_if($d['side']==='sell' && !AgentDesk::seller($u),403,'Only agents can sell BAC.');
                 P2P::guard($a,$d['side'],$qty);
                 $market=DB::table('bac_agent_markets')->where('country',$a->country)->where('manual_trading',1)->where('enabled',1)->lockForUpdate()->first();
                 abort_unless($market && Rates::currency($market->currency)?->enabled,422,'Market closed.');

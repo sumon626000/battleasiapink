@@ -67,6 +67,20 @@ class AgentDesk
             && (self::previewUsers()[$u->id] ?? null)===$u->email;
     }
 
+    public static function buyerPreview(object $u): bool {
+        return !config('agent.manual') && $u->role_type==='player' && $u->status==1 && !$u->locked_at
+            && self::previewUsers() && !DB::table('agent_manual_orders')->where('customer_id',$u->id)->exists()
+            && !DB::table('bac_agents')->where('user_id',$u->id)->whereIn('status',['approved','sandbox'])->exists();
+    }
+
+    public static function seller(object $u, bool $trial=false): bool {
+        $country=strtoupper((string)$u->country);
+        $agent=DB::table('bac_agents')->where('user_id',$u->id)->where('country',$country)->where('can_sell',1)->where('p2p_enabled',1)->first();
+        if (!$agent) return false;
+        if ($trial && $agent->status==='sandbox') return self::preview($u) || app()->environment(['local','testing']);
+        return $agent->status==='approved' && AgentAccess::ready($u->id,$country);
+    }
+
     private static function trialPlayers() {
         return DB::table('users')->where('role_type','player')->where('email','like','%@battleasia.demo')
             ->where('status',1)->whereNull('locked_at')->where('email_verified',1)
@@ -96,7 +110,8 @@ class AgentDesk
         $id=$r->integer('agent_id');
         $oid=$r->integer('order_id');
         $action=$r->isMethod('post') ? $r->validate(['action'=>'required|string'])['action'] : 'read';
-        $preview=!$admin && self::preview($u);
+        $buyerPreview=!$admin && self::buyerPreview($u);
+        $preview=!$admin && (self::preview($u) || $buyerPreview);
         $sandbox=app()->environment(['local','testing']) || $preview;
         if (!$admin && $action==='read' && $r->has('inbox')) {
             $manual=$r->input('inbox')==='manual';
@@ -173,6 +188,7 @@ class AgentDesk
             return $this->ok(['saved'=>true]);
         }
         $market=strtoupper((string)$u->country);
+        if ($buyerPreview && !$market) $market='BD';
         if (!$market && app()->environment('local') && self::trialPlayers()->where('id',$uid)->exists()) {
             $market=DB::table('bac_agents')->where('user_id',$uid)->where('status','sandbox')->value('country');
         }
@@ -364,7 +380,7 @@ class AgentDesk
                 if ($customer && !$oid) {
                     $out['payoutMethods']=OrderPayout::methods($a,DB::table('bac_agent_markets')->where('country',$a->country)->value('payout_methods'));
                     $out['canBuy']=P2P::open($a) && $a->can_sell && $a->stock>0;
-                    $out['canSell']=P2P::open($a) && $a->can_buy;
+                    $out['canSell']=self::seller($u,true) && P2P::open($a) && $a->can_buy;
                     $out['cap']=min($a->daily_limit,$a->order_cap);
                 }
                 if (app()->environment('local') && ($oid || !$customer)) $out['channel']=self::channel($id,$oid);
@@ -434,6 +450,7 @@ class AgentDesk
                 abort_if(AgentAccess::restricted($uid),403,'Account review required.');
                 $qty=(int)$d['amount'];
                 abort_if(DB::table('bac_agent_preferences')->where('customer_id',$uid)->where('agent_id',$id)->where('blocked',1)->exists(),403,'Unblock this agent first.');
+                abort_if($d['side']==='sell' && !self::seller($u,true),403,'Only agents can sell BAC.');
                 P2P::guard($a,$d['side'],$qty);
                 abort_if((clone $orders)->where('request_id',$d['request_id'])->exists(),409);
                 $used=DB::table('bac_agent_orders')->where('agent_id',$id)->where('created_at','>=',now()->startOfDay())->where('status','<>','cancelled')->sum('amount');

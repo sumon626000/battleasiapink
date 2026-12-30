@@ -20,6 +20,11 @@ class AgentController
             ->first(['id', 'business', 'country', 'status', 'code']);
 
         $result = ['manual'=>config('agent.manual') || DB::table('agent_manual_orders')->where('customer_id',$u->id)->orWhere('agent_id',$a?->id)->exists(),'markets'=>DB::table('bac_agent_markets')->where('enabled',true)->get(),'country'=>strtoupper((string)$u->country),'sandbox'=>app()->environment(['local','testing']) || AgentDesk::preview($u),'agent'=>null, 'application'=>$a ? ['id'=>$a->id,'status'=>$a->status] : null];
+        if (AgentDesk::buyerPreview($u)) {
+            $result['sandbox']=true;
+            if (!$result['country']) $result['previewCountry']='BD';
+        }
+        $result['sellerAllowed']=AgentDesk::seller($u,$result['sandbox']);
         if (!$a || $a->status==='rejected') {
             $result['applicationCountries']=array_diff_key(\App\Support\M16\PersonalInfo::countries(),array_flip(DB::table('bac_agent_markets')->where('enabled',false)->pluck('country')->all()));
         }

@@ -254,7 +254,7 @@ function ManualOrders({id,role,initialOrder=0,queue="",initialSide="buy",initial
  })}
  <Pager list={data.orders} change={load}/></section>
 }
-function ManualMarket({a,expanded=false}){
+function ManualMarket({seller,a,expanded=false}){
  const [side,change]=R.useState("buy"),[qty,setQty]=R.useState(""),[fav,only]=R.useState(false),[note,notify]=R.useState("")
  const seed=R.useRef({})
  const path="/manual?side="+side+"&amount="+encodeURIComponent(qty)
@@ -287,7 +287,7 @@ function ManualMarket({a,expanded=false}){
  {error&&<p role="alert">{error}</p>}
  {a&&<Btn onClick={()=>choose(a.id)}>My agent desk</Btn>}
  {data&&<>
- <div className="c-tabs">{["buy","sell"].map(v=><Btn key={v} aria-pressed={side===v} onClick={()=>{change(v);choose(0)}}>{v==="buy"?"Buy BAC":"Sell BAC"}</Btn>)}</div>
+ <div className="c-tabs">{(seller?["buy","sell"]:["buy"]).map(v=><Btn key={v} aria-pressed={side===v} onClick={()=>{change(v);choose(0)}}>{v==="buy"?"Buy BAC":"Sell BAC"}</Btn>)}</div>
  <div role="status">{note}{data.offers.filter(x=>x.online&&+data.prefs[x.id]?.watch&&!+data.prefs[x.id]?.blocked).map(x=><span key={x.id}> · {x.business} online</span>)}</div>
  <label>Amount · BAC<input type="number" min="1" value={qty} onChange={e=>setQty(e.target.value)} className="aa-input"/></label>
  <label><input type="checkbox" checked={fav} onChange={()=>only(!fav)}/> Favorites</label>

@@ -1,4 +1,4 @@
-function Marketplace({bn,market}){
+function Marketplace({bn,market,seller}){
  const [filters,showFilters]=R.useState(false), [active,setActive]=R.useState(0)
  const choices=R.useRef({language:new Set(),methods:new Set()})
  const [side,setSide]=R.useState("buy"),[amount,amountSet]=R.useState(""),[note,notify]=R.useState("")
@@ -51,8 +51,8 @@ function Marketplace({bn,market}){
  return <div className={id?"agent-box ad-portal p2p-order":"agent-box ad-portal p2p-browse"}>
  {id>0&&<><Btn onClick={()=>choose(0)}>← {tr("All agents","সব এজেন্ট")}</Btn><Desk customer initialOrder={last.current?.order||0} initialAmount={last.current?.amount||amount} quote={data} initialSide={last.current?.side||side} id={id} key={id} bn={bn} refresh={()=>load(data.agents.current_page,ref.current.value)}/></>}
  <div className="ad-stack" hidden={!!id} style={id?{display:"none"}:{}}>
- <PayoutAccounts bn={bn}/>
- <section className="exchange-filters"><div className="trade-bar"><div className="c-tabs"><Btn aria-pressed={side==="buy"} onClick={()=>setSide("buy")}><MarketIcon name="down"/>{tr("Buy BAC","BAC কিনুন")}</Btn><Btn aria-pressed={side==="sell"} onClick={()=>setSide("sell")}><MarketIcon name="up"/>{tr("Sell BAC","BAC বিক্রি করুন")}</Btn></div>
+ {seller&&<PayoutAccounts bn={bn}/>}
+ <section className="exchange-filters"><div className="trade-bar"><div className="c-tabs"><Btn aria-pressed={side==="buy"} onClick={()=>setSide("buy")}><MarketIcon name="down"/>{tr("Buy BAC","BAC কিনুন")}</Btn>{seller&&<Btn aria-pressed={side==="sell"} onClick={()=>setSide("sell")}><MarketIcon name="up"/>{tr("Sell BAC","BAC বিক্রি করুন")}</Btn>}</div>
  <span className="trade-rate">{data?.rate>0?"1 "+data.currency+" = "+Number(data.rate)+" BAC":loading?"…":tr("Rate unavailable","রেট নেই")}</span>
  {data&&<OrderInbox bn={bn} onPick={x=>{last.current={order:+x.id};choose(+x.agent_id)}}/>}</div>
  <small className="exchange-warning"><MarketIcon name="notice"/>{tr("Sandbox · Test BAC only. Do not transfer money.","শুধু টেস্ট BAC। টাকা পাঠাবেন না।")}</small>
