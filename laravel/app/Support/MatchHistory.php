@@ -46,6 +46,7 @@ class MatchHistory
                     }
                 }
             }
+            if (($entry['status'] ?? '') === 'no_show') continue;
             $winnings = (float) ($entry['winPrize'] ?? 0) + (float) ($entry['bonus'] ?? 0) + (float) ($entry['placePoint'] ?? 0);
             $gameName = (string) ($names[$m->game_id] ?? '');
             $schedule = $m->match_schedule?->toIso8601String();
@@ -80,6 +81,7 @@ class MatchHistory
                 'rank' => $p->placement ?? ($entry['placement'] ?? null),
                 'placement' => $p->placement ?? ($entry['placement'] ?? null),
                 'points' => (int) $p->points,
+                'isWinner' => ($entry['status'] ?? '') === 'winner',
                 'amountWon' => $winnings,
                 'winnings' => $winnings,
                 'createdAt' => $joinedAt,
