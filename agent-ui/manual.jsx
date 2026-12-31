@@ -66,6 +66,7 @@ function Identity({id,admin=false,status,refresh,bn=false}){
  </section>
 }
 function ManualThread({admin,id,order,role}){
+ const [autoLang,setLang]=R.useState("")
  const [data,set]=R.useState({messages:[],files:[],typing:[]}),[error,fail]=R.useState(""),[busy,lock]=R.useState(false)
  const [proof,mark]=R.useState(false),[file,pick]=R.useState(null),[preview,view]=R.useState(null)
  const picker=R.useRef(),box=R.useRef(),form=R.useRef(),dialog=R.useRef(),pending=R.useRef(false),seen=R.useRef(0),typed=R.useRef(0)
@@ -97,7 +98,7 @@ function ManualThread({admin,id,order,role}){
   pending.current=true
   try{
    if(visible())seen.current=Number(box.current.dataset.last||0)
-   const payload={...args,action:send?"message":"thread",seen:seen.current}
+   const payload={...args,action:send?"message":"thread",seen:seen.current,delivered:Number(box.current?.dataset.last||0)}
    if(send){
     lock(true);fail("")
     payload.body=form.current.elements.body.value.trim()
@@ -117,7 +118,7 @@ function ManualThread({admin,id,order,role}){
    if(follow)requestAnimationFrame(()=>{if(box.current)box.current.scrollTop=box.current.scrollHeight})
   }catch(e){fail(e.message||"Could not update chat.")}finally{if(send)lock(false);pending.current=false}
  }
- R.useEffect(()=>{sync();const timer=setInterval(()=>sync(),6000);return ()=>clearInterval(timer)},[])
+ R.useEffect(()=>{sync();const timer=setInterval(()=>sync(),2500);return ()=>clearInterval(timer)},[])
  R.useEffect(()=>{if(preview){dialog.current?.showModal();return ()=>URL.revokeObjectURL(preview.url)}},[preview])
  async function fetchFile(m){
   try{
@@ -134,9 +135,10 @@ function ManualThread({admin,id,order,role}){
  return <section className="ad-thread ad-stack mc-panel" aria-label="Order chat">
  <div className="agent-line"><strong>Order chat · AG-{order.id}</strong><small>{closed?"Read only":"Private order"}</small></div>
  {!!data.files.length&&<details className="mc-files" open={admin&&order.status==="disputed"||undefined}><summary>Files & evidence ({data.files.length})</summary>{data.files.map(fileButton)}</details>}
+ <TranslationOptions value={autoLang} change={setLang}/>
  <div ref={box} className="ad-chat mc-log" role="log" data-last={data.messages.at(-1)?.id}>
  {!data.messages.length&&<small>Ask about this order. Do not share passwords, PINs, OTPs or ID documents.</small>}
- {data.messages.map(m=><p key={m.id} data-self={m.role===role}><b>{m.role===role?"You":m.role}</b>{m.body&&<LocalText body={m.body}/>}{m.attachment_type&&fileButton(m)}<ChatStamp m={m} mine={m.role===role}/></p>)}
+ {data.messages.map(m=><p key={m.id} data-self={m.role===role}><b>{m.role===role?"You":m.role}</b>{m.body&&<LocalText body={m.body} auto={m.role===role?"":autoLang}/>}{m.attachment_type&&fileButton(m)}<ChatStamp m={m} mine={m.role===role}/></p>)}
  </div>
  <small role="status">{!closed&&data.typing.length?data.typing.join(", ")+" typing…":""}</small>
  {error&&<p role="alert">{error}</p>}
@@ -181,10 +183,10 @@ function ManualOrders({id,role,initialOrder=0,queue="",initialSide="buy",initial
   if(!page)return
   const timer=setInterval(()=>{if(document.hidden||!panel.current?.getClientRects().length||busy)return
    const n=seq.current
-   api(admin,"/manual?agent_id="+id+"&queue="+encodeURIComponent(queue)+"&page="+page).then(d=>{if(seq.current===n)set(d)}).catch(()=>{})
-  },20000)
+   api(admin,"/manual?focus="+initialOrder+"&agent_id="+id+"&queue="+encodeURIComponent(queue)+"&page="+page).then(d=>{if(seq.current===n)set(d)}).catch(()=>{})
+  },7000)
   return ()=>clearInterval(timer)
- },[id,data?.orders.current_page,busy])
+ },[id,initialOrder,queue,data?.orders.current_page,busy])
  async function act(action,o,extra={}){
   if(busy)return
   if(!admin&&!pin.current?.value){pin.current?.focus();return fail("Enter your wallet PIN for this action.")}
@@ -204,6 +206,7 @@ function ManualOrders({id,role,initialOrder=0,queue="",initialSide="buy",initial
  const price=data.rate>0?(Number(amount)/data.rate).toFixed(2):null
  const quoteKey=[id,direction,amount,price,data.currency,data.rate,data.payoutMethods?.join(", ")].join("|")
  return <section ref={panel} className="ad-stack ad-manual">
+ <OrderAlerts rows={data.orders.data}/>
  <div className="agent-line"><strong>{data.business} · Manual BAC orders</strong><Btn disabled={busy} onClick={()=>load(data.orders.current_page)}>Refresh</Btn></div>
  {data.stats&&<><div className="agent-line"><strong>Commission overview · All completed orders</strong><Btn onClick={()=>printReport("Commission · "+data.business,Object.entries(data.stats).map(([key,value])=>key+" · "+value+" BAC"),false)}>Print / PDF</Btn></div><div className="agent-metrics">{Object.entries(data.stats).map(([k,v])=><div key={k}>{k}<strong>{v} BAC</strong></div>)}</div></>}
  {!admin&&<label>Wallet PIN · required for each transaction<input ref={pin} className="aa-input" type="password" inputMode="numeric" autoComplete="off"/></label>}
@@ -254,10 +257,10 @@ function ManualOrders({id,role,initialOrder=0,queue="",initialSide="buy",initial
  })}
  <Pager list={data.orders} change={load}/></section>
 }
-function ManualMarket({seller,a,expanded=false}){
+function ManualMarket({bn,seller,a,expanded=false}){
  const [side,change]=R.useState("buy"),[qty,setQty]=R.useState(""),[fav,only]=R.useState(false),[note,notify]=R.useState("")
  const seed=R.useRef({})
- const path="/manual?side="+side+"&amount="+encodeURIComponent(qty)
+ const path="/manual?preferred="+(bn?"bn":"en")+"&side="+side+"&amount="+encodeURIComponent(qty)
  function pick(x,amount="",initialOrder=0){seed.current={initialOrder,initialSide:side,initialAmount:amount};choose(x)}
  async function save(x,flag){
   const reason=flag==="report"?window.prompt("Describe the issue for admin without personal information")?.trim():undefined
@@ -296,7 +299,7 @@ function ManualMarket({seller,a,expanded=false}){
  <div className="manual-filters">{[["Language",language,lang,data.offers.map(x=>x.language)],["Payment method",method,pay,data.offers.flatMap(x=>x.methods.split(", "))]].map(([label,val,set,items])=><label key={label}>{label}<select className="aa-input" value={val} onChange={e=>{set(e.target.value);choose(0)}}><option value="">All</option>{[...new Set(items.filter(Boolean))].map(item=><option key={item}>{item}</option>)}</select></label>)}</div>
  {!offers.length&&<p role="status">No matching agents. Try another method or language.</p>}
  <div className="manual-offers">{offers.map(x=>+data.prefs[x.id]?.blocked?<Btn key={x.id} onClick={()=>save(x,"blocked")}>Unblock {x.business}</Btn>:<article key={x.id} className="ad-card"><Btn disabled={!x.online} aria-pressed={x.id===id} onClick={()=>pick(x.id,qty)}>
- <NavGlyph tab="market"/><span>{x.avatar&&<img alt="" width="40" height="40" loading="lazy" src={x.avatar} onError={e=>e.currentTarget.hidden=true}/>}<strong>{x.business} · AG-{x.id}</strong><small>{x.online?"Available":"Away"} · {x.opens===x.closes?"All day":x.opens+" – "+x.closes} · {x.work_zone} · Max {x.order_cap} BAC</small><small>{x.public_bio}</small><small>{[x.language,x.methods].filter(Boolean).join(" · ")}</small></span>→</Btn><AgentStars x={x}/><div className="c-tools">{["favorite","watch","blocked","report"].map((flag,i)=><Btn key={flag} aria-pressed={!!+data.prefs[x.id]?.[flag]} onClick={()=>save(x,flag)}>{["★ Save","Online alert","Block","Report"][i]}</Btn>)}
+ <NavGlyph tab="market"/><span>{x.avatar&&<img alt="" width="40" height="40" loading="lazy" src={x.avatar} onError={e=>e.currentTarget.hidden=true}/>}<strong>{x.business} · AG-{x.id}</strong><small>{x.online?"Available":"Away"} · {x.opens===x.closes?"All day":x.opens+" – "+x.closes} · {x.work_zone} · {workDays(x,bn)} · Max {x.order_cap} BAC</small><small>{x.public_bio}</small><small>{[x.language,x.methods].filter(Boolean).join(" · ")}</small></span>→</Btn><AgentPerformance x={x} bn={bn}/><AgentStars x={x}/><div className="c-tools">{["favorite","watch","blocked","report"].map((flag,i)=><Btn key={flag} aria-pressed={!!+data.prefs[x.id]?.[flag]} onClick={()=>save(x,flag)}>{["★ Save","Online alert","Block","Report"][i]}</Btn>)}
  {x.online&&data.recent[x.id]?.side===side&&<Btn onClick={()=>pick(x.id,data.recent[x.id].amount)}>Repeat · {data.recent[x.id].amount} BAC</Btn>}</div></article>)}</div>
  {!offers.length&&<p role="status">No matching agents. Try another search.</p>}</>}
  <OrderInbox manual onPick={x=>pick(+x.agent_id,"",+x.id)}/>
@@ -314,20 +317,20 @@ function OrderInbox({manual=false,bn=false,onPick}){
   api(false,"/desk?inbox="+(manual?"manual":"trial")+"&history="+Number(history)+"&page="+page)
    .then(d=>{if(valid){set(d);fail(false)}}).catch(()=>{if(valid)fail(true)})
   const refresh=()=>{if(!document.hidden&&panel.current?.getClientRects().length)reload()}
-  const timer=setInterval(refresh,20000)
+  const timer=setInterval(refresh,7000)
   document.addEventListener("visibilitychange",refresh)
   return ()=>{valid=false;clearInterval(timer);document.removeEventListener("visibilitychange",refresh)}
  },[manual,history,page,tick])
  const change=p=>{set(null);go(p)}
  return <details className="trade-orders" ref={panel} onToggle={e=>{if(e.currentTarget.open)reload()}}>
- <summary><MarketIcon name="orders"/>{tr("My orders","আমার অর্ডার")} · {error?"—":data?.active??"…"}</summary>
+ <summary><MarketIcon name="orders"/>{tr("My orders","আমার অর্ডার")} · {error?"—":data?.active??"…"}{data?.orders.data.some(x=>+x.unread>0)&&<span role="status"> · {tr("New messages","নতুন বার্তা")}</span>}</summary>
  <div className="order-inbox">
  <div className="c-tabs">{[false,true].map(h=><Btn key={String(h)} aria-pressed={history===h} onClick={()=>{if(history!==h){change(1);mode(h)}}}>{h?tr("History","ইতিহাস"):tr("Active","চলমান")}</Btn>)}</div>
  {error?<Btn onClick={reload}>{tr("Retry","আবার চেষ্টা করুন")}</Btn>:!data?"…":<>
  {!data.orders.data.length&&<small>{history?tr("No past orders","পুরোনো অর্ডার নেই"):tr("No active orders","চলমান অর্ডার নেই")}</small>}
  {data.orders.data.map(x=><Btn key={x.id} className="inbox-row" onClick={()=>{panel.current.open=false;onPick(x)}}>
  <span>#{x.id} · {x.business||"AG-"+x.agent_id}<small>{x.side==="buy"?tr("Buy","ক্রয়"):tr("Sell","বিক্রয়")} · {Number(x.amount).toLocaleString()} BAC</small></span>
- <span>{x.status}<small>{tr("Open chat","চ্যাট খুলুন")} →</small></span></Btn>)}
+ <span>{x.status}{+x.unread>0&&<b className="ad-pill"> · {x.unread} {tr("unread","অপঠিত")}</b>}<small>{tr("Open chat","চ্যাট খুলুন")} →</small></span></Btn>)}
  <Pager list={data.orders} change={change}/></>}
  </div></details>
 }

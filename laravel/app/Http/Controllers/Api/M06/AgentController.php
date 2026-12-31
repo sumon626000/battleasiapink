@@ -33,6 +33,7 @@ class AgentController
             $result['profile']=DB::table('bac_agents')->where('id',$a->id)->first(array_merge(['id','business','version','daily_limit'],\App\Support\M06\P2P::fields()));
             $result['profile']->stock=$a->status==='sandbox'?DB::table('bac_agents')->where('id',$a->id)->value('stock'):$u->balance;
             $result['profile']->trial=$a->status==='sandbox';
+            \App\Support\M06\P2P::reputation([$result['profile']],$result['profile']->trial?'bac_agent_orders':'agent_manual_orders');
         }
         if (!$u->isAdminRole() && $a && $a->status === 'approved' && $u->email_verified && $u->phone_verified_at
             && $u->two_factor_enabled_at && AgentAccess::ready($u->id,$a->country)) {
@@ -108,6 +109,18 @@ class AgentController
             COUNT(CASE WHEN status in ('paid','reserved','requested') AND expires_at<=? THEN 1 END) as overdue,
             COALESCE(SUM(CASE WHEN status in ('paid','reserved','disputed') THEN amount ELSE 0 END),0) as held,
             COALESCE(SUM(CASE WHEN status='completed' AND settled_at is null THEN commission ELSE 0 END),0) as due",[now()])->first();
+        $summary['exposure']=DB::table('agent_manual_orders')
+            ->whereIn('status',['requested','reserved','paid','disputed','completed'])
+            ->groupBy('currency')->orderBy('currency')
+            ->selectRaw("currency,
+                SUM(CASE WHEN status IN ('reserved','paid','disputed') THEN amount ELSE 0 END) AS held,
+                SUM(CASE WHEN status='completed' AND settled_at IS NULL THEN commission ELSE 0 END) AS due,
+                SUM(CASE WHEN status='disputed' THEN 1 ELSE 0 END) AS disputes,
+                SUM(CASE WHEN status IN ('requested','reserved','paid') AND expires_at<=? THEN 1 ELSE 0 END) AS overdue",[now()])->get();
+        $summary['late_orders']=DB::table('agent_manual_orders')
+            ->whereIn('status',['requested','reserved','paid'])->where('expires_at','<=',now())
+            ->orderBy('expires_at')->orderBy('id')->limit(10)
+            ->get(['id','agent_id','currency','status','expires_at']);
         $summary['audit']=DB::table('audit_logs')->whereIn('entity_type',['bac_agent','agent_market','bac_agent_order','agent_manual_order','agent'])
             ->latest('id')->limit(12)->get(['id','actor_id','action','entity_type','entity_id','created_at']);
         $rows = DB::table('bac_agents as a')->join('users as u','u.id','=','a.user_id')

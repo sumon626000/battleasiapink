@@ -53,6 +53,19 @@ export function AgentReview(){
  <div className="agent-line"><strong>Applications & new orders</strong>
  <Btn className="ad-pause" disabled={busy||!list?.markets.some(m=>Number(m.enabled))} onClick={()=>{if(confirm("Pause all agent markets? Existing orders remain available for resolution."))run(1,"/desk",{action:"pause_all"})}}>Pause all agent markets</Btn></div>
  <div className="ad-info">{list?.markets.filter(m=>[m.country,m.name,m.currency].join(" ").toLowerCase().includes(marketQuery.trim().toLowerCase())).map(m=><div className="ad-stack" key={m.country}><b>{m.name} · {m.currency}</b><small>{m.languages}</small><strong>{+m.enabled?"Applications open":"Paused"} · {+m.manual_trading&&+m.enabled&&list.manualEnabled?"Trading enabled":"Trading off"}</strong><small>{Number(m.rate)>0?"1 "+m.currency+" = "+Number(m.rate)+" BAC":"No rate"}</small><small>{m.manual?.join(", ")||"No receiving method"}</small>
+ <details><summary>Order timers & commission</summary>
+ <form key={[m.country,m.accept_minutes,m.payment_minutes,m.review_minutes,m.trial_minutes,m.market_bps].join(":")} className="ad-stack" onSubmit={e=>{
+   e.preventDefault()
+   const values=fields(e.currentTarget)
+   const market_bps=values.percent===""?null:Math.round(Number(values.percent)*100)
+   delete values.percent
+   if(confirm("Apply these rules to new orders in "+m.name+"?"))run(list.current_page,"/desk",{...values,action:"order_policy",country:m.country,market_bps})
+ }}>
+ <small>Minutes per stage · New orders only</small>
+ {[["accept_minutes","Agent acceptance"],["payment_minutes","Buyer payment"],["review_minutes","Seller confirmation"],["trial_minutes","Sandbox payment"]].map(([k,label])=><label key={k}>{label}<input name={k} type="number" className="aa-input" required min="1" max="1440" defaultValue={m[k]}/></label>)}
+ <label>Country commission (%)<input className="aa-input" name="percent" type="number" min="0" max="100" step="0.01" placeholder="Use agent rates" defaultValue={m.market_bps==null?"":Number(m.market_bps)/100}/></label>
+ <small>Leave blank for agent rates. A country rate replaces fixed and tier commissions on both sides. Zero disables commission.</small>
+ <button className="aa-btn aa-btn--primary" disabled={busy}>Save order rules</button></form></details>
  <details><summary>P2P payout methods · {m.payout_methods?.split(",").length||0}</summary>
  <form key={m.payout_methods||"empty"} onSubmit={e=>{e.preventDefault();const methods=e.currentTarget.elements.methods.value.split(",").map(x=>x.trim()).filter(Boolean);if(confirm("Save payout options for "+m.name+"? Removed methods become unavailable."))run(list.current_page,"/desk",{action:"payout_methods",country:m.country,methods})}}>
  <label>Methods for {m.country}<input className="aa-input" name="methods" defaultValue={m.payout_methods||""} placeholder="bKash, Nagad, Bank transfer" maxLength={512}/></label>
@@ -163,6 +176,11 @@ function AgentMonitor({summary:s}){
  }
  return <div className="ad-stack"><div className="agent-line"><strong>All markets</strong><Btn onClick={download}>Export CSV</Btn></div>
  <div className="agent-metrics">{rows.map(([label,n])=><div key={label}>{label}<strong>{Number(n).toLocaleString("en",{maximumFractionDigits:4})}</strong></div>)}</div>
+ {!!s.late_orders?.length&&<div className="ad-notice" role="status"><strong>Overdue orders · oldest 10 first</strong>
+ <p>Check the expiry scheduler. Review held funds before release.</p>
+ {s.late_orders.map(o=><div className="agent-line" key={o.id}><strong>#{o.id} · AG-{o.agent_id}</strong><span>{o.currency} · {o.status}</span><small>Deadline {o.expires_at} (server time)</small></div>)}</div>}
+ {!!s.exposure?.length&&<details className="admin-group"><summary>Manual orders by payment currency</summary>
+ {s.exposure.map(m=><div className="agent-line" key={m.currency}><strong>{m.currency}</strong><span>Held {m.held} BAC</span><span>Commission due {m.due} BAC</span><span>Disputes {m.disputes}</span><span>Overdue {m.overdue}</span></div>)}</details>}
  <details className="admin-group"><summary>Recent activity <span>{audit.length} / {s.audit?.length||0}</span></summary>
  <label>Search recent activity<input type="search" className="aa-input" placeholder="Action, record ID or actor" value={query} onChange={e=>search(e.target.value)}/></label>
  <ul className="admin-audit">{audit.map(e=><li key={e.id}><div><strong>{e.action}</strong><small>{e.entity_type} #{e.entity_id} · Actor {e.actor_id??"System"}</small></div>

@@ -1,4 +1,4 @@
-import {AgentPortal} from "./agents.js?v=42";
+import {AgentPortal} from "./agents.js?v=43";
 import {
   useBacSummary,
   BacWalletOverview,

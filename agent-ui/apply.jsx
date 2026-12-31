@@ -132,6 +132,7 @@ export function AgentPanel({bn,expanded=false}){
   try{if(body)await api(false,"/apply",body);set(await api(false,""))}catch(e){fail(e.message||"Please retry")}finally{lock(false)}
  }
  R.useEffect(()=>{load()},[])
+ useAgentPresence(expanded?d?.profile:null)
  const a=d?.application
  const market=country||d?.country||""
  const methods=(marketHints[market]||[]).slice(1)
@@ -141,7 +142,7 @@ export function AgentPanel({bn,expanded=false}){
  const input=(name,en,bd,props={})=><label>{tr(en,bd)}<input className="aa-input" required name={name} {...props}/></label>
  return <>
  {expanded&&d?.profile&&<AgentHours p={d.profile} bn={bn} reload={()=>load()}/>}
- {d?.manual&&<ManualMarket a={d.agent}/>}
+ {d?.manual&&<ManualMarket bn={bn} seller={d.sellerAllowed} a={d.agent}/>}
  {d&&!d.manual&&!d.sandbox&&expanded&&<div className="trade-off"><NavGlyph tab="market"/><div><strong>{tr("Trade with agents","এজেন্টের সঙ্গে কেনাবেচা")}</strong><small>{tr("BAC trading is unavailable right now.","এখন BAC কেনাবেচা বন্ধ।")}</small></div></div>}
  {d?.sandbox&&<div className="agent-box ad-launch">{(d.agent||a?.status==="sandbox")&&<a href={agentLink("home")}><NavGlyph tab="home"/>{tr("Dashboard","ড্যাশবোর্ড")} →</a>}<a href={agentLink("market")}><NavGlyph tab="market"/>{tr("P2P market","P2P বাজার")} →</a></div>}
  <details className="agent-box" open={open} onToggle={e=>{if(e.target===e.currentTarget)toggle(e.currentTarget.open)}}>
@@ -215,6 +216,8 @@ function AgentHours({p,bn,reload}){
  async function save(e){
   e.preventDefault()
   const data=fields(e.currentTarget)
+  data.work_days=new FormData(e.currentTarget).getAll("work_days").join("")
+  if(!data.work_days)return note(tr("Select a working day","কাজের দিন বাছুন"))
   lock(true);note("")
   try{
    await api(false,"/desk",{...data,available:!!data.available,holiday:!!data.holiday,action:"availability",agent_id:p.id,version:p.version})
@@ -223,10 +226,13 @@ function AgentHours({p,bn,reload}){
  }
  return <details className="agent-box p2p-hours"><summary>{tr("Profile & availability","প্রোফাইল ও সময়সূচি")} · AG-{p.id}</summary>
  <div className="agent-content"><strong>{p.business}</strong>
+ <AgentPerformance x={p} bn={bn} full/>
  <div className="agent-metrics">{[[tr("Order cap","অর্ডার সীমা"),p.order_cap],[tr("Daily limit","দৈনিক সীমা"),p.daily_limit],[tr("Deposit verified / required","জামানত যাচাই / প্রয়োজন"),p.deposit_verified+" / "+p.deposit_required],...(p.stock==null?[]:[[p.trial?tr("Test stock","টেস্ট স্টক"):tr("Wallet balance","ওয়ালেট ব্যালেন্স"),p.stock]])].map(([k,v])=><div key={k}>{k}<strong>{v} BAC</strong></div>)}</div>
  <p>{+p.p2p_enabled?tr("P2P permission granted","P2P অনুমতি রয়েছে"):tr("P2P permission is off. Only an admin can enable it.","P2P অনুমতি বন্ধ। শুধু অ্যাডমিন চালু করতে পারবেন।")}</p>
  <form key={p.version} onSubmit={save}>
  <label>{tr("Public bio","পরিচিতি")}<textarea className="aa-input" name="public_bio" maxLength={180} defaultValue={p.public_bio||""}/></label>
+ <fieldset className="p2p-days"><legend>{tr("Working days","কাজের দিন")}</legend>{dayNames(bn).map((day,i)=><label key={day}><input type="checkbox" name="work_days" value={i+1} defaultChecked={(p.work_days||"1234567").includes(i+1)}/>{day}</label>)}</fieldset>
+ {!p.trial&&<small>{tr("Keep Agent Centre visible to receive orders. After 3 minutes without a connection you appear away.","অর্ডার পেতে এজেন্ট সেন্টার সামনে রাখুন। ৩ মিনিট সংযোগ না থাকলে অফলাইন দেখাবে।")}</small>}
  <label>{tr("Working time zone","কাজের সময় অঞ্চল")}<select className="aa-input" name="work_zone" defaultValue={p.work_zone}>{[...new Set([p.work_zone,"UTC",...(Intl.supportedValuesOf?.("timeZone")||[])])].map(z=><option key={z}>{z}</option>)}</select></label>
  <div className="p2p-pair">{["opens","closes"].map((k,i)=><label key={k}>{i?tr("Close","শেষ"):tr("Open","শুরু")}<input required className="aa-input" type="time" name={k} defaultValue={p[k]}/></label>)}</div>
  <small>{tr("Equal times mean all day. Holiday mode pauses new orders.","একই সময় মানে সারাদিন। ছুটিতে নতুন অর্ডার বন্ধ থাকবে।")}</small>

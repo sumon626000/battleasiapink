@@ -9,11 +9,28 @@ const Btn=({children,...props})=><button type="button" className="aa-btn aa-btn-
 function Pager({list,change}){
  return list?.last_page>1?<div className="agent-line"><Btn disabled={!list.prev_page_url} onClick={()=>change(list.current_page-1)}>←</Btn>{list.current_page} / {list.last_page}<Btn disabled={!list.next_page_url} onClick={()=>change(list.current_page+1)}>→</Btn></div>:null
 }
+function OrderAlerts({rows}){
+ const last=R.useRef(new Map())
+ const [notice,setNotice]=R.useState("")
+ R.useEffect(()=>{
+  const changes=[]
+  for(const row of rows){
+   const prev=last.current.get(row.id)
+   if(!prev)continue
+   if(prev.status!==row.status)changes.push("#"+row.id+" · "+row.status)
+   if(+row.unread>+prev.unread)changes.push("#"+row.id+" · "+row.unread+" unread")
+  }
+  last.current=new Map(rows.map(row=>[row.id,row]))
+  if(changes.length)setNotice(changes.join(" / "))
+ },[rows])
+ return <div role="status">{notice&&<div className="agent-line"><strong>{notice}</strong><Btn onClick={()=>setNotice("")}>Dismiss</Btn></div>}</div>
+}
 function Desk({initialOrder=0,initialAmount="",quote,initialSide="buy",admin=false,customer=false,id,bn=false,refresh,tab="",queue="",applicationStatus=""}){
  const [data,set]=R.useState(null),[error,fail]=R.useState(""),[busy,lock]=R.useState(false),[page,go]=R.useState(1),[oid,select]=R.useState(initialOrder)
  const tr=(en,bd)=>bn?bd:en
  const dashboard=!!tab&&tab!=="account"
  const showOrders=tab!=="account"&&tab!=="home"
+ const [autoLang,setLang]=R.useState("")
  const logRef=R.useRef(null)
  const typed=R.useRef(0),seq=R.useRef(0),pin=R.useRef()
  const [qty,setQty]=R.useState(initialAmount),[direction,setDirection]=R.useState(initialSide),[review,reviewing]=R.useState(false)
@@ -21,13 +38,13 @@ function Desk({initialOrder=0,initialAmount="",quote,initialSide="buy",admin=fal
   const n=++seq.current
   const log=logRef.current, bottom=log?.getBoundingClientRect().bottom
   const viewed=log&&bottom>0&&bottom<=innerHeight&&log.scrollHeight-log.clientHeight-log.scrollTop<24&&document.hasFocus()&&!document.hidden
-  try{const d=await api(admin,"/desk?queue="+encodeURIComponent(queue)+"&tab="+encodeURIComponent(tab)+"&viewing="+Number(!!viewed)+"&through="+(viewed?log.dataset.last||0:0)+"&agent_id="+id+"&page="+page+(oid?"&order_id="+oid:""))
+  try{const d=await api(admin,"/desk?queue="+encodeURIComponent(queue)+"&tab="+encodeURIComponent(tab)+"&delivered="+(log?.dataset.last||0)+"&viewing="+Number(!!viewed)+"&through="+(viewed?log.dataset.last||0:0)+"&agent_id="+id+"&page="+page+(oid?"&order_id="+oid:""))
    if(n===seq.current){set(d);fail(previous=>previous.startsWith("Refresh failed")?"":previous)}
   }catch(e){if(n===seq.current){fail("Refresh failed · "+e.message)}}
  }
  R.useEffect(()=>{
   load()
-  const timer=setInterval(()=>{if(!document.hidden)load()},oid?6000:12000)
+  const timer=setInterval(()=>{if(!document.hidden)load()},oid?2500:8000)
   return ()=>{seq.current++;clearInterval(timer)}
  },[id,page,oid])
  async function submitAge(e){
@@ -121,6 +138,7 @@ function Desk({initialOrder=0,initialAmount="",quote,initialSide="buy",admin=fal
  {!customer&&!oid&&orders.total>0&&<Btn onClick={download}>{tr("CSV · Page","CSV · পৃষ্ঠা")} {page}</Btn>}</div>
  {!orders.total&&<div className="ad-notice desk-empty"><strong>{tab==="chat"?tr("No conversations yet","এখনও কোনো চ্যাট নেই"):tr("No orders yet","এখনও কোনো অর্ডার নেই")}</strong>
  <span>{tab==="chat"?tr("Each order has its own chat. New conversations appear here.","প্রতিটি অর্ডারের চ্যাট এখানে দেখা যাবে।"):tr("New orders appear here automatically.","নতুন অর্ডার এখানে নিজে থেকেই দেখা যাবে।")}</span></div>}
+ <OrderAlerts rows={orders.data}/>
  {!oid&&orders.data.map(x=><Btn key={x.id} className="ad-order" onClick={()=>{set(null);select(x.id)}}>
  <span>#{x.id} · {customer?(x.side==="buy"?tr("Buy","ক্রয়"):tr("Sell","বিক্রয়")):x.side}{+x.unread>0&&<b className="order-new">{x.unread} {tr("new","নতুন")}</b>}</span>
  <strong>{tab==="chat"?(x.last_chat||tr("Start chat","চ্যাট শুরু করুন")):tab==="income"?(x.status==="completed"?x.commission_units/10000:0)+" BAC":x.amount+" BAC"}</strong>
@@ -157,7 +175,8 @@ function Desk({initialOrder=0,initialAmount="",quote,initialSide="buy",admin=fal
  </div></div>}
  </div>}</>}
  {(!dashboard||!!o)&&data?.messages&&<div id={tab==="account"?"application-chat":undefined} className="ad-stack ad-thread" key={oid}><strong>{oid?tr("Order chat #","অর্ডার চ্যাট #")+oid:tr("Application messages","আবেদনের বার্তা")}</strong>
- <ChatLog logRef={logRef} key={oid} last={data.messages.at(-1)?.id}>{!data.messages.length&&<small>{tr("No messages yet","এখনও কোনো বার্তা নেই")}</small>}{data.messages.map(m=><p key={m.id} data-self={m.role===(admin?"admin":customer?"customer":"agent")}><span className="msg-meta"><b>{Number(m.private)?"Private note":m.role===(admin?"admin":customer?"customer":"agent")?tr("You","আপনি"):m.role}</b></span>{m.body&&<LocalText body={m.body}/>}{!!Number(m.attached)&&<ChatImage view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewImage",message_id:m.id})}/>}<ChatStamp m={m} mine={m.role===(admin?"admin":customer?"customer":"agent")} bn={bn}/></p>)}</ChatLog>
+ <TranslationOptions value={autoLang} change={setLang}/>
+ <ChatLog logRef={logRef} key={oid} last={data.messages.at(-1)?.id}>{!data.messages.length&&<small>{tr("No messages yet","এখনও কোনো বার্তা নেই")}</small>}{data.messages.map(m=><p key={m.id} data-self={m.role===(admin?"admin":customer?"customer":"agent")}><span className="msg-meta"><b>{Number(m.private)?"Private note":m.role===(admin?"admin":customer?"customer":"agent")?tr("You","আপনি"):m.role}</b></span>{m.body&&<LocalText body={m.body} auto={m.role===(admin?"admin":customer?"customer":"agent")?"":autoLang}/>}{!!Number(m.attached)&&<ChatImage view={()=>api(admin,"/desk",{agent_id:id,order_id:oid,action:"viewImage",message_id:m.id})}/>}<ChatStamp m={m} mine={m.role===(admin?"admin":customer?"customer":"agent")} bn={bn}/></p>)}</ChatLog>
  {data.typing&&<small role="status">Typing…</small>}
  {(admin||!Number(o?.chat_locked))&&<form className="chat-compose" onSubmit={postMessage}>
  <label>{tr("Message · Never share OTP or PIN","বার্তা · OTP বা PIN দেবেন না")}<textarea onChange={()=>{if(oid&&!admin&&Date.now()-typed.current>9000){typed.current=Date.now();api(false,"/desk",{agent_id:id,order_id:oid,action:"typing"}).catch(()=>{})}}} placeholder={tr("Write a message…","বার্তা লিখুন…")} className="aa-input" name="body" required maxLength="1000"/></label>
@@ -252,20 +271,42 @@ function OrderReplies({bn=false,busy}){
   field.focus()
  }}>{text}</Btn>)}</div>)}</details>
 }
-function LocalText({body}){
+function TranslationOptions({value,change}){
+ return <label className="agent-line"><small>Auto-translate · English / বাংলা</small>
+ <select className="aa-input" style={{width:"auto",minHeight:44}} value={value} onChange={e=>change(e.target.value)}>
+ <option value="">Off</option><option value="en">English</option><option value="bn">বাংলা</option></select>
+ {value&&<small>On device · Quick replies work without a language model. Other messages require browser translation support.</small>}</label>
+}
+const translators=new Map()
+async function localTranslation(body,from,to,automatic){
+ const opts={sourceLanguage:from,targetLanguage:to}
+ if(!window.Translator)return ""
+ if(!translators.has(to)){
+  if(automatic&&await window.Translator.availability(opts)!=="available")return ""
+  if(!translators.has(to))translators.set(to,window.Translator.create(opts).catch(e=>{translators.delete(to);throw e}))
+ }
+ return (await translators.get(to)).translate(body)
+}
+function LocalText({body,auto}){
+
  const [result,set]=R.useState(""),[pending,lock]=R.useState(false)
  const pair=orderPhrases.find(p=>p.includes(body))
  const bangla=/[\u0980-\u09ff]/.test(body)
+ R.useEffect(()=>{
+  let valid=true
+  set("")
+  if(!auto||auto===(bangla?"bn":"en"))return
+  if(pair)set(pair.find(t=>t!==body))
+  else if(bangla||/^[\x00-\x7f]+$/.test(body))localTranslation(body,bangla?"bn":"en",auto,true).then(t=>{if(valid)set(t)}).catch(()=>{})
+  return ()=>{valid=false}
+ },[auto,body])
  async function translate(){
   if(result)return set("")
   if(pair)return set(pair.find(t=>t!==body))
-  let translator
   lock(true)
-  try{
-   translator=await window.Translator.create({sourceLanguage:bangla?"bn":"en",targetLanguage:bangla?"en":"bn"})
-   set(await translator.translate(body))
-  }catch{set("Translation unavailable on this device.")}
-  finally{translator?.destroy();lock(false)}
+  try{set(await localTranslation(body,bangla?"bn":"en",bangla?"en":"bn",false))}
+  catch{set("Translation unavailable on this device.")}
+  finally{lock(false)}
  }
  return <span>{body}{(pair||window.Translator)&&<button type="button" style={{display:"block",background:"transparent",border:0,color:"inherit",textDecoration:"underline",cursor:"pointer",padding:"8px 0"}} disabled={pending} onClick={translate}>{pending?"…":result?"Hide translation":bangla?"English":"বাংলা"}</button>}{result&&<small lang={bangla?"en":"bn"}>{result}</small>}</span>
 }
@@ -274,7 +315,7 @@ function ChatStamp({m,mine,bn}){
  const seen=!!(m.seen_at||m.seen)
  const stamp=String(m.created_at||"").replace("T"," ").slice(0,16)
  return <span className="chat-stamp"><time>{stamp}</time>
- {mine&&!Number(m.private)&&<span data-read={seen}><svg aria-hidden="true" width="18" height="14" viewBox="0 0 22 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 8l4 4L15 2"/>{seen&&<path d="M9 10l2 2L21 2"/>}</svg>{seen?(bn?"দেখা হয়েছে":"Seen"):(bn?"পাঠানো হয়েছে":"Sent")}</span>}</span>
+ {mine&&!Number(m.private)&&<span data-read={seen}><svg aria-hidden="true" width="18" height="14" viewBox="0 0 22 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 8l4 4L15 2"/>{(seen||m.delivered_at)&&<path d="M9 10l2 2L21 2"/>}</svg>{seen?(bn?"দেখা হয়েছে":"Seen"):m.delivered_at?(bn?"পৌঁছেছে":"Delivered"):(bn?"পাঠানো হয়েছে":"Sent")}</span>}</span>
 }
 function SendLabel({busy,bn}){
  return <span className="chat-send-label">{busy?(bn?"পাঠানো হচ্ছে…":"Sending…"):(bn?"পাঠান":"Send")}<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M22 2 9 15M22 2l-7 20-6-7-7-6Z"/></svg></span>

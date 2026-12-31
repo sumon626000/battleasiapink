@@ -182,3 +182,14 @@ html[data-theme=dark] .review-marks{color:#ffce65}
 .trade-reviews article strong{color:var(--shop-accent,#6531be)}
 .trade-reviews article p{margin:4px 0;white-space:pre-wrap}
 .trade-reviews blockquote{margin:6px 0;padding:8px 12px;border-inline-start:3px solid var(--shop-accent,#6531be);background:var(--shop-soft,#f4f0ff)}
+
+.p2p-days,.p2p-performance{min-width:0;border:1px solid var(--shop-edge,var(--line));border-radius:16px;padding:12px;margin:10px 0;color:inherit}
+.p2p-days{display:flex;flex-wrap:wrap;gap:6px}
+.p2p-days label:has(input){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 10px;border-radius:12px;background:var(--shop-soft,var(--tint));cursor:pointer}
+.p2p-days input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--shop-accent,#683ad5)}
+.p2p-performance>strong{font-size:.875rem;color:var(--shop-accent,var(--accent))}
+.p2p-performance>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px;gap:6px}
+.p2p-performance>div span{display:grid;align-content:start;gap:3px;font-size:.78rem;overflow-wrap:anywhere;line-height:1.35}
+.p2p-performance b{font-size:1rem;font-variant-numeric:tabular-nums}
+.p2p-performance details{font-size:.875rem;line-height:1.6}
+.p2p-performance summary{cursor:pointer;padding:10px 0}

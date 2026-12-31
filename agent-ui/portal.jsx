@@ -13,6 +13,7 @@ export function AgentPortal({bn}){
   })
   return ()=>{active=false}
  },[tab,attempt,bn])
+ useAgentPresence(tab==="centre"?null:d?.profile)
  const allowed=d?.sandbox&&(d?.agent||d?.application?.status==="sandbox")
  const tabs=[["home",tr("Overview","সারাংশ")],["orders",tr("Orders","অর্ডার")],["chat",tr("Chat","চ্যাট")],["income",tr("Earnings","আয়")],["market",tr("Market","বাজার")]]
  if(tab==="centre")return <main className="aa-page aa-page--wide agent-centre"><div className="agent-line"><a href="/user/shop">← {tr("Back to shop","শপে ফিরুন")}</a></div><h1 className="aa-h1">{tr("Agent Centre","এজেন্ট সেন্টার")}</h1><AgentPanel bn={bn} expanded/></main>
@@ -30,7 +31,7 @@ export function AgentPortal({bn}){
      [tr("Languages","ভাষা"),market.languages?.split(",").join(", ")||"—"]]:[]),
      [tr("Your time zone","আপনার সময় অঞ্চল"),Intl.DateTimeFormat().resolvedOptions().timeZone]
     ].map(([name,value],i)=><div key={name} title={name}><MarketIcon name={["globe","coin","chat","clock"][i]}/><small>{name}</small><strong>{value}</strong></div>)}</section>
-    {d.sandbox?<Marketplace seller={d.sellerAllowed} bn={bn} market={market}/>:d.manual?<ManualMarket seller={d.sellerAllowed} a={d.agent} expanded/>:<div className="p2p-off"><NavGlyph tab="market"/><div><strong>{tr("Trading unavailable","লেনদেন বন্ধ")}</strong><p>{tr("New orders are not available for your account right now.","এই মুহূর্তে আপনার অ্যাকাউন্টে নতুন অর্ডার নেওয়া হচ্ছে না।")}</p></div></div>}
+    {d.sandbox?<Marketplace seller={d.sellerAllowed} bn={bn} market={market}/>:d.manual?<ManualMarket bn={bn} seller={d.sellerAllowed} a={d.agent} expanded/>:<div className="p2p-off"><NavGlyph tab="market"/><div><strong>{tr("Trading unavailable","লেনদেন বন্ধ")}</strong><p>{tr("New orders are not available for your account right now.","এই মুহূর্তে আপনার অ্যাকাউন্টে নতুন অর্ডার নেওয়া হচ্ছে না।")}</p></div></div>}
 
    </>}
   </main>
@@ -42,6 +43,7 @@ export function AgentPortal({bn}){
  {!d&&!error&&<p role="status">{tr("Loading…","লোড হচ্ছে…")}</p>}
  {allowed&&<nav className="ad-tabs" aria-label={tr("Agent","এজেন্ট")}>{tabs.map(([v,label])=><a key={v} href={agentLink(v)} aria-current={tab===v?"page":undefined}><NavGlyph tab={v}/>{label}</a>)}</nav>}
  <div className="agent-content">
+ {allowed&&tab==="home"&&d.profile&&<AgentPerformance x={d.profile} bn={bn} full/>}
  {d&&(tab==="market"&&d.sandbox?<Marketplace seller={d.sellerAllowed} bn={bn}/>:allowed&&tabs.some(([t])=>tab===t)?<Desk id={d.application.id} bn={bn} tab={tab}/>:<p>{tr("Agent access unavailable. Check your application in Shop.","শপে আবেদনের অবস্থা দেখুন।")}</p>)}
  </div></div></main>
 }
@@ -72,9 +74,9 @@ function MarketCard({x,onPick,bn,side,children,saved,toggle,chat,rank}){
  <div className="merchant-methods">{(x.methods||"Trial").split(/[,;]+/).filter(Boolean).map((m,i)=><span key={i}>{m.trim()}</span>)}</div>
  <div className="merchant-limit"><div><small>{buy?tr("Available BAC","মজুত BAC"):tr("Order limit","অর্ডার সীমা")}</small><strong><img width="20" height="20" src="/assets/bac-coin.webp?v=13" alt="BAC"/>{fmt(buy?x.stock:x.order_cap)}</strong></div>
  <div><small>{tr("Daily limit","দৈনিক সীমা")}</small><strong>{fmt(x.daily_limit)} BAC</strong></div></div>
- {+x.closed_count>0&&<small className="trade-stats">{fmt(x.trades)} {tr("completed","সম্পন্ন")} · {fmt(Math.round(x.trades*100/x.closed_count))}% {tr("completion","সফল")}</small>}
+ <AgentPerformance x={x} bn={bn}/>
  <div className="merchant-row"><details className="merchant-info"><summary><MarketIcon name="chevron"/>{tr("Agent profile","এজেন্ট প্রোফাইল")} <span>{rank>0?"#"+rank+" · ":""}{+x.review_count?"★ "+x.rating+" ("+fmt(x.review_count)+")":!+x.closed_count?tr("New agent","নতুন এজেন্ট"):tr("Unrated","রেটিং নেই")}</span></summary>
- <small>AG-{x.id} · {x.country} · {x.opens===x.closes?tr("All day","সারাদিন"):x.opens+" – "+x.closes} · {x.work_zone}</small>
+ <small>AG-{x.id} · {x.country} · {x.opens===x.closes?tr("All day","সারাদিন"):x.opens+" – "+x.closes} · {x.work_zone} · {workDays(x,bn)}</small>
  {x.public_bio&&<p>{x.public_bio}</p>}
  {buy&&<p>{tr("Order limit","অর্ডার সীমা")} · {fmt(x.order_cap)} BAC</p>}
  <AgentStars x={x} inline bn={bn}/></details>
@@ -124,4 +126,36 @@ function useAgentRelay(channel,refresh){
 function NavGlyph({tab}){
  const paths={home:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",orders:"M5 3h14v18l-3-2-4 2-4-2-3 2z M9 8h6 M9 12h4",chat:"M3 20l1-5a9 8 0 1 1 4 4z M9 11h6",income:"M3 3v18h18 M7 15l5-6 3 3 6-7",market:"M4 11v10h16V11 M2 10l3-7h14l3 7q-2 4-5 0-2 4-5 0-2 4-5 0-3 4-5 0 M10 21v-6h4v6"}
  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[tab]}/></svg>
+}
+
+function useAgentPresence(p){
+ R.useEffect(()=>{
+  if(!p?.id||p.trial||!+p.available||+p.holiday||!+p.p2p_enabled)return
+  const pulse=()=>{if(!document.hidden)api(false,"/desk",{action:"presence",agent_id:p.id}).catch(()=>{})}
+  pulse()
+  const timer=setInterval(pulse,60000)
+  document.addEventListener("visibilitychange",pulse)
+  return ()=>{clearInterval(timer);document.removeEventListener("visibilitychange",pulse)}
+ },[p?.id,p?.trial,p?.available,p?.holiday,p?.p2p_enabled])
+}
+function dayNames(bn){
+ return bn?["সোম","মঙ্গল","বুধ","বৃহ","শুক্র","শনি","রবি"]:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
+}
+function workDays(x,bn){
+ return x.work_days==="1234567"?(bn?"প্রতিদিন":"Daily"):dayNames(bn).filter((_,i)=>x.work_days?.includes(i+1)).join(", ")
+}
+function AgentPerformance({x,bn,full=false}){
+ const t=(en,bd)=>bn?bd:en
+ const sec=x.reply_seconds
+ const reply=sec==null?"—":sec<60?sec+t("s"," সেকেন্ড"):Math.round(sec/60)+t(" min"," মিনিট")
+ if(!full&&!x.trades&&!x.closed_count)return null
+ const stats=[[t("Completed","সম্পন্ন"),x.trades],[t("Completion","সম্পন্নের হার"),x.completion_rate==null?"—":x.completion_rate+"%"],[t("Avg. first reply","গড় প্রথম উত্তর"),reply]]
+ return <div className="p2p-performance">
+ <strong>{x.tier==="New"?t("New agent","নতুন এজেন্ট"):x.tier} {full&&x.review_count>0&&(" · ★ "+x.rating+" ("+x.review_count+")")}</strong>
+ <div>{stats.map(([k,v])=><span key={k}><b>{v}</b>{k}</span>)}</div>
+ {full&&<details><summary>{t("How ranking works","র‍্যাঙ্কের নিয়ম")}</summary>
+ <p>{t("Completion counts completed and cancelled orders. Reply time averages answered chats on completed orders.","সম্পন্ন ও বাতিল অর্ডার থেকে হার গণনা হয়। সম্পন্ন অর্ডারের উত্তর দেওয়া চ্যাট থেকে গড় সময় হিসাব হয়।")}</p>
+ <small>{t("Orders · Reviews · Stars · Completion","অর্ডার · রিভিউ · স্টার · সম্পন্নের হার")}</small>
+ {["Bronze · 1", "Silver · 10 · 3 · 4★ · 90%", "Gold · 50 · 10 · 4.5★ · 95%", "Elite · 100 · 20 · 4.8★ · 98%"].map(row=><div key={row}>{row}</div>)}</details>}
+ </div>
 }

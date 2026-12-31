@@ -61,17 +61,23 @@ final class ManualChat
                     $attachment=encrypt(base64_encode($bytes));
                 } else $attachment=AgentDesk::image($r);
             }
-            $chat->insert(['order_id'=>$id,'sender_id'=>$uid,'role'=>$role,'body'=>encrypt($body),
+            $fingerprint=$proof?hash('sha256',$bytes):null;
+            abort_if($fingerprint && DB::table('agent_manual_messages')->where('proof_hash',$fingerprint)->exists(),409,'This proof was already submitted.');
+            $chat->insert(['proof_hash'=>$fingerprint,'order_id'=>$id,'sender_id'=>$uid,'role'=>$role,'body'=>encrypt($body),
                 'attachment_type'=>$type,'attachment'=>$attachment,'is_proof'=>$proof,'created_at'=>now()]);
             Cache::forget($prefix.$role);
         } elseif ($open && $r->boolean('typing')) Cache::put($prefix.$role,true,9);
 
+        if ($role!=='admin' && $r->integer('delivered')>0) {
+            (clone $chat)->where('role',$role==='customer'?'agent':'customer')
+                ->where('id','<=',$r->integer('delivered'))->whereNull('delivered_at')->update(['delivered_at'=>now()]);
+        }
         $seen=$r->integer('seen');
         if ($seen>0 && (clone $chat)->where('id',$seen)->exists() && $seen>(int)(clone $reads)->where('role',$role)->value('last_id')) {
             DB::table('agent_thread_reads')->updateOrInsert(['order_id'=>$id,'role'=>$role],['last_id'=>$seen]);
         }
         $marks=$reads->pluck('last_id','role');
-        $cols=['id','body','role','created_at','attachment_type','is_proof'];
+        $cols=['id','delivered_at','body','role','created_at','attachment_type','is_proof'];
         $rows=(clone $chat)->latest('id')->limit(100)->get($cols)->reverse()->values();
         foreach ($rows as $row) {
             $row->body=decrypt($row->body);

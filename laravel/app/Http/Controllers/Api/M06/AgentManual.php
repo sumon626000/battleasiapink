@@ -78,6 +78,8 @@ final class AgentManual
                 }
                 $offers=collect($offers)->filter(fn($x)=>$x->methods !== "")->sortBy(fn($x)=>[!$x->online,$usage->get($x->id)?->volume??0,$x->id])->values();
                 P2P::reputation($offers,'agent_manual_orders');
+                $preferred=$r->input('preferred')==='bn'?'Bangla':'English';
+                $offers=$offers->sortBy(fn($x)=>[!$x->online,$x->language!==$preferred,-$x->rating,-$x->trades,$usage->get($x->id)?->volume??0,$x->id])->values();
                 return compact('offers','history','prefs','recent');
             }
             $a=DB::table('bac_agents')->where('id',$r->integer('agent_id'))->lockForUpdate()->first();
@@ -163,13 +165,13 @@ final class AgentManual
                 OrderPayout::check($a,$method);
                 $snapshot=$buy ? null : OrderPayout::snapshot($uid,$a->country,$method,$r->integer('account_id'));
                 $seller=$buy?$a->user_id:$uid;
-                $bps=$a->tier_min && $qty>=$a->tier_min?$a->tier_bps:$a->commission_bps;
+                $commission=round(P2P::commissionUnits($market,$a,$qty)/10000,2);
                 $id=DB::table('agent_manual_orders')->insertGetId([
                     'customer_id'=>$uid,'agent_id'=>$a->id,'seller_id'=>$seller,'buyer_id'=>$buy?$uid:$a->user_id,
                     'request_id'=>$d['request_id'],'side'=>$d['side'],'amount'=>$qty,'price'=>$price,'currency'=>$market->currency,
-                    'commission'=>min($qty,round($qty*$bps/10000+$a->fixed_bac,2)),
+                    'commission'=>$commission,'payment_minutes'=>$market->payment_minutes,'review_minutes'=>$market->review_minutes,
                     'payout_method'=>$method,'payout_snapshot'=>$snapshot,
-                    'status'=>$buy?'requested':'reserved','expires_at'=>now()->addMinutes($buy?15:30),'created_at'=>now(),'updated_at'=>now()]);
+                    'status'=>$buy?'requested':'reserved','expires_at'=>now()->addMinutes($buy?(int)$market->accept_minutes:(int)$market->payment_minutes),'created_at'=>now(),'updated_at'=>now()]);
                 if (!$buy) self::move($seller,-$qty,$id,'reserve');
                 Audit::log($uid,'agent.request','agent_manual_order',(string)$id,[],['amount'=>$qty]);
                 return ['id'=>$id];
@@ -202,13 +204,14 @@ final class AgentManual
                 }
                 self::move($o->seller_id,-$o->amount,$o->id,'reserve');
                 $patch['status']='reserved';
-                $patch['expires_at']=now()->addMinutes(30);
+                $patch['expires_at']=now()->addMinutes((int)$o->payment_minutes);
             } elseif ($action==='paid') {
                 abort_unless(!$admin && !$seller && $state==='reserved' && now()->lt($o->expires_at),409);
                 $ref=$r->validate(['reference'=>'required|string|regex:/^[a-zA-Z0-9-]{6,64}$/D'])['reference'];
+                abort_unless(preg_match('/[a-zA-Z0-9]{1}/',$ref),422,'Invalid reference.');
                 $hash=hash('sha256',$o->currency.':'.strtoupper($ref));
                 abort_if(DB::table('agent_manual_orders')->where('payment_hash',$hash)->exists(),409,'Reference already used.');
-                $patch+=['payment_ref'=>encrypt($ref),'payment_hash'=>$hash,'status'=>'paid','expires_at'=>now()->addMinutes(30)];
+                $patch+=['payment_ref'=>encrypt($ref),'payment_hash'=>$hash,'status'=>'paid','expires_at'=>now()->addMinutes((int)$o->review_minutes)];
             } elseif ($action==='dispute') {
                 abort_unless(!$admin && in_array($state,['reserved','paid'],true),409);
                 $patch['dispute_reason']=$r->validate(['reason'=>'required|string|min:5|max:300'])['reason'];
