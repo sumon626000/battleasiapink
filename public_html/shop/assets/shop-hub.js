@@ -1268,7 +1268,7 @@ function de() {
                 }),
                 element("div",{className:"deposit-step"},
                   element("span",null,M?txt("2 of 2 · Payment details","২/২ · পেমেন্টের তথ্য"):txt("1 of 2 · Choose payment","১/২ · পেমেন্ট বাছুন")),
-                  element("strong",null,element("img",{src:"/assets/bac-coin.webp?v=13",alt:"",width:21,height:21}),Number(T.pkg?.amount??T.bac).toLocaleString(undefined,{maximumFractionDigits:4})," BAC")),
+                  element("strong",null,element("img",{src:"/assets/bac-coin.webp?v=14",alt:"",width:21,height:21}),Number(T.pkg?.amount??T.bac).toLocaleString(undefined,{maximumFractionDigits:4})," BAC")),
                 M
                   ? (0, v.jsxs)(`form`, {
                       className: `sp-proof`,

@@ -43,7 +43,7 @@ export function DrawerBalance({ react, balance, level }) {
     "small",
     { className: "drawer-coins" },
     Number(level) > 0 ? "Lv. " + level : null,
-    h("img", { src: "/assets/bac-coin.webp?v=13", alt: "", width: 17, height: 17 }),
+    h("img", { src: "/assets/bac-coin.webp?v=14", alt: "", width: 17, height: 17 }),
     Number(balance || 0).toLocaleString() + " BAC",
   );
 }

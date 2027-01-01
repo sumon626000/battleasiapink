@@ -80,7 +80,7 @@ html:root body .st-page :is(.st-game,.st-variant).is-on {
 .st-page .st-variant-price,.st-page .st-tile-price {font-variant-numeric:tabular-nums}
 .st-page :is(.st-variant-price,.st-tile-price) .mo-num::before {
   content:"";display:inline-block;width:1.1em;height:1.1em;vertical-align:-.16em;
-  margin-inline-end:4px;background:url('/assets/bac-coin.webp?v=13') center/contain no-repeat;
+  margin-inline-end:4px;background:url('/assets/bac-coin.webp?v=14') center/contain no-repeat;
 }
 .st-page .st-search {align-items:stretch}
 html:root body .aa-shell .st-page .st-search input {height:48px!important;min-width:0}

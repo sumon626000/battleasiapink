@@ -1,1 +1,1 @@
-var e={logo:`/logo/logo-sm.webp?v=11`,logoLg:`/logo/logo.webp?v=11`,coin:`/assets/bac-coin.webp?v=13`};export{e as t};
+var e={logo:`/logo/logo-sm.webp?v=14`,logoLg:`/logo/logo.webp?v=14`,coin:`/assets/bac-coin.webp?v=14`};export{e as t};

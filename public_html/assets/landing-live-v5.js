@@ -42,7 +42,7 @@
   const showCoins = (node, value) => {
     if (node.dataset.amount === value) return;
     const coin = new Image(18, 18);
-    coin.src = '/assets/bac-coin.webp?v=13';
+    coin.src = '/assets/bac-coin.webp?v=14';
     coin.alt = 'BAC';
     coin.className = 'bac-unit-icon';
     node.replaceChildren(value, coin);
