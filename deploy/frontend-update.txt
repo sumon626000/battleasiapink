@@ -23,6 +23,7 @@ shop/assets/wallet-hub.js
 assets/match-countdown.js
 shop/assets/shop-hub.css
 shop/assets/shop-overview.js
+assets/ba-actions.css
 index.html
 admin/index.html
 shop/index.html
