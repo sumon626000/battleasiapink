@@ -6,7 +6,7 @@
     --ba-action-edge:#ae96ee; --ba-secondary-hover:#e7dfff;
     --ba-off:#eeeaf6; --ba-off-ink:#61596e;
     --ba-red:#a61f3c; --ba-blush:#fff0f3;
-    --ba-gradient:linear-gradient(110deg,#6935df,#9145e8);
+    --ba-gradient:linear-gradient(110deg,#6635d6,#843cda);
     --ba-gradient-hover:linear-gradient(110deg,#5927c8,#7933cf);
   }
   html[data-theme=dark] {
@@ -30,7 +30,7 @@
       .as-tabs button[aria-selected=true],.ad-tabs a[aria-current=page],
       :is(.quick-values,.c-tabs,.pack-tabs) button[aria-pressed=true]) {
     --act-fill:var(--ba-gradient); --act-hover:var(--ba-gradient-hover);
-    --act-ink:white; --act-line:transparent; --act-shadow:0 3px 9px #5526bd24;
+    --act-ink:white; --act-line:transparent; --act-shadow:0 2px 6px #5526bd1c;
   }
   html body :is(.btn-danger,.aa-btn--danger,.m16-btn-danger) {
     --act-fill:var(--ba-blush); --act-ink:var(--ba-red); --act-line:currentColor;
@@ -77,5 +77,27 @@
       }
     }
     @media (prefers-reduced-motion:reduce) {transition:none!important;transform:none!important}
+  }
+}
+
+@layer baActions {
+  :root {
+    --ba-gap:clamp(12px,1.25vw,20px);
+    --ba-section:clamp(32px,4vw,56px);
+    --ba-panel-radius:clamp(16px,1.5vw,22px);
+    --ba-panel-shadow:0 4px 16px rgb(62 33 119 / .055);
+  }
+  html[data-theme=dark] { --ba-panel-shadow:0 4px 16px rgb(0 0 0 / .14) }
+  :is(.aa-btn,.ml-btn,.ar-btn,.as-btn,.btn-primary,.signin-submit) {
+    align-items:center; line-height:1.25; text-align:center;
+  }
+  :is(.aa-btn,.ml-btn,.ar-btn,.as-btn,.btn-primary,.signin-submit) > svg {flex-shrink:0}
+  :is(.aa-btn,.ml-btn,.ar-btn,.as-btn,.btn-primary,.signin-submit):focus-visible {
+    outline:2px solid var(--ba-action-ink)!important;outline-offset:3px!important;
+  }
+  @media(max-width:600px) {
+    .cookie-consent .cookie-consent-inner {padding:10px 12px!important;gap:8px!important;border-radius:16px!important}
+    .cookie-consent .cookie-consent-copy {font-size:13px!important;line-height:1.4!important}
+    .cookie-consent-actions button {min-height:44px!important;padding-block:6px!important}
   }
 }
